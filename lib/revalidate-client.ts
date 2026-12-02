@@ -5,9 +5,10 @@ import { auth } from '@/lib/firebase-client';
 
 // detailOnly: 상세만 다시 만든다 — 갤러리 목록이 바뀌지 않는 변경(아바타 착장 등록·삭제)용.
 //   갤러리 재생성은 글 최대 200건 읽기라 필요 없을 때는 건너뛴다.
+// home: 홈 맨 위 띠(판매 중 패키지)도 다시 만든다 — 등록·수정·판매종료·삭제용. 댓글·착장에는 쓰지 않는다.
 export async function revalidatePackage(
   postId: string,
-  opts: { keepalive?: boolean; detailOnly?: boolean } = {},
+  opts: { keepalive?: boolean; detailOnly?: boolean; home?: boolean } = {},
 ): Promise<void> {
   try {
     const token = await auth.currentUser?.getIdToken();
@@ -15,7 +16,9 @@ export async function revalidatePackage(
     await fetch('/api/package/revalidate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(opts.detailOnly ? { postId, detailOnly: true } : { postId }),
+      body: JSON.stringify(
+        opts.detailOnly ? { postId, detailOnly: true } : opts.home ? { postId, home: true } : { postId },
+      ),
       keepalive: opts.keepalive,
     });
   } catch {

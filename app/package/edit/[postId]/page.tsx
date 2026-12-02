@@ -83,7 +83,7 @@ export default function PackageEditPage() {
     });
 
     // ISR 캐시된 상세 페이지를 즉시 재생성 (완료를 기다려야 이동 후 최신이 보인다)
-    await revalidatePackage(postId);
+    await revalidatePackage(postId, { home: true });
 
     router.push(`/package/${postId}`);
   };
@@ -113,7 +113,7 @@ export default function PackageEditPage() {
       const { deleteAvatarImage } = await import('@/lib/avatar-image');
       await deleteAvatarImage(oldImage);
     }
-    await revalidatePackage(postId);
+    await revalidatePackage(postId, { home: true });
     router.push(`/package/${postId}`);
   };
 

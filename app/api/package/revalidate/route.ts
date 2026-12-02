@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
   try {
-    const { postId, detailOnly } = await request.json();
+    const { postId, detailOnly, home } = await request.json();
     if (!postId || typeof postId !== 'string' || !POST_ID_RE.test(postId)) {
       return NextResponse.json({ error: 'postId required' }, { status: 400 });
     }
@@ -23,6 +23,8 @@ export async function POST(request: NextRequest) {
     revalidatePath(`/package/${postId}`);
     // 새 글·제목 변경·삭제가 갤러리 목록에 바로 보이게. 상세만 바뀌는 변경(아바타 착장)은 건너뛴다
     if (detailOnly !== true) revalidatePath('/package');
+    // 홈 맨 위 띠(판매 중 패키지)가 바뀌는 변경(등록·수정·판매종료·삭제)만 — 홈은 원래 시세 크론(매시 :20)에만 재생성된다
+    if (home === true) revalidatePath('/');
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: 'failed' }, { status: 500 });

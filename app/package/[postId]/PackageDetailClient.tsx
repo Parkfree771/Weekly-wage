@@ -677,7 +677,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
       await updatePackagePost(postId, { saleClosed: next });
       setPost({ ...post, saleClosed: next });
       // ISR 캐시된 상세 페이지 즉시 재생성 (다른 방문자에게도 바로 반영)
-      revalidatePackage(postId);
+      revalidatePackage(postId, { home: true });
     } catch (err) {
       console.error('판매 종료 처리 실패:', err);
     } finally {
@@ -692,7 +692,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
       await deletePackagePost(postId);
       // ISR 캐시된 상세 페이지 즉시 무효화 (다른 방문자에게 삭제된 글이 남지 않도록).
       // 갤러리로 가기 전에 끝내야 한다 — 안 기다리면 방금 지운 글이 든 갤러리 사본을 받아온다
-      await revalidatePackage(postId);
+      await revalidatePackage(postId, { home: true });
       router.push('/package');
     } catch (err) {
       console.error('삭제 실패:', err);

@@ -321,7 +321,7 @@ export default function AvatarPackageDetail({ initialPost, initialLooks }: Props
       await deletePackagePost(postId);
       const { deleteAvatarImage } = await import('@/lib/avatar-image');
       await deleteAvatarImage(post.avatarImage);
-      await revalidatePackage(postId);
+      await revalidatePackage(postId, { home: true });
       router.push('/package');
     } catch (err) {
       console.error('삭제 실패:', err);

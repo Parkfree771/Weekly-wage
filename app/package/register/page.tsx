@@ -47,7 +47,7 @@ export default function PackageRegisterPage() {
     const { createPackagePost } = await import('@/lib/package-service');
     const postId = await createPackagePost(postData);
     // ISR 캐시된 갤러리 1페이지를 즉시 재생성 — 기다리지 않으면 상세에서 갤러리로 돌아갔을 때 새 글이 없다
-    await revalidatePackage(postId);
+    await revalidatePackage(postId, { home: true });
     router.push(`/package/${postId}`);
   };
 
@@ -98,7 +98,7 @@ export default function PackageRegisterPage() {
 
     const { createPackagePost } = await import('@/lib/package-service');
     const postId = await createPackagePost(postData);
-    await revalidatePackage(postId);
+    await revalidatePackage(postId, { home: true });
     router.push(`/package/${postId}`);
   };
 
