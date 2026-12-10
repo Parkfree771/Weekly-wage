@@ -1,15 +1,15 @@
 import { Metadata } from 'next'
 import { SITE_URL } from '@/lib/site-config'
 
-const TITLE = '로아 2부 성장 시뮬레이터 - 연마 · 슬롯 재련 · 마력 주입'
+const TITLE = '로아 2부 성장 시뮬레이터 · 이관 미리보기'
 const DESCRIPTION =
-  '로스트아크 2부 이관 미리보기와 새 성장 시스템 연마·슬롯 재련·마력 주입 시뮬레이터. 캐릭터를 검색하면 11월 25일 공식 공지 기준으로 장비 등급·연마, 슬롯 재련, 장신구·팔찌 주문서, 각인 슬롯이 어떻게 바뀌는지 보여드립니다.'
+  '로스트아크 2부 성장 시스템 연마·슬롯 재련·마력 주입을 미리 돌려 보세요. 캐릭터를 검색하면 공식 공지 기준으로 내 장비 등급·연마, 슬롯 재련 단계, 장신구·팔찌 주문서, 각인 슬롯이 2부에서 어떻게 바뀌는지 보여 줍니다.'
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   keywords:
-    '로아 2부, 로스트아크 2부 성장, 로아 2부 이관, 로아 이관 미리보기, 로아 마력 주입 주문서, 로아 인장 주문서, 로아 연마, 로아 장비 연마, 로아 장신구 연마, 로아 슬롯 재련, 로아 마력 주입, 로아 위상, 로아 아이템 레벨, 로아 옵션 변환, 로아 번뜩임, 로아 시즌3 2부, 로아로골',
+    '로아 2부, 로아 2부 성장, 로아 성장 시뮬, 로아 이관 미리보기, 로아 이관 계산기, 로아 연마, 로아 슬롯 재련, 로아 마력 주입, 로아 아이템 레벨, 로아로골',
   openGraph: {
     images: ['/og-image.png'],
     title: `로아로골 | ${TITLE}`,
@@ -39,7 +39,7 @@ export default function GrowthLayout({ children }: { children: React.ReactNode }
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'WebApplication',
-            name: '로아로골 - 로아 2부 성장 시뮬레이터 (연마 · 슬롯 재련 · 마력 주입)',
+            name: '로아로골 - 로아 2부 성장 시뮬레이터 · 이관 미리보기',
             url: `${SITE_URL}/growth`,
             description: DESCRIPTION,
             applicationCategory: 'GameApplication',

@@ -785,6 +785,15 @@ function InfuseTab() {
   );
 }
 
+// 마력 주입 전용 페이지(/mana-infusion)용 — 성장 시뮬의 마력 주입 탭만 그대로 띄운다
+export function InfuseSimulator() {
+  return (
+    <div className={styles.wrap}>
+      <InfuseTab />
+    </div>
+  );
+}
+
 // =====================================================================
 export default function GrowthSimulator({ start }: { start?: SimStart }) {
   const [tab, setTab] = useState<Tab>('polish');

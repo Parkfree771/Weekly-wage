@@ -71,7 +71,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     template: '로아로골 | %s',
-    default: '로아로골 | 로아 패키지 효율 · 시세 차트',
+    default: '로아로골 | 로아 패키지 효율 · 2부 성장 시뮬 · 시세 차트',
   },
   alternates: {
     canonical: '/',
@@ -81,17 +81,17 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico',
     apple: '/apple-icon.png',
   },
-  description: '로스트아크 캐시샵 패키지 효율과 거래소·경매장 시세를 실시간으로 확인하세요. 재련 재료·각인서·보석 시세 차트와 주간 골드·재련 계산기를 무료로 제공합니다.',
+  description: '로스트아크 캐시샵 패키지 효율과 2부 성장 시뮬(연마·슬롯 재련·마력 주입)을 한곳에서. 이관 미리보기, 재련 재료·각인서·보석 시세 차트, 재련·주간 골드 계산기를 무료로 제공합니다.',
 
-  keywords: '로아로골, 로아 패키지 효율, 로아 시세, 로아 거래소 시세, 로아 시세 차트',
+  keywords: '로아로골, 로아 패키지 효율, 로아 2부 성장 시뮬, 로아 시세, 로아 거래소 시세, 로아 시세 차트',
 
   authors: [{ name: "로아로골" }],
   creator: "로아로골",
   publisher: "로아로골",
 
   openGraph: {
-    title: '로아로골 | 로아 패키지 효율 · 시세 차트',
-    description: '로스트아크 캐시샵 패키지 효율과 거래소·경매장 시세를 실시간으로 확인하세요. 재련 재료·각인서·보석 시세 차트와 주간 골드·재련 계산기를 무료로 제공합니다.',
+    title: '로아로골 | 로아 패키지 효율 · 2부 성장 시뮬 · 시세 차트',
+    description: '로스트아크 캐시샵 패키지 효율과 2부 성장 시뮬(연마·슬롯 재련·마력 주입)을 한곳에서. 이관 미리보기, 재련 재료·각인서·보석 시세 차트, 재련·주간 골드 계산기를 무료로 제공합니다.',
     url: SITE_URL,
     siteName: "로아로골",
     images: [
@@ -99,7 +99,7 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: '로아로골 | 로아 패키지 효율 · 시세 차트'
+        alt: '로아로골 | 로아 패키지 효율 · 2부 성장 시뮬 · 시세 차트'
       }
     ],
     locale: "ko_KR",
@@ -107,8 +107,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: '로아로골 | 로아 패키지 효율 · 시세 차트',
-    description: '로스트아크 캐시샵 패키지 효율과 거래소·경매장 시세를 실시간으로 확인하세요. 재련 재료·각인서·보석 시세 차트와 주간 골드·재련 계산기를 무료로 제공합니다.',
+    title: '로아로골 | 로아 패키지 효율 · 2부 성장 시뮬 · 시세 차트',
+    description: '로스트아크 캐시샵 패키지 효율과 2부 성장 시뮬(연마·슬롯 재련·마력 주입)을 한곳에서. 이관 미리보기, 재련 재료·각인서·보석 시세 차트, 재련·주간 골드 계산기를 무료로 제공합니다.',
     images: ["/og-image.png"],
   },
   robots: {

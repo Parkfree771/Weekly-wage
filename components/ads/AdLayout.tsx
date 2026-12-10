@@ -36,7 +36,9 @@ function getPageConfig(pathname: string): PageConfig {
   if (pathname === '/wangap') return { contentWidth: 1400, adTop: 409, appPromoTop: 148 };
   // contentWidth 1360 = 시뮬·정리 상자 최대 폭 1320 + 페이지 좌우 여백 16×2 (+여유 8).
   // adTop 60 = 제목 아래 시뮬 탭 줄 상단 부근(페이지 위 여백 16 + 제목 약 45). 실측 전 값이라 어긋나면 이 숫자만 조정.
-  if (pathname === '/growth') return { contentWidth: 1360, adTop: 60 };
+  if (pathname === '/growth' || pathname === '/mana-infusion') return { contentWidth: 1360, adTop: 60 };
+  // contentWidth 1040 = 본문 최대 폭 1000 + 좌우 여백. adTop 60 = 제목 아래 첫 상자 부근(실측 전 값).
+  if (pathname === '/gem') return { contentWidth: 1040, adTop: 60 };
   // contentWidth 1240 = 페이지 컨테이너 최대 폭. adTop 250 = 제목·검색창을 지나 첫 구역 상단 부근.
   if (pathname === '/raid-gold') return { contentWidth: 1240, adTop: 250 };
   // adTop 200 = "메인 카드"(아이템 선택+가격 입력) 상자 상단과 나란히(기존 110에서 크게 내림).

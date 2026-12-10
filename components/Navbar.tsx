@@ -80,9 +80,11 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: '성장',
     colorClass: 'nav-refining',
-    href: '/growth',
-    badge: 'NEW',
-    items: [{ href: '/growth', label: '연마 · 재련 · 마력 주입' }],
+    items: [
+      { href: '/growth', label: '연마 · 재련 · 마력 주입', badge: 'NEW' },
+      { href: '/mana-infusion', label: '마력 주입 시뮬', badge: 'NEW' },
+      { href: '/gem', label: '광휘 · 성휘 보석', badge: 'NEW' },
+    ],
   },
   {
     label: '직업 각인',
@@ -138,6 +140,8 @@ export default function Navbar() {
     const pageClass = href === '/refining' ? 'nav-refining' :
                       href === '/wangap' ? 'nav-refining' :
                       href === '/growth' ? 'nav-refining' :
+                      href === '/gem' ? 'nav-refining' :
+                      href === '/mana-infusion' ? 'nav-refining' :
                       href === '/life-master' ? 'nav-life' :
                       href === '/hell-reward' ? 'nav-hell' :
                       href === '/package' ? 'nav-package' :
