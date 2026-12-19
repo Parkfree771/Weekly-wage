@@ -14,7 +14,7 @@ const MATERIAL_IMAGES: { [key: string]: string } = {
   '운명의 수호석 결정': '/destiny-guardian-stone2.webp',
   '위대한 운명의 돌파석': '/destiny-breakthrough-stone2.webp',
   '운명의 파편': '/destiny-shard-bag-large.webp',
-  '코어': '/cerka-core2.webp',
+  '코어': '/cores/cerka-core2.webp',
   '사령의 잔영': '/wangap-promo-wraith-echo.webp',
   '죽음의 손': '/wangap-promo-hand-of-death.webp',
 };

@@ -308,7 +308,7 @@ export function syncLogWithState(log: ActivityLog, state: ActivitySyncState): Ac
           label: (field === 'chaosDungeon' ? getChaosDungeonLabel(lvl) : getGuardianRaidLabel(lvl))
             || (field === 'chaosDungeon' ? '균열/전선' : '가디언 토벌'),
           image: field === 'chaosDungeon'
-            ? (lvl >= 1730 ? '/zkejs.webp' : '/wjstjs.webp')
+            ? (lvl >= 1730 ? '/content/chaos-dungeon.webp' : '/content/kurzan-front.webp')
             : (getCurrentGuardian(lvl).image || undefined),
           charName: char.name, kind: 'daily', value: val,
         } : null);
@@ -344,7 +344,7 @@ export function syncLogWithState(log: ActivityLog, state: ActivitySyncState): Ac
       if (cs.sandOfTime) {
         const dayKey = weekKeys.find(k => !!next[k]?.[id]) || todayKey;
         setIfDiff(dayKey, id, {
-          label: '모래시계', image: '/gkf.webp', charName: char.name, kind: 'weekly',
+          label: '모래시계', image: '/content/hal-sandglass.webp', charName: char.name, kind: 'weekly',
           value: encodeSandLogValue(cs.sandOfTimeLevel || 0, lvl),
         });
       } else {
@@ -355,7 +355,7 @@ export function syncLogWithState(log: ActivityLog, state: ActivitySyncState): Ac
     {
       const id = `weekly|${char.name}|paradise`;
       if (cs.paradise) {
-        if (!hasInWeek(id)) setIfDiff(todayKey, id, { label: '낙원', image: '/skrdnjs.webp', charName: char.name, kind: 'weekly', value: 1 });
+        if (!hasInWeek(id)) setIfDiff(todayKey, id, { label: '낙원', image: '/content/paradise.webp', charName: char.name, kind: 'weekly', value: 1 });
       } else {
         removeInWeek(id);
       }

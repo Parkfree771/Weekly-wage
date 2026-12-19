@@ -22,7 +22,7 @@ const MATERIAL_ICONS: Record<string, string> = {
   '운명의 수호석 결정': '/guardian-stone-crystal.webp',
   '위대한 운명의 돌파석': '/breakthrough-stone-crystal.webp',
   '은총의 파편': '/dmschddmlvkvus.webp',
-  '코어': '/cerka-core.webp',
+  '코어': '/cores/cerka-core.webp',
   '고통의 가시': '/pulsating-thorn.webp',
   '사령의 잔영': '/wangap-promo-wraith-echo.webp',
   '죽음의 손': '/wangap-promo-hand-of-death.webp',

@@ -105,7 +105,7 @@ const m = (key: MatKey, amount: number): MaterialReward => ({
 
 export const RAID_TABLE: RaidTableEntry[] = [
   {
-    name: '벨가르딘 나메', group: '벨가르딘', level: 1780, image: '/belgardin2.webp',
+    name: '벨가르딘 나메', group: '벨가르딘', level: 1780, image: '/raids/belgardin.webp',
     excelName: '벨가르딘', difficulty: '나이트메어',
     gates: [
       { gate: 1, gold: 30000, boundGold: 0, moreGold: 9600,
@@ -133,7 +133,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '벨가르딘 하드', group: '벨가르딘', level: 1770, image: '/belgardin2.webp',
+    name: '벨가르딘 하드', group: '벨가르딘', level: 1770, image: '/raids/belgardin.webp',
     excelName: '벨가르딘', difficulty: '하드',
     gates: [
       { gate: 1, gold: 25000, boundGold: 0, moreGold: 8000,
@@ -161,7 +161,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '벨가르딘 노말', group: '벨가르딘', level: 1750, image: '/belgardin2.webp',
+    name: '벨가르딘 노말', group: '벨가르딘', level: 1750, image: '/raids/belgardin.webp',
     excelName: '벨가르딘', difficulty: '노말',
     gates: [
       { gate: 1, gold: 20000, boundGold: 0, moreGold: 6400,
@@ -189,7 +189,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '성당 3단계', group: '성당', level: 1750, image: '/wlvuddmltjdekd1.webp',
+    name: '성당 3단계', group: '성당', level: 1750, image: '/raids/cathedral-2.webp',
     excelName: '지평의 성당', difficulty: '3단계',
     gates: [
       { gate: 1, gold: 20000, boundGold: 20000, moreGold: 6400,
@@ -217,7 +217,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '성당 2단계', group: '성당', level: 1720, image: '/wlvuddmltjdekd1.webp',
+    name: '성당 2단계', group: '성당', level: 1720, image: '/raids/cathedral-2.webp',
     excelName: '지평의 성당', difficulty: '2단계',
     gates: [
       { gate: 1, gold: 16000, boundGold: 16000, moreGold: 5120,
@@ -245,7 +245,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '성당 1단계', group: '성당', level: 1700, image: '/wlvuddmltjdekd1.webp',
+    name: '성당 1단계', group: '성당', level: 1700, image: '/raids/cathedral-2.webp',
     excelName: '지평의 성당', difficulty: '1단계',
     gates: [
       { gate: 1, gold: 13500, boundGold: 13500, moreGold: 4320,
@@ -273,7 +273,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '세르카 나메', group: '세르카', level: 1740, image: '/cerka.webp',
+    name: '세르카 나메', group: '세르카', level: 1740, image: '/raids/cerka.webp',
     excelName: '세르카', difficulty: '나이트메어',
     gates: [
       { gate: 1, gold: 21000, boundGold: 0, moreGold: 6720,
@@ -301,7 +301,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '세르카 하드', group: '세르카', level: 1730, image: '/cerka.webp',
+    name: '세르카 하드', group: '세르카', level: 1730, image: '/raids/cerka.webp',
     excelName: '세르카', difficulty: '하드',
     gates: [
       { gate: 1, gold: 17500, boundGold: 0, moreGold: 5600,
@@ -329,7 +329,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '세르카 노말', group: '세르카', level: 1710, image: '/cerka.webp',
+    name: '세르카 노말', group: '세르카', level: 1710, image: '/raids/cerka.webp',
     excelName: '세르카', difficulty: '노말',
     gates: [
       { gate: 1, gold: 13000, boundGold: 6500, moreGold: 4160,
@@ -357,7 +357,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '종막 하드', group: '종막', level: 1730, image: '/abrelshud.webp',
+    name: '종막 하드', group: '종막', level: 1730, image: '/raids/abrelshud.webp',
     excelName: '종막', difficulty: '하드',
     gates: [
       { gate: 1, gold: 16000, boundGold: 0, moreGold: 5120,
@@ -385,7 +385,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '종막 노말', group: '종막', level: 1710, image: '/abrelshud.webp',
+    name: '종막 노말', group: '종막', level: 1710, image: '/raids/abrelshud.webp',
     excelName: '종막', difficulty: '노말',
     gates: [
       { gate: 1, gold: 11000, boundGold: 5500, moreGold: 3520,
@@ -413,7 +413,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '4막 하드', group: '4막', level: 1720, image: '/illiakan.webp',
+    name: '4막 하드', group: '4막', level: 1720, image: '/raids/illiakan.webp',
     excelName: '4막', difficulty: '하드',
     gates: [
       { gate: 1, gold: 13500, boundGold: 0, moreGold: 4320,
@@ -441,7 +441,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '4막 노말', group: '4막', level: 1700, image: '/illiakan.webp',
+    name: '4막 노말', group: '4막', level: 1700, image: '/raids/illiakan.webp',
     excelName: '4막', difficulty: '노말',
     gates: [
       { gate: 1, gold: 10000, boundGold: 5000, moreGold: 3200,
@@ -469,7 +469,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '3막 하드', group: '3막', level: 1700, image: '/ivory-tower.webp',
+    name: '3막 하드', group: '3막', level: 1700, image: '/raids/ivory-tower.webp',
     excelName: '3막', difficulty: '하드',
     gates: [
       { gate: 1, gold: 5000, boundGold: 2500, moreGold: 1650,
@@ -502,7 +502,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '3막 노말', group: '3막', level: 1680, image: '/ivory-tower.webp',
+    name: '3막 노말', group: '3막', level: 1680, image: '/raids/ivory-tower.webp',
     excelName: '3막', difficulty: '노말',
     gates: [
       { gate: 1, gold: 4000, boundGold: 2000, moreGold: 1300,
@@ -535,7 +535,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '2막 하드', group: '2막', level: 1690, image: '/kazeros.webp',
+    name: '2막 하드', group: '2막', level: 1690, image: '/raids/kazeros.webp',
     excelName: '2막', difficulty: '하드',
     gates: [
       { gate: 1, gold: 7500, boundGold: 3750, moreGold: 2400,
@@ -559,7 +559,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '2막 노말', group: '2막', level: 1670, image: '/kazeros.webp',
+    name: '2막 노말', group: '2막', level: 1670, image: '/raids/kazeros.webp',
     excelName: '2막', difficulty: '노말',
     gates: [
       { gate: 1, gold: 5500, boundGold: 2750, moreGold: 1820,
@@ -583,7 +583,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '1막 하드', group: '1막', level: 1680, image: '/aegir.webp',
+    name: '1막 하드', group: '1막', level: 1680, image: '/raids/aegir.webp',
     excelName: '1막', difficulty: '하드',
     gates: [
       { gate: 1, gold: 5500, boundGold: 2750, moreGold: 1820,
@@ -607,7 +607,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '1막 노말', group: '1막', level: 1660, image: '/aegir.webp',
+    name: '1막 노말', group: '1막', level: 1660, image: '/raids/aegir.webp',
     excelName: '1막', difficulty: '노말',
     gates: [
       { gate: 1, gold: 3500, boundGold: 1750, moreGold: 750,
@@ -631,7 +631,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '서막', group: '서막', level: 1640, image: '/echidna.webp',
+    name: '서막', group: '서막', level: 1640, image: '/raids/echidna.webp',
     excelName: '에키드나', difficulty: '하드',
     gates: [
       { gate: 1, gold: 2200, boundGold: 1100, moreGold: 720,
@@ -655,7 +655,7 @@ export const RAID_TABLE: RaidTableEntry[] = [
     ],
   },
   {
-    name: '베히모스', group: '베히모스', level: 1640, image: '/behemoth.webp',
+    name: '베히모스', group: '베히모스', level: 1640, image: '/raids/behemoth.webp',
     excelName: '베히모스', difficulty: '-',
     gates: [
       { gate: 1, gold: 2200, boundGold: 1100, moreGold: 720,
@@ -813,7 +813,7 @@ export type EventContent = {
 // 순서는 마이페이지·앱 카드 노출 순서다 (필드보스 → 카오스 게이트)
 export const EVENT_CONTENTS: EventContent[] = [
   {
-    key: 'boss', name: '필드보스', shortName: '필보', image: '/field-boss.webp',
+    key: 'boss', name: '필드보스', shortName: '필보', image: '/content/field-boss.webp',
     color: '#b91c1c', perWeek: 3, days: [2, 5, 0],
     gold: { '1730': 0, '1750': 0, '1770': 0 },
     byTier: {
@@ -848,7 +848,7 @@ export const EVENT_CONTENTS: EventContent[] = [
     },
   },
   {
-    key: 'gate', name: '카오스 게이트', shortName: '카게', image: '/chaos-gate.webp',
+    key: 'gate', name: '카오스 게이트', shortName: '카게', image: '/content/chaos-gate.webp',
     color: '#6b21a8', perWeek: 4, days: [1, 4, 6, 0],
     gold: { '1730': 3500, '1750': 5000, '1770': 7000 },
     byTier: {
@@ -925,28 +925,28 @@ export const FIXED_PRICES: Record<string, number> = {
 // ── 가디언 토벌 주간 로테이션 ──
 // 인게임 실측 순환 15종 (2026-08-15 캡쳐 대조). 레벨 고정 가디언 4종도 순환에 포함된다.
 export const GUARDIAN_ROTATION = [
-  { name: '루멘칼리고', element: '암구', image: '/fnaps.webp' },
-  { name: '가르가디스', element: '토구', image: '/rkfm.webp' },
-  { name: '스콜라키아', element: '토구', image: '/tmzhf.webp' },
-  { name: '크라티오스', element: '뇌구', image: '/zmfk.webp' },
-  { name: '아게오로스', element: '세구', image: '/dkrp.webp' },
-  { name: '드렉탈라스', element: '화구', image: '/emfpr.webp' },
-  { name: '소나벨', element: '암구', image: '/thsk.webp' },
-  { name: '베스칼', element: '화구', image: '/qptm.webp' },
-  { name: '쿤겔라니움', element: '뇌구', image: '/znsrpf.webp' },
-  { name: '하누마탄', element: '무속성', image: '/gksn.webp' },
-  { name: '데스칼루다', element: '수구', image: '/eptm.webp' },
-  { name: '이그렉시온', element: '화구', image: '/dlrm.webp' },
-  { name: '벨가누스', element: '세구', image: '/qpfrk.webp' },
-  { name: '아카테스', element: '암구', image: '/dkzk.webp' },
-  { name: '엘버하스틱', element: '수구', image: '/dpfqj.webp' },
+  { name: '루멘칼리고', element: '암구', image: '/guardians/lumencaligo.webp' },
+  { name: '가르가디스', element: '토구', image: '/guardians/gargadeth.webp' },
+  { name: '스콜라키아', element: '토구', image: '/guardians/skolakia.webp' },
+  { name: '크라티오스', element: '뇌구', image: '/guardians/kratios.webp' },
+  { name: '아게오로스', element: '세구', image: '/guardians/ageoros.webp' },
+  { name: '드렉탈라스', element: '화구', image: '/guardians/drextalas.webp' },
+  { name: '소나벨', element: '암구', image: '/guardians/sonavel.webp' },
+  { name: '베스칼', element: '화구', image: '/guardians/vescal.webp' },
+  { name: '쿤겔라니움', element: '뇌구', image: '/guardians/kungelanium.webp' },
+  { name: '하누마탄', element: '무속성', image: '/guardians/hanumatan.webp' },
+  { name: '데스칼루다', element: '수구', image: '/guardians/deskaluda.webp' },
+  { name: '이그렉시온', element: '화구', image: '/guardians/igrexion.webp' },
+  { name: '벨가누스', element: '세구', image: '/guardians/velganos.webp' },
+  { name: '아카테스', element: '암구', image: '/guardians/akates.webp' },
+  { name: '엘버하스틱', element: '수구', image: '/guardians/elberhastic.webp' },
 ];
 
 export const GUARDIAN_FIXED = [
-  { minLevel: 1720, name: '크라티오스', element: '뇌구', image: '/zmfk.webp' },
-  { minLevel: 1700, name: '드렉탈라스', element: '화구', image: '/emfpr.webp' },
-  { minLevel: 1680, name: '스콜라키아', element: '토구', image: '/tmzhf.webp' },
-  { minLevel: 1640, name: '아게오로스', element: '세구', image: '/dkrp.webp' },
+  { minLevel: 1720, name: '크라티오스', element: '뇌구', image: '/guardians/kratios.webp' },
+  { minLevel: 1700, name: '드렉탈라스', element: '화구', image: '/guardians/drextalas.webp' },
+  { minLevel: 1680, name: '스콜라키아', element: '토구', image: '/guardians/skolakia.webp' },
+  { minLevel: 1640, name: '아게오로스', element: '세구', image: '/guardians/ageoros.webp' },
 ];
 
 // 기준주(수) = 루멘칼리고(인덱스 0) — 2026-08-12 주 실측
@@ -954,17 +954,17 @@ export const GUARDIAN_REF_WEEK = '2026-08-12';
 
 // ── 레이드 그룹 카드 이미지 ──
 export const RAID_CARD_IMAGES: Record<string, string> = {
-  '벨가르딘': '/belgardin2.webp',
-  '지평의 성당': '/wlvuddmltjdekd1.webp',
-  '성당': '/wlvuddmltjdekd1.webp',
-  '세르카': '/cerka2.webp',
-  '종막': '/abrelshud.webp',
-  '4막': '/illiakan.webp',
-  '3막': '/ivory-tower.webp',
-  '2막': '/kazeros.webp',
-  '1막': '/aegir.webp',
-  '서막': '/echidna.webp',
-  '베히모스': '/behemoth.webp',
+  '벨가르딘': '/raids/belgardin.webp',
+  '지평의 성당': '/raids/cathedral-2.webp',
+  '성당': '/raids/cathedral-2.webp',
+  '세르카': '/raids/cerka2.webp',
+  '종막': '/raids/abrelshud.webp',
+  '4막': '/raids/illiakan.webp',
+  '3막': '/raids/ivory-tower.webp',
+  '2막': '/raids/kazeros.webp',
+  '1막': '/raids/aegir.webp',
+  '서막': '/raids/echidna.webp',
+  '베히모스': '/raids/behemoth.webp',
 };
 
 // ── 공통 헬퍼 ──

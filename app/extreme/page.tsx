@@ -19,7 +19,7 @@ import { ENGRAVING_ICONS } from '@/lib/engraving-icons.generated';
 // 화면 구조는 세르카·벨가르딘과 같다 — 카드 3장(난이도) → 클릭하면 아래 상세 → 상점(제작소).
 // ─────────────────────────────────────────────────────────────────────────
 
-const RAID_IMAGE = '/extreme-mordum-kazeroth.webp';
+const RAID_IMAGE = '/raids/extreme-mordum-kazeroth.webp';
 
 // ─── 막 ───
 type Act = {
@@ -41,8 +41,8 @@ const ACTS: Act[] = [
     period: '9/23 (수) 점검 후 ~ 10/21 (수) 점검 전',
     weeks: 4,
     coin: { name: '뇌전의 주화', short: '뇌전', icon: '/coin-lightning.webp?v=2' },
-    title: { name: '뇌전의 군주', logo: '/extreme-title-lightning.webp?v=4' },
-    raidImage: '/ivory-tower.webp',
+    title: { name: '뇌전의 군주', logo: '/raids/extreme-title-lightning.webp?v=4' },
+    raidImage: '/raids/ivory-tower.webp',
   },
   {
     key: 'final',
@@ -50,8 +50,8 @@ const ACTS: Act[] = [
     period: '10/21 (수) 점검 후 ~ 11/18 (수) 점검 전',
     weeks: 4,
     coin: { name: '빛과 어둠의 주화', short: '빛과 어둠', icon: '/coin-light-dark.webp?v=2' },
-    title: { name: '파멸의 군주', logo: '/extreme-title-ruin.webp?v=4' },
-    raidImage: '/abrelshud.webp',
+    title: { name: '파멸의 군주', logo: '/raids/extreme-title-ruin.webp?v=4' },
+    raidImage: '/raids/abrelshud.webp',
   },
 ];
 
@@ -101,7 +101,7 @@ const NIGHTMARE_TITLE_GOLD = 200000;
 //
 // 아이콘은 전부 사이트가 이미 쓰는 그림을 그대로 가져다 쓴다 (패키지 등록 아이템 목록·성당·벨가르딘).
 // 새 파일을 만들지 말 것 — 같은 아이템이 페이지마다 다른 그림으로 보이면 안 된다.
-//   고대 코어 상자 /rheozhdj.webp(성당) · 각인서 /engraving2.webp(패키지 유각 선택 상자)
+//   고대 코어 상자 /cores/ancient-core-box.webp(성당) · 각인서 /engraving2.webp(패키지 유각 선택 상자)
 //   비상의 돌 키트 /djqlfflxltmxhs.webp(벨가르딘) · 파수 주머니 /crystal-choice-pouch.webp(패키지 파결·수결 묶음)
 //   정련된 운명의 돌 /dnsauddmlehf.webp · 영롱한 혼돈의 돌(확정권) /quality-confirm.webp
 // 전용 그림이 없는 상자는 안에 든 것으로 대신한다 — 상급 아비도스 상자는 상급 아비도스 융화 재료 그림,
@@ -211,7 +211,7 @@ function graceUnitGold(prices: Record<string, number>): number {
 const ancientCoreContents = (cathedralGold: number, label: string): CraftContent[] => [
   {
     name: label,
-    icon: '/rheozhdj.webp',
+    icon: '/cores/ancient-core-box.webp',
     amount: 1,
     goldOf: (prices) => graceUnitGold(prices) * CATHEDRAL_CORE_GRACE + cathedralGold,
   },
@@ -276,13 +276,13 @@ const CRAFT_ITEMS: CraftItem[] = [
   // ── 특수 제작 ──
   {
     id: 'core-random', name: '고대 코어 랜덤 상자', short: '고대 코어 랜덤 상자', group: 'special',
-    image: '/rheozhdj.webp', level: 1770, limit: 2, coin: 50, gold: 50000,
+    image: '/cores/ancient-core-box.webp', level: 1770, limit: 2, coin: 50, gold: 50000,
     contents: ancientCoreContents(100000, '고대 코어 랜덤 상자 (성당 교환 비용 환산)'),
     note: '코어는 거래 불가라 시세가 없다. 지평의 성당에서 같은 상자를 얻는 골드 환산 비용(은총의 파편 400 + 골드 100,000)을 값으로 쓴다.',
   },
   {
     id: 'core-select', name: '고대 코어 선택 상자', short: '고대 코어 선택 상자', group: 'special',
-    image: '/rheozhdj.webp', level: 1780, limit: 1, coin: 100, chaosCoin: 2, gold: 200000,
+    image: '/cores/ancient-core-box.webp', level: 1780, limit: 1, coin: 100, chaosCoin: 2, gold: 200000,
     contents: ancientCoreContents(200000, '고대 코어 선택 상자 (성당 교환 비용 환산)'),
     finalOnly: true,
   },

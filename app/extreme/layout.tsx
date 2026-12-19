@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   keywords: '로아 익스트림, 로아 익스트림 보상, 로아 익스트림 종막, 로아 카제로스 익스트림, 로아로골',
 
   openGraph: {
-    images: ['/extreme-mordum-kazeroth.webp'],
+    images: ['/raids/extreme-mordum-kazeroth.webp'],
     title: '로아로골 | 로아 익스트림 보상 정리 (3막·종막)',
     description: '카제로스 익스트림 3막(모르둠)·종막(카제로스)의 난이도별 클리어 골드와 주화, 최초 클리어 보상, 나이트메어 칭호와 주화 제작소를 정리했습니다.',
     url: '/extreme',

@@ -53,22 +53,22 @@ const TAILORING_COMPONENTS = [
 
 // 고대 코어 구성 요소
 const ANCIENT_CORE_COMPONENTS = [
-  { itemId: '0', name: '질서의 해', icon: '/wlftjdmlgo.webp' },
-  { itemId: '0', name: '질서의 달', icon: '/wlftjdmlekf.webp' },
-  { itemId: '0', name: '질서의 별', icon: '/wlftjdmlquf.webp' },
-  { itemId: '0', name: '혼돈의 해', icon: '/ghsehsdmlgo.webp' },
-  { itemId: '0', name: '혼돈의 달', icon: '/ghsehsdmlekf.webp' },
-  { itemId: '0', name: '혼돈의 별', icon: '/ghsehsdmlquf.webp' },
+  { itemId: '0', name: '질서의 해', icon: '/cores/order-sun.webp' },
+  { itemId: '0', name: '질서의 달', icon: '/cores/order-moon.webp' },
+  { itemId: '0', name: '질서의 별', icon: '/cores/order-star.webp' },
+  { itemId: '0', name: '혼돈의 해', icon: '/cores/chaos-sun.webp' },
+  { itemId: '0', name: '혼돈의 달', icon: '/cores/chaos-moon.webp' },
+  { itemId: '0', name: '혼돈의 별', icon: '/cores/chaos-star.webp' },
 ];
 
 // 유물 코어 구성 요소
 const RELIC_CORE_COMPONENTS = [
-  { itemId: '0', name: '질서의 해', icon: '/wlftjdmlgo2.webp' },
-  { itemId: '0', name: '질서의 달', icon: '/wlftjdmlekf2.webp' },
-  { itemId: '0', name: '질서의 별', icon: '/wlftjdmlquf2.webp' },
-  { itemId: '0', name: '혼돈의 해', icon: '/ghsehsdmlgo2.webp' },
-  { itemId: '0', name: '혼돈의 달', icon: '/ghsehsdmlekf2.webp' },
-  { itemId: '0', name: '혼돈의 별', icon: '/ghsehsdmlquf2.webp' },
+  { itemId: '0', name: '질서의 해', icon: '/cores/order-sun-2.webp' },
+  { itemId: '0', name: '질서의 달', icon: '/cores/order-moon-2.webp' },
+  { itemId: '0', name: '질서의 별', icon: '/cores/order-star-2.webp' },
+  { itemId: '0', name: '혼돈의 해', icon: '/cores/chaos-sun-2.webp' },
+  { itemId: '0', name: '혼돈의 달', icon: '/cores/chaos-moon-2.webp' },
+  { itemId: '0', name: '혼돈의 별', icon: '/cores/chaos-star-2.webp' },
 ];
 
 // 재료 이미지 매핑
@@ -80,7 +80,7 @@ const MATERIAL_IMAGES: { [key: string]: string } = {
   '운명의 수호석': '/destiny-guardian-stone.webp',
   '운명의 돌파석': '/destiny-breakthrough-stone.webp',
   '운명의 파편': '/destiny-shard-bag-large.webp',
-  '코어': '/cerka-core2.webp',
+  '코어': '/cores/cerka-core2.webp',
   '은총의 파편': '/dmschddmlvkvus.webp',
 };
 
@@ -111,9 +111,9 @@ type Gate = {
 
 // 성당 단계별 보상 — 수치는 단일 원본 테이블(data/raidTable.ts)에서 가져온다.
 const STAGE_IMAGES: { [name: string]: string } = {
-  '성당 3단계': '/wlvuddmltjdekd2.webp',
-  '성당 2단계': '/wlvuddmltjdekd1.webp',
-  '성당 1단계': '/wlvuddmltjdekd1.webp',
+  '성당 3단계': '/raids/cathedral-3.webp',
+  '성당 2단계': '/raids/cathedral-2.webp',
+  '성당 1단계': '/raids/cathedral-2.webp',
 };
 
 const toPageMats = (mats: { itemId: number; itemName: string; amount: number }[]): Material[] =>
@@ -154,19 +154,19 @@ const THEME_COLORS: { [key: string]: { name: string; accent: string; bg: string;
 const SHOP_ITEMS = [
   {
     id: 1, name: '유물 코어 랜덤 선택 상자', qty: 1, requiredLevel: 1700,
-    image: '/dbanfzhdj.webp', theme: 'relic', hasBg: true,
+    image: '/cores/relic-core-box.webp', theme: 'relic', hasBg: true,
     costs: [{ name: '은총의 파편', amount: 10 }, { name: '골드', amount: 20000 }],
     limit: '영구 캐릭터 1회', limitType: 'once' as const,
   },
   {
     id: 2, name: '유물 코어 선택 상자', qty: 1, requiredLevel: 1720,
-    image: '/dbanfzhdj.webp', theme: 'relic', hasBg: true,
+    image: '/cores/relic-core-box.webp', theme: 'relic', hasBg: true,
     costs: [{ name: '은총의 파편', amount: 100 }, { name: '골드', amount: 50000 }],
     limit: '영구 캐릭터 1회', limitType: 'once' as const,
   },
   {
     id: 3, name: '고대 코어 선택 상자', qty: 1, requiredLevel: 1760,
-    image: '/rheozhdj.webp', theme: 'ancient', hasBg: true,
+    image: '/cores/ancient-core-box.webp', theme: 'ancient', hasBg: true,
     costs: [{ name: '은총의 파편', amount: 400 }, { name: '코어 정수', amount: 400 }, { name: '골드', amount: 200000 }],
     limit: '영구 캐릭터 1회', limitType: 'once' as const,
   },
@@ -214,7 +214,7 @@ const SHOP_ITEMS = [
   },
   {
     id: 11, name: '고대 코어 랜덤 상자', qty: 1, requiredLevel: 1750,
-    image: '/rheozhdj.webp', theme: 'ancient', hasBg: true,
+    image: '/cores/ancient-core-box.webp', theme: 'ancient', hasBg: true,
     costs: [{ name: '은총의 파편', amount: 400 }, { name: '코어 정수', amount: 400 }, { name: '골드', amount: 100000 }],
     limit: '제한 없음', limitType: 'unlimited' as const,
   },
@@ -787,7 +787,7 @@ export default function CathedralPage() {
                                         <Image src="/dmschddmlvkvus.webp" alt="은총의 파편" width={24} height={24} />
                                       )}
                                       {cost.name === '코어 정수' && (
-                                        <Image src="/wjdtn.webp?v=2" alt="코어 정수" width={24} height={24} />
+                                        <Image src="/cores/core-essence.webp?v=2" alt="코어 정수" width={24} height={24} />
                                       )}
                                       <span className={styles.costName}>{cost.name === '골드' ? '' : `${cost.name} `}</span>
                                       <span className={styles.costShortName}>{cost.name === '은총의 파편' ? '은총 ' : cost.name === '코어 정수' ? '정수 ' : cost.name === '골드' ? '' : `${cost.name} `}</span>

@@ -20,7 +20,7 @@ const MATERIAL_IMAGES: { [key: string]: string } = {
   '운명의 수호석': '/destiny-guardian-stone.webp',
   '운명의 돌파석': '/destiny-breakthrough-stone.webp',
   '운명의 파편': '/destiny-shard-bag-large.webp',
-  '코어': '/cerka-core2.webp',
+  '코어': '/cores/cerka-core2.webp',
   '고통의 가시': '/pulsating-thorn.webp',
   '용암의 숨결': '/breath-lava.webp',
   '빙하의 숨결': '/breath-glacier.webp',
@@ -68,7 +68,7 @@ const STAGES: {
   return {
     name: entry.name,
     level: entry.level,
-    image: '/cerka.webp',
+    image: '/raids/cerka.webp',
     gates: entry.gates.map((g) => ({
       gate: g.gate,
       gold: g.gold,

@@ -888,7 +888,7 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   },
   {
     id: 'relic-core',
-    icon: '/cerka-core2.webp',
+    icon: '/cores/cerka-core2.webp',
     name: '유물 코어 (선택)',
     type: 'fixed',
     fixedGold: 300000, // 30만골

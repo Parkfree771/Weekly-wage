@@ -1273,7 +1273,7 @@ export default function MyPage() {
         const lvl = characters.find(c => c.name === charName)?.itemLevel || 0;
         applyActivityLog(log => withActivity(log, todayGameDateKey(), actId, {
           label: field === 'sandOfTime' ? '모래시계' : '낙원',
-          image: field === 'sandOfTime' ? '/gkf.webp' : '/skrdnjs.webp',
+          image: field === 'sandOfTime' ? '/content/hal-sandglass.webp' : '/content/paradise.webp',
           charName, kind: 'weekly',
           value: field === 'sandOfTime' ? encodeSandLogValue(cs?.sandOfTimeLevel || 0, lvl) : 1,
         }));
@@ -1309,7 +1309,7 @@ export default function MyPage() {
       const lvl = characters.find(c => c.name === charName)?.itemLevel || 0;
       const label = field === 'chaosDungeon' ? getChaosDungeonLabel(lvl) : getGuardianRaidLabel(lvl);
       const image = field === 'chaosDungeon'
-        ? (lvl >= 1730 ? '/zkejs.webp' : '/wjstjs.webp')
+        ? (lvl >= 1730 ? '/content/chaos-dungeon.webp' : '/content/kurzan-front.webp')
         : (getCurrentGuardian(lvl).image || undefined);
       applyActivityLog(log => withActivity(
         log, weekDayDateKey(dayIdx), `daily|${charName}|${field}`,
@@ -2356,7 +2356,7 @@ export default function MyPage() {
                         const chaosVal = gameDayIdx === null ? 0 : (typeof chaosState.checks[gameDayIdx] === 'number' ? chaosState.checks[gameDayIdx] : (chaosState.checks[gameDayIdx] ? 1 : 0));
                         return (
                           <div className={`${styles.raidCard} ${chaosVal > 0 ? MULTI_CARD_COLORS[chaosVal] : ''}`} onClick={() => { if (gameDayIdx === null) return; toggleDailyCheck(char.name, 'chaosDungeon', gameDayIdx); }}>
-                            <CardBgImage src={char.itemLevel >= 1730 ? '/zkejs.webp' : '/wjstjs.webp'} alt="" className={styles.raidImage} />
+                            <CardBgImage src={char.itemLevel >= 1730 ? '/content/chaos-dungeon.webp' : '/content/kurzan-front.webp'} alt="" className={styles.raidImage} />
                             <div className={styles.raidOverlay} />
                             {char.itemLevel >= 1680 && <button type="button" className={styles.contentInfoBtn} aria-label="1회 수급 가치" onClick={(e) => { e.stopPropagation(); setValueInfo({ type: 'rift', level: char.itemLevel }); }}>{INFO_ICON}</button>}
                             <div className={styles.raidInfo}>
@@ -2407,7 +2407,7 @@ export default function MyPage() {
                       if (char.itemLevel >= 1730) {
                         row2Cards.push({ id: 'sand', render: () => (
                           <div className={`${styles.raidCard} ${charState.sandOfTime ? styles.raidChecked : ''}`} onClick={() => toggleExtra(char.name, 'sandOfTime')}>
-                            <CardBgImage src="/gkf.webp" alt="할의 모래시계" className={styles.raidImage} />
+                            <CardBgImage src="/content/hal-sandglass.webp" alt="할의 모래시계" className={styles.raidImage} />
                             <div className={styles.raidOverlay} />
                             <button type="button" className={styles.contentInfoBtn} aria-label="1회 수급 가치" onClick={(e) => { e.stopPropagation(); setValueInfo({ type: 'sand', level: char.itemLevel, enhance: charState.sandOfTimeLevel || 0 }); }}>{INFO_ICON}</button>
                             <div className={styles.sandTimeLevels} onClick={(e) => e.stopPropagation()}>
@@ -2429,7 +2429,7 @@ export default function MyPage() {
                         // 낙원 (1730+)
                         row2Cards.push({ id: 'paradise', render: () => (
                           <div className={`${styles.raidCard} ${charState.paradise ? styles.raidChecked : ''}`} onClick={() => toggleExtra(char.name, 'paradise')}>
-                            <CardBgImage src="/skrdnjs.webp" alt="낙원" className={styles.raidImage} />
+                            <CardBgImage src="/content/paradise.webp" alt="낙원" className={styles.raidImage} />
                             <div className={styles.raidOverlay} />
                             <div className={styles.raidInfo}><span className={styles.raidName}>낙원</span></div>
                             {charState.paradise && <div className={styles.raidCheck}>✓</div>}
@@ -2467,7 +2467,7 @@ export default function MyPage() {
                       } else {
                         row2Cards.push({ id: 'paradise', render: () => (
                           <div className={`${styles.raidCard} ${charState.paradise ? styles.raidChecked : ''}`} onClick={() => toggleExtra(char.name, 'paradise')}>
-                            <CardBgImage src="/skrdnjs.webp" alt="낙원" className={styles.raidImage} />
+                            <CardBgImage src="/content/paradise.webp" alt="낙원" className={styles.raidImage} />
                             <div className={styles.raidOverlay} />
                             <div className={styles.raidInfo}><span className={styles.raidName}>낙원</span></div>
                             {charState.paradise && <div className={styles.raidCheck}>✓</div>}

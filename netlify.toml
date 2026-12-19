@@ -108,6 +108,274 @@
   to = "/"
   status = 301
 
+
+# 2026-12-19 public 이미지 폴더 정리 — 옛 경로 유지(앱은 자기 묶음에 없는 그림을 이 도메인 경로로 받고,
+# DB·사용자 데이터에 옛 경로가 남아 있을 수 있다). 200 = 주소 그대로 새 파일을 내준다.
+[[redirects]]
+  from = "/abrelshud.webp"
+  to = "/raids/abrelshud.webp"
+  status = 200
+
+[[redirects]]
+  from = "/aegir.webp"
+  to = "/raids/aegir.webp"
+  status = 200
+
+[[redirects]]
+  from = "/behemoth.webp"
+  to = "/raids/behemoth.webp"
+  status = 200
+
+[[redirects]]
+  from = "/belgardin2.webp"
+  to = "/raids/belgardin.webp"
+  status = 200
+
+[[redirects]]
+  from = "/cerka.webp"
+  to = "/raids/cerka.webp"
+  status = 200
+
+[[redirects]]
+  from = "/cerka2.webp"
+  to = "/raids/cerka2.webp"
+  status = 200
+
+[[redirects]]
+  from = "/echidna.webp"
+  to = "/raids/echidna.webp"
+  status = 200
+
+[[redirects]]
+  from = "/illiakan.webp"
+  to = "/raids/illiakan.webp"
+  status = 200
+
+[[redirects]]
+  from = "/kazeros.webp"
+  to = "/raids/kazeros.webp"
+  status = 200
+
+[[redirects]]
+  from = "/ivory-tower.webp"
+  to = "/raids/ivory-tower.webp"
+  status = 200
+
+[[redirects]]
+  from = "/extreme-mordum-kazeroth.webp"
+  to = "/raids/extreme-mordum-kazeroth.webp"
+  status = 200
+
+[[redirects]]
+  from = "/extreme-title-lightning.webp"
+  to = "/raids/extreme-title-lightning.webp"
+  status = 200
+
+[[redirects]]
+  from = "/extreme-title-ruin.webp"
+  to = "/raids/extreme-title-ruin.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wlvuddmltjdekd1.webp"
+  to = "/raids/cathedral-2.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wlvuddmltjdekd2.webp"
+  to = "/raids/cathedral-3.webp"
+  status = 200
+
+[[redirects]]
+  from = "/fnaps.webp"
+  to = "/guardians/lumencaligo.webp"
+  status = 200
+
+[[redirects]]
+  from = "/rkfm.webp"
+  to = "/guardians/gargadeth.webp"
+  status = 200
+
+[[redirects]]
+  from = "/tmzhf.webp"
+  to = "/guardians/skolakia.webp"
+  status = 200
+
+[[redirects]]
+  from = "/zmfk.webp"
+  to = "/guardians/kratios.webp"
+  status = 200
+
+[[redirects]]
+  from = "/dkrp.webp"
+  to = "/guardians/ageoros.webp"
+  status = 200
+
+[[redirects]]
+  from = "/emfpr.webp"
+  to = "/guardians/drextalas.webp"
+  status = 200
+
+[[redirects]]
+  from = "/thsk.webp"
+  to = "/guardians/sonavel.webp"
+  status = 200
+
+[[redirects]]
+  from = "/qptm.webp"
+  to = "/guardians/vescal.webp"
+  status = 200
+
+[[redirects]]
+  from = "/znsrpf.webp"
+  to = "/guardians/kungelanium.webp"
+  status = 200
+
+[[redirects]]
+  from = "/gksn.webp"
+  to = "/guardians/hanumatan.webp"
+  status = 200
+
+[[redirects]]
+  from = "/eptm.webp"
+  to = "/guardians/deskaluda.webp"
+  status = 200
+
+[[redirects]]
+  from = "/dlrm.webp"
+  to = "/guardians/igrexion.webp"
+  status = 200
+
+[[redirects]]
+  from = "/qpfrk.webp"
+  to = "/guardians/velganos.webp"
+  status = 200
+
+[[redirects]]
+  from = "/dkzk.webp"
+  to = "/guardians/akates.webp"
+  status = 200
+
+[[redirects]]
+  from = "/dpfqj.webp"
+  to = "/guardians/elberhastic.webp"
+  status = 200
+
+[[redirects]]
+  from = "/chaos-gate.webp"
+  to = "/content/chaos-gate.webp"
+  status = 200
+
+[[redirects]]
+  from = "/field-boss.webp"
+  to = "/content/field-boss.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wjstjs.webp"
+  to = "/content/kurzan-front.webp"
+  status = 200
+
+[[redirects]]
+  from = "/zkejs.webp"
+  to = "/content/chaos-dungeon.webp"
+  status = 200
+
+[[redirects]]
+  from = "/gkf.webp"
+  to = "/content/hal-sandglass.webp"
+  status = 200
+
+[[redirects]]
+  from = "/skrdnjs.webp"
+  to = "/content/paradise.webp"
+  status = 200
+
+[[redirects]]
+  from = "/cerka-core.webp"
+  to = "/cores/cerka-core.webp"
+  status = 200
+
+[[redirects]]
+  from = "/cerka-core2.webp"
+  to = "/cores/cerka-core2.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wjdtn.webp"
+  to = "/cores/core-essence.webp"
+  status = 200
+
+[[redirects]]
+  from = "/rheozhdj.webp"
+  to = "/cores/ancient-core-box.webp"
+  status = 200
+
+[[redirects]]
+  from = "/dbanfzhdj.webp"
+  to = "/cores/relic-core-box.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wlftjdmlgo.webp"
+  to = "/cores/order-sun.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wlftjdmlekf.webp"
+  to = "/cores/order-moon.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wlftjdmlquf.webp"
+  to = "/cores/order-star.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wlftjdmlgo2.webp"
+  to = "/cores/order-sun-2.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wlftjdmlekf2.webp"
+  to = "/cores/order-moon-2.webp"
+  status = 200
+
+[[redirects]]
+  from = "/wlftjdmlquf2.webp"
+  to = "/cores/order-star-2.webp"
+  status = 200
+
+[[redirects]]
+  from = "/ghsehsdmlgo.webp"
+  to = "/cores/chaos-sun.webp"
+  status = 200
+
+[[redirects]]
+  from = "/ghsehsdmlekf.webp"
+  to = "/cores/chaos-moon.webp"
+  status = 200
+
+[[redirects]]
+  from = "/ghsehsdmlquf.webp"
+  to = "/cores/chaos-star.webp"
+  status = 200
+
+[[redirects]]
+  from = "/ghsehsdmlgo2.webp"
+  to = "/cores/chaos-sun-2.webp"
+  status = 200
+
+[[redirects]]
+  from = "/ghsehsdmlekf2.webp"
+  to = "/cores/chaos-moon-2.webp"
+  status = 200
+
+[[redirects]]
+  from = "/ghsehsdmlquf2.webp"
+  to = "/cores/chaos-star-2.webp"
+  status = 200
+
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 

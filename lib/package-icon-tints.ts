@@ -64,7 +64,7 @@ export const ICON_TINTS: Record<string, string> = {
   '/armor-quality.webp': '#3d84b8',
   '/quality-confirm.webp': '#b86b3d',
   '/shilling.webp': '#b8693d',
-  '/cerka-core2.webp': '#b8643d',
+  '/cores/cerka-core2.webp': '#b8643d',
   '/gold.webp': '#b88e3d',
   '/blue.webp': '#3d47b8',
   '/pheon.webp': '#3d80b8',
