@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { POST_ID_RE, isBotRequest } from '@/lib/package-hit-guard';
 import { bumpPackageStats } from '@/lib/package-stats';
 
-// 갤러리 카드 반응(따봉·흠) — 비로그인 포함 누구나 1글 1표. 카운트는 Firestore packageStats/all(lib/package-stats).
+// 갤러리 카드 반응(따봉·흠) — 비로그인 포함 누구나 1글 1표. 카운트는 Firestore packageStats 샤드(lib/package-stats).
 //
 // 비용 설계:
 // - "내가 뭘 눌렀는지"는 DB 가 아니라 httpOnly 쿠키가 기억한다(투표자 테이블 없음).
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     const entries = parseCookie(request.cookies.get(COOKIE_NAME)?.value || '');
     const prev = entries.find(([id]) => id === postId)?.[1] ?? null;
 
-    // 이미 같은 표 — 쓰기 없음. 다만 최신 카운트는 같이 준다(증감 0 이라 읽기 1회).
+    // 이미 같은 표 — 쓰기 없음. 다만 최신 카운트는 같이 준다(증감 0 이라 읽기만).
     // 안 주면 클라이언트가 화면 숫자를 서버 값으로 되맞추지 못해 표가 안 먹은 것처럼 보인다.
     if (prev === next) {
       const stats = await bumpPackageStats(postId, {});

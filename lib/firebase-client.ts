@@ -5,7 +5,14 @@
 //    storage(클라이언트 SDK)는 사용처가 없어 제거함. 가격 데이터(latest.json)는
 //    /api/price-data/* (서버 firebase-admin)로 받으므로 클라이언트 storage 와 무관하다.
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getAuth, Auth } from 'firebase/auth';
+import {
+  getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  Auth,
+} from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -24,10 +31,18 @@ let auth: Auth;
 if (typeof window !== 'undefined') {
   if (getApps().length === 0) {
     app = initializeApp(firebaseConfig);
+    // getAuth 대신 initializeAuth — getAuth 는 팝업 처리기(popupRedirectResolver)를 같이 걸어서
+    // 모바일·사파리에서 로그인 팝업용 iframe(authDomain/__/auth/iframe)과 구글 API 스크립트를
+    // 모든 페이지에서 미리 받는다. 로그인 안 하는 방문자에겐 쓸모없는 로딩이라 빼고,
+    // 팝업 처리기는 로그인 버튼을 누를 때만 넘긴다(AuthContext 의 signInWithPopup 세 번째 인자).
+    // persistence 는 getAuth 기본값과 같은 순서 — 기존 로그인 세션이 그대로 이어진다.
+    auth = initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+    });
   } else {
     app = getApps()[0];
+    auth = getAuth(app);
   }
-  auth = getAuth(app);
 }
 
 export { app, auth };

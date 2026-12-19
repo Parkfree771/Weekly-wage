@@ -9,6 +9,7 @@ import {
   signOut as firebaseSignOut,
   onAuthStateChanged,
   reauthenticateWithPopup,
+  browserPopupRedirectResolver,
 } from 'firebase/auth';
 // ⚠️ AuthContext 는 root layout 에 있어 "모든 페이지"에 로드된다.
 //    firestore(~250KB)를 정적 import 하면 비로그인 방문자도 전부 받게 되므로,
@@ -141,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null);
     try {
       const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       await handleSignedIn(result.user);
     } catch (err: any) {
       console.error('Google 로그인 실패:', err);
@@ -157,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const provider = new OAuthProvider('apple.com');
       provider.addScope('email');
       provider.addScope('name');
-      const result = await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       await handleSignedIn(result.user);
     } catch (err: any) {
       console.error('Apple 로그인 실패:', err);
@@ -239,7 +240,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const provider = providerId === 'apple.com'
         ? new OAuthProvider('apple.com')
         : new GoogleAuthProvider();
-      await reauthenticateWithPopup(user, provider);
+      await reauthenticateWithPopup(user, provider, browserPopupRedirectResolver);
 
       // 2. 점유 중인 닉네임 해제 (안 하면 탈퇴 후에도 닉네임이 영구 점유됨)
       if (userProfile?.nickname) {

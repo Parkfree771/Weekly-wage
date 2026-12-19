@@ -1,7 +1,8 @@
-// 패키지 게시판 상호작용 집계(조회수·따봉·흠) — Firestore `packageStats/all` 문서 1개.
+// 패키지 게시판 상호작용 집계(조회수·따봉·흠) — Firestore `packageStats` 의 샤드 문서 3개(all, s1, s2).
 //
-// 구조: { [postId]: { view, like, soso, updatedAt } } — 모든 글의 숫자를 문서 하나에 모은다.
-// 어디서 읽든(갤러리 전체든 글 하나든) 읽기 1회라, 글 수·방문자 수가 늘어도 읽기가 늘지 않는다.
+// 구조: 문서마다 { [postId]: { view, like, soso, updatedAt } }. 실제 값 = 세 문서의 합(updatedAt 은 최댓값).
+// `all` 은 2026-12 이전의 누적값을 그대로 들고 있고, 이후 증감은 세 문서 중 하나에 무작위로 더해진다.
+// 어디서 읽든(갤러리 전체든 글 하나든) 읽기 3회라, 글 수·방문자 수가 늘어도 읽기가 늘지 않는다.
 //
 // 왜 Neon 에서 돌아왔나 (2026-09-25):
 // Neon 무료 플랜은 "깨어 있는 시간"으로 과금한다. 5분 안에 요청이 한 번만 와도 계속 깨어 있어서,
@@ -13,9 +14,11 @@
 //
 // 비용 원칙:
 // - 읽기: 문서 1회. /api/package/stats 는 CDN durable 300초, ISR 은 재생성 때만 — 방문자 수와 무관.
-// - 쓰기: 행동 1번 = 트랜잭션 1회(읽기 1 + 쓰기 1). 최신값을 정확히 돌려줘야 화면이 서버 값으로 되맞춰진다.
-// - 한 문서의 지속 쓰기 한계는 초당 1회 정도다 — 지금 트래픽(하루 수백 회)의 수백 배 여유.
-import { FieldPath } from 'firebase-admin/firestore';
+// - 쓰기: 행동 1번 = increment 쓰기 1회 + 최신값 읽기 3회. 최신값을 돌려줘야 화면이 서버 값으로 되맞춰진다.
+// - 왜 샤드인가 (2026-12-19): 예전엔 문서 1개에 트랜잭션이었다. 한 문서의 지속 쓰기 한계(초당 1회 정도)와
+//   트랜잭션 잠금 경합 때문에 새 패키지에 조회가 몰리면 지연·실패가 난다. 트랜잭션 없는 increment 를
+//   세 문서에 나눠 쓰면 경합이 없고 한계도 3배가 된다.
+import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminFirestore } from './firebase-admin';
 
 // updatedAt = 이 글의 숫자가 마지막으로 바뀐 시각(epoch ms). 클라이언트가 스냅샷의 신선도를 비교하는 데 쓴다 —
@@ -26,7 +29,11 @@ export type PackageStats = { viewCount: number; likeCount: number; sosoCount: nu
 
 type Entry = { view?: number; like?: number; soso?: number; updatedAt?: number };
 
-const statsDoc = () => getAdminFirestore().collection('packageStats').doc('all');
+const SHARD_IDS = ['all', 's1', 's2'];
+const shardDocs = () => {
+  const col = getAdminFirestore().collection('packageStats');
+  return SHARD_IDS.map((id) => col.doc(id));
+};
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -40,14 +47,27 @@ const toStats = (e: Entry): PackageStats => ({
 const isEntry = (v: unknown): v is Entry => !!v && typeof v === 'object';
 
 /**
- * 집계 문서 원본을 미리 받기 시작한다 — ISR 페이지가 글 조회와 동시에 걸어 왕복 한 번을 줄인다.
- * 결과는 applyStatsToPosts 의 두 번째 인자로 넘긴다. 읽기 횟수는 그대로 1회.
+ * 샤드를 전부 읽어 글별로 합친 원본을 돌려준다 — ISR 페이지가 글 조회와 동시에 걸어 왕복 한 번을 줄인다.
+ * 결과는 applyStatsToPosts 의 두 번째 인자로 넘긴다. 읽기 3회(getAll 한 번).
+ * 합은 음수일 수 없게 toStats 에서 자른다 — 샤드 하나만 보면 음수가 정상이다(따봉은 s1, 취소는 s2 등).
  */
-export function prefetchPackageStats(): Promise<Record<string, unknown>> {
-  return statsDoc().get().then((snap) => snap.data() || {});
+export async function prefetchPackageStats(): Promise<Record<string, unknown>> {
+  const snaps = await getAdminFirestore().getAll(...shardDocs());
+  const out: Record<string, Entry> = {};
+  for (const snap of snaps) {
+    for (const [id, raw] of Object.entries(snap.data() || {})) {
+      if (!isEntry(raw)) continue;
+      const acc = (out[id] ??= { view: 0, like: 0, soso: 0, updatedAt: 0 });
+      acc.view = num(acc.view) + num(raw.view);
+      acc.like = num(acc.like) + num(raw.like);
+      acc.soso = num(acc.soso) + num(raw.soso);
+      acc.updatedAt = Math.max(num(acc.updatedAt), num(raw.updatedAt));
+    }
+  }
+  return out;
 }
 
-/** 여러 글의 집계를 한 번에(문서 읽기 1회). 기록이 없는 글은 결과에서 빠진다(= 0 취급) */
+/** 여러 글의 집계를 한 번에(읽기 3회). 기록이 없는 글은 결과에서 빠진다(= 0 취급) */
 export async function readPackageStats(
   ids: string[],
   prefetched?: Promise<Record<string, unknown>>,
@@ -63,9 +83,9 @@ export async function readPackageStats(
 }
 
 /**
- * 증감 적용 + 최신값 반환(트랜잭션 1회). 전부 0 이면 읽기만 한다.
+ * 증감 적용 + 최신값 반환. 전부 0 이면 읽기만 한다.
  * 기록이 없는 글이면 새로 만든다 — 새 글도 첫 상호작용에서 자연히 생긴다.
- * 숫자는 0 아래로 내려가지 않는다(취소가 중복으로 들어와도 음수 방지).
+ * 돌려주는 숫자는 0 아래로 내려가지 않는다(toStats).
  */
 export async function bumpPackageStats(
   postId: string,
@@ -78,22 +98,22 @@ export async function bumpPackageStats(
     const got = await readPackageStats([postId]);
     return got[postId] ?? { viewCount: 0, likeCount: 0, sosoCount: 0, updatedAt: 0 };
   }
-  const ref = statsDoc();
-  return getAdminFirestore().runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    // FieldPath 로 읽는다 — 글 ID 를 필드 경로 문법으로 해석하지 않게
-    const raw = snap.exists ? snap.get(new FieldPath(postId)) : undefined;
-    const cur = toStats(isEntry(raw) ? raw : {});
-    const next: PackageStats = {
-      viewCount: Math.max(0, cur.viewCount + v),
-      likeCount: Math.max(0, cur.likeCount + l),
-      sosoCount: Math.max(0, cur.sosoCount + s),
-      updatedAt: Math.max(Date.now(), cur.updatedAt + 1),
-    };
-    const entry: Entry = { view: next.viewCount, like: next.likeCount, soso: next.sosoCount, updatedAt: next.updatedAt };
-    tx.set(ref, { [postId]: entry }, { merge: true });
-    return next;
-  });
+  const docs = shardDocs();
+  const ref = docs[Math.floor(Math.random() * docs.length)];
+  // merge 는 맵을 깊게 합친다 — 객체 키로 쓰므로 글 ID 가 필드 경로 문법으로 해석되지 않는다
+  await ref.set(
+    {
+      [postId]: {
+        view: FieldValue.increment(v),
+        like: FieldValue.increment(l),
+        soso: FieldValue.increment(s),
+        updatedAt: Date.now(),
+      },
+    },
+    { merge: true },
+  );
+  const got = await readPackageStats([postId]);
+  return got[postId] ?? { viewCount: 0, likeCount: 0, sosoCount: 0, updatedAt: Date.now() };
 }
 
 /**
@@ -103,7 +123,7 @@ export async function bumpPackageStats(
  * 그대로 내려보내면 첫 화면이 몇 달 전 숫자로 떴다가 클라이언트 조회가 도착할 때 확 바뀐다
  * (숫자가 사라졌다 나오는 현상). 여기서 갈아 끼우면 HTML 이 처음부터 옳은 값을 들고 나간다.
  *
- * 비용: 문서 읽기 1회 — ISR 재생성 때(구간당 5분에 1번)만 돈다. 방문자당 조회는 0.
+ * 비용: 문서 읽기 3회 — ISR 재생성 때(구간당 5분에 1번)만 돈다. 방문자당 조회는 0.
  * 실패하면 원본을 그대로 돌려준다 — 화면은 예전과 같이 동작한다.
  */
 export async function applyStatsToPosts<

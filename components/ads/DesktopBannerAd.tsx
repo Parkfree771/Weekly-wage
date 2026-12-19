@@ -25,16 +25,20 @@ export default function DesktopBannerAd({ refreshKey, tall = false }: Props) {
   // 큰 가로 시험 단위가 아직 없으면 기존 가로 단위로 채운다(adConfig 주석 참고)
   const slot = tall ? (ADSENSE_SLOTS.desktopTall || ADSENSE_SLOTS.desktopHorizontal) : ADSENSE_SLOTS.desktopHorizontal;
   if (!AD_PREVIEW && !slot) return null;
-  if (isMobile !== false) return null;
+  const size = tall ? AD_SIZES.desktopTall : AD_SIZES.desktopHorizontal;
 
+  // 칸(높이 예약)은 서버 HTML 부터 그리고 광고만 데스크톱 확인 뒤에 넣는다 —
+  // 하이드레이션 뒤에 칸이 생기면 아래 본문이 통째로 밀린다(CLS). 모바일에선 d-none 이라 자리도 안 먹는다.
   return (
-    <div className={`d-none d-lg-block ${styles.slot}`}>
-      <AdSenseUnit
-        key={refreshKey}
-        slot={slot}
-        size={tall ? AD_SIZES.desktopTall : AD_SIZES.desktopHorizontal}
-        label={tall ? 'PC 큰 가로 (시험)' : 'PC 가로'}
-      />
+    <div className={`d-none d-lg-block ${styles.slot}`} style={{ minHeight: `${size.height}px` }}>
+      {isMobile === false && (
+        <AdSenseUnit
+          key={refreshKey}
+          slot={slot}
+          size={size}
+          label={tall ? 'PC 큰 가로 (시험)' : 'PC 가로'}
+        />
+      )}
     </div>
   );
 }

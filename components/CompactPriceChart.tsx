@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { Card, Spinner } from 'react-bootstrap';
 import { ComposedChart, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea } from 'recharts';
 import { yAxisWidth } from '@/lib/axis-label-width';
+import { smallIcon } from '@/lib/format-price';
 import { TrackedItem } from '@/lib/items-to-track';
 import { PRICE_EVENTS, SPECIAL_EVENT_DOT_COLOR_BY_CATEGORY } from '@/lib/price-events';
 import { PriceContext } from './PriceComparisonStats';
@@ -1281,10 +1282,15 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
           <div className="d-flex align-items-center gap-2" style={{ flex: '1' }}>
             {selectedItem.icon && (
               <Image
-                src={selectedItem.icon}
+                src={smallIcon(selectedItem.icon)}
                 alt={selectedItem.name}
                 width={48}
                 height={48}
+                unoptimized
+                onError={(e) => {
+                  const img = e.target as HTMLImageElement;
+                  img.src = img.src.includes('-88.webp') ? selectedItem.icon! : '/icon.png';
+                }}
                 style={{
                   borderRadius: '8px',
                   border: `2px solid ${selectedItem.iconBorderColor || chartColor}`,
@@ -1410,10 +1416,15 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
           <div className="d-flex align-items-center" style={{ gap: '10px', minWidth: 0 }}>
             {selectedItem.icon && (
               <Image
-                src={selectedItem.icon}
+                src={smallIcon(selectedItem.icon)}
                 alt={selectedItem.name}
                 width={46}
                 height={46}
+                unoptimized
+                onError={(e) => {
+                  const img = e.target as HTMLImageElement;
+                  img.src = img.src.includes('-88.webp') ? selectedItem.icon! : '/icon.png';
+                }}
                 style={{
                   flexShrink: 0,
                   height: '46px',
