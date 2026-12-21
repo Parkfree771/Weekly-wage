@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Fragment, useState, useEffect, ReactNode, useMemo, useRef, useCallback, type CSSProperties } from 'react';
+import { Fragment, useState, useEffect, ReactNode, useMemo, useCallback, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { Row, Col } from 'react-bootstrap';
 import Image from 'next/image';
@@ -20,6 +20,9 @@ import { convertHistoryToWon } from '@/lib/gold-value';
 import { GoldValueHover } from './GoldValueMiniChart';
 
 // 카테고리 표시 순서
+// 처음 볼 아이템을 정해 두지 않은 방문자에게 먼저 보여 줄 종목(없으면 null — 즐겨찾기 첫 아이템으로 연다)
+const LAUNCH_DEFAULT_ITEM_ID: string | null = 'gem_seonghwi_11';
+
 const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'refine_additional', 'engraving', 'accessory', 'bracelet', 'jewel'];
 
 // TRACKED_ITEMS를 Map으로 변환 (O(1) 조회용)
@@ -132,7 +135,6 @@ const CATEGORY_ITEM_COUNT = Object.fromEntries(
 /**
  * initialQuotes: 홈 서버(app/page.tsx, ISR)가 추적 종목 전체의 시세를 미리 계산해 넘긴 값.
  * 아이템 버튼의 현재가·등락이 첫 HTML 부터 찍혀 나간다 — 스피너 없이 보이고 검색 봇도 읽는다.
- * (아래 시세 히트맵 MarketHeatmap 은 HomeClient 가 같은 값을 따로 넘긴다)
  * (2026-10 리프레시 전까지는 "오늘의 시세" 카드 줄이 이 역할을 했다)
  */
 export function PriceChartProvider({ children, initialQuotes }: {
@@ -210,6 +212,19 @@ export function PriceChartProvider({ children, initialQuotes }: {
     setChartConfig(loaded);
     setTempChartConfig(loaded);
 
+    // 2부 런칭 기간 — 처음 볼 아이템을 직접 정해 두지 않은 사람은 성휘(보석 카테고리)로 연다.
+    // 12/23 부터 수집되는 새 종목이 첫 화면에 보이게. 런칭이 지나면 LAUNCH_DEFAULT_ITEM_ID 를 null 로.
+    if (!loaded.defaultItem && LAUNCH_DEFAULT_ITEM_ID) {
+      const launch = findItemById(LAUNCH_DEFAULT_ITEM_ID);
+      if (launch) {
+        setFavorites(loadFavorites());
+        setSelectedCategory(launch.category);
+        setSelectedSubCategory(null);
+        setSelectedItem(launch.item);
+        return;
+      }
+    }
+
     // 즐겨찾기가 있으면 즐겨찾기 카테고리로 연다(2026-10-30). 처음 볼 아이템이 즐겨찾기 안에 있으면 그것,
     // 아니면 즐겨찾기 첫 아이템. 처음 볼 아이템을 즐겨찾기 밖의 것으로 정해 두었으면 그 설정이 우선이다.
     const favs = loadFavorites();
@@ -273,30 +288,6 @@ export function PriceChartProvider({ children, initialQuotes }: {
     }
   }, []);
 
-  // 아이템 스크롤 관련
-  const itemScrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const checkItemScroll = () => {
-    if (itemScrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = itemScrollRef.current;
-      setCanScrollLeft(scrollLeft > 0);
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
-    }
-  };
-
-  const scrollItems = (direction: 'left' | 'right') => {
-    if (itemScrollRef.current) {
-      const scrollAmount = 200;
-      itemScrollRef.current.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth'
-      });
-      setTimeout(checkItemScroll, 300);
-    }
-  };
-
   // 현재 카테고리의 아이템 목록
   const currentCategoryItems = useMemo(() => {
     if (selectedCategory === 'favorite') return favoriteItems;
@@ -324,11 +315,6 @@ export function PriceChartProvider({ children, initialQuotes }: {
       setSelectedSlot(null);
     }
   }, [selectedCategory, selectedSubCategory, isGridView, currentCategoryItems]);
-
-  // 카테고리 변경 시 스크롤 상태 체크
-  useEffect(() => {
-    setTimeout(checkItemScroll, 100);
-  }, [selectedCategory, selectedSubCategory, currentCategoryItems]);
 
   useEffect(() => {
     if (!selectedItem?.id) {
@@ -679,179 +665,154 @@ export function PriceChartProvider({ children, initialQuotes }: {
       <div className="price-chart-container">
         {/* 데스크톱: 사이드바 레이아웃 */}
         <div className="d-none d-lg-block">
-          <div style={{ display: 'flex', gap: '20px' }}>
-            {/* 왼쪽 사이드바 - 카테고리 + 기간 + 보기. 카테고리 패널이 남는 높이를 먹어
-                아래 두 패널이 차트 카드 바닥에 맞춰진다 */}
+          {/* 카테고리 탭 — 위에서 고르고, 아래 왼쪽 목록에 그 카테고리의 아이템이 전부 나온다 (2026-12-19).
+              예전엔 카테고리가 왼쪽 세로, 아이템이 차트 위 가로 한 줄(5개쯤 보이고 화살표로 넘김)이었다 */}
+          <div className={styles.catTabs}>
+            {SIDEBAR_ORDER.map((cat) => {
+              const isSelected = selectedCategory === cat;
+              const isFav = cat === 'favorite';
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`${styles.catTab} ${isSelected ? styles.catTabActive : ''}`}
+                  style={catVars(styleOf(cat))}
+                  onClick={() => handleSelectCategory(cat)}
+                  aria-pressed={isSelected}
+                >
+                  <span className={`${styles.catIcon} ${isFav ? styles.catIconStar : ''}`}>
+                    {isFav ? <StarIcon size={20} /> : CATEGORY_ICON[cat] && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={CATEGORY_ICON[cat]} alt="" width={28} height={28} decoding="async" />
+                    )}
+                  </span>
+                  <span>{styleOf(cat).label}</span>
+                  <span className={styles.catCount}>{isFav ? favorites.length : CATEGORY_ITEM_COUNT[cat]}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={styles.chartRow}>
+            {/* 왼쪽 — 아이템 목록 */}
             <div className={styles.sidebar}>
-              <div className={`${styles.panel} ${styles.panelGrow}`}>
+              <div className={`${styles.panel} ${styles.listPanel}`} style={catVars(categoryStyle)}>
                 <div className={styles.panelHead}>
-                  <span>카테고리</span>
-                </div>
-                <div className={styles.catList}>
-                  {SIDEBAR_ORDER.map((cat) => {
-                    const isSelected = selectedCategory === cat;
-                    const isFav = cat === 'favorite';
-                    const btn = (
-                      <button
-                        key={cat}
-                        type="button"
-                        className={`${styles.catBtn} ${isSelected ? styles.catBtnActive : ''}`}
-                        style={catVars(styleOf(cat))}
-                        onClick={() => handleSelectCategory(cat)}
-                        aria-pressed={isSelected}
-                      >
-                        <span className={`${styles.catIcon} ${isFav ? styles.catIconStar : ''}`}>
-                          {isFav ? <StarIcon size={22} /> : CATEGORY_ICON[cat] && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={CATEGORY_ICON[cat]} alt="" width={28} height={28} decoding="async" />
-                          )}
-                        </span>
-                        <span className={styles.catLabel}>
-                          {styleOf(cat).label}
-                          {isFav && <span className={styles.catCountInline}>{favorites.length}</span>}
-                        </span>
-                        {!isFav && <span className={styles.catCount}>{CATEGORY_ITEM_COUNT[cat]}</span>}
-                      </button>
-                    );
-                    if (!isFav) return btn;
-                    // 즐겨찾기 줄 — 오른쪽 끝에 편집(연필). 버튼 안에 버튼을 못 넣어 한 줄 칸에 나란히 겹쳐 둔다
-                    return (
-                      <div key={cat} className={styles.catRowFav}>
-                        {btn}
-                        <button type="button" className={styles.catEdit} onClick={openFavoritePicker} title="즐겨찾기 편집" aria-label="즐겨찾기 편집">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" /></svg>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 기간 */}
-              <div className={styles.panel} style={catVars(categoryStyle)}>
-                <div className={styles.panelHead}><span>기간</span></div>
-                <div className={styles.segmented}>
-                  {(['1m', '2m', '3m', 'all'] as PeriodOption[]).map((period) => {
-                    const isSelected = eventSelection.length === 0 && selectedPeriod === period;
-                    return (
-                      <button
-                        key={period}
-                        type="button"
-                        className={`${styles.segBtn} ${isSelected ? styles.segBtnActive : ''}`}
-                        onClick={() => handleSetPeriod(period)}
-                        aria-pressed={isSelected}
-                      >
-                        {PERIOD_LABELS[period]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 보기 */}
-              <div className={styles.panel} style={catVars(categoryStyle)}>
-                <div className={styles.panelHead}><span>보기</span></div>
-                <div className={styles.segmented}>
-                  <button
-                    type="button"
-                    className={`${styles.segBtn} ${!isGridView ? styles.segBtnActive : ''}`}
-                    onClick={() => isGridView && handleToggleGridView()}
-                    aria-pressed={!isGridView}
-                  >
-                    단일
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.segBtn} ${isGridView ? styles.segBtnActive : ''}`}
-                    onClick={() => !isGridView && handleToggleGridView()}
-                    aria-pressed={isGridView}
-                  >
-                    4분할
-                  </button>
-                </div>
-                {/* 원화 환산 — 켜면 그 날 가격을 그 날의 원화 가치로 보여준다 (lib/gold-value.ts).
-                    마우스를 올리면 골드 가치 추세 미니 차트가 뜬다. */}
-                <GoldValueHover color={categoryColor}>
-                  <button
-                    type="button"
-                    className={`${styles.toggleBtn} ${wonMode ? styles.toggleBtnOn : ''}`}
-                    onClick={toggleWonMode}
-                    aria-pressed={wonMode}
-                  >
-                    <span className={styles.toggleMark}>₩</span>
-                    원화로 보기
-                    <span className={styles.toggleSwitch} aria-hidden="true" />
-                  </button>
-                </GoldValueHover>
-              </div>
-            </div>
-
-            {/* 오른쪽 메인 영역 — 세로 flex 라 차트 카드가 왼쪽 바 높이까지 늘어난다 (fillHeight) */}
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', ...catVars(categoryStyle) }}>
-              {/* 서브카테고리 (재련 추가 재료) */}
-              {selectedCategory === 'refine_additional' && (
-                <div className={styles.subTabs}>
-                  {(Object.keys(REFINE_ADDITIONAL_SUBCATEGORIES) as RefineAdditionalSubCategory[]).map((subCat) => {
-                    const isSelected = selectedSubCategory === subCat;
-                    return (
-                      <button
-                        key={subCat}
-                        type="button"
-                        className={`${styles.segBtn} ${isSelected ? styles.segBtnActive : ''}`}
-                        onClick={() => handleSelectSubCategory(subCat)}
-                        aria-pressed={isSelected}
-                      >
-                        {REFINE_ADDITIONAL_SUBCATEGORIES[subCat].label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* 아이템 목록 — 넘치는 쪽 가장자리는 흐리게(fade) + 둥근 화살표 */}
-              {(selectedCategory !== 'refine_additional' || selectedSubCategory) && (
-                <div className={styles.itemRail}>
-                  {canScrollLeft && (
-                    <button type="button" className={`${styles.scrollBtn} ${styles.scrollBtnLeft}`} onClick={() => scrollItems('left')} aria-label="이전 아이템">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
-                    </button>
+                  <span>{categoryStyle.label} <span className={styles.listCount}>{currentCategoryItems.length}</span></span>
+                  {selectedCategory === 'favorite' && (
+                    <button type="button" className={styles.listEdit} onClick={openFavoritePicker}>편집</button>
                   )}
-                  {canScrollRight && (
-                    <button type="button" className={`${styles.scrollBtn} ${styles.scrollBtnRight}`} onClick={() => scrollItems('right')} aria-label="다음 아이템">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
-                    </button>
-                  )}
-                  <div
-                    ref={itemScrollRef}
-                    onScroll={checkItemScroll}
-                    className={`${styles.chipRow} ${canScrollLeft ? styles.fadeLeft : ''} ${canScrollRight ? styles.fadeRight : ''}`}
-                  >
-                    {currentCategoryItems.map((item) => {
-                      // 단일 모드: selectedItem과 일치하면 선택 / 4분할 모드: gridItems에 포함되어 있으면 선택
-                      const isSelected = isGridView
-                        ? gridItems.some(gi => gi?.id === item.id)
-                        : selectedItem?.id === item.id;
+                </div>
+
+                {/* 서브카테고리 (재련 추가 재료) */}
+                {selectedCategory === 'refine_additional' && (
+                  <div className={styles.subTabs}>
+                    {(Object.keys(REFINE_ADDITIONAL_SUBCATEGORIES) as RefineAdditionalSubCategory[]).map((subCat) => {
+                      const isSelected = selectedSubCategory === subCat;
                       return (
                         <button
-                          key={item.id}
+                          key={subCat}
                           type="button"
-                          className={`${styles.chip} ${isSelected ? styles.chipActive : ''}`}
-                          onClick={() => handleSelectItem(item)}
+                          className={`${styles.segBtn} ${isSelected ? styles.segBtnActive : ''}`}
+                          onClick={() => handleSelectSubCategory(subCat)}
                           aria-pressed={isSelected}
                         >
-                          <ItemChipBody item={item} quote={itemQuotes[item.id]} label={renderAccessoryItemName(item.name, realCategoryOf(item))} />
+                          {REFINE_ADDITIONAL_SUBCATEGORIES[subCat].label}
                         </button>
                       );
                     })}
-                    {selectedCategory === 'favorite' && (
-                      <button type="button" className={`${styles.chip} ${styles.addChip}`} onClick={openFavoritePicker}>
-                        <span className={styles.addPlus} aria-hidden="true">+</span>
-                        {favoriteItems.length === 0 ? '즐겨찾기에 아이템 추가' : '아이템 추가'}
+                  </div>
+                )}
+
+                <div className={styles.itemList}>
+                  {(selectedCategory !== 'refine_additional' || selectedSubCategory) && currentCategoryItems.map((item) => {
+                    // 단일 모드: selectedItem과 일치하면 선택 / 4분할 모드: gridItems에 포함되어 있으면 선택
+                    const isSelected = isGridView
+                      ? gridItems.some(gi => gi?.id === item.id)
+                      : selectedItem?.id === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`${styles.itemRow} ${isSelected ? styles.itemRowActive : ''}`}
+                        onClick={() => handleSelectItem(item)}
+                        aria-pressed={isSelected}
+                      >
+                        <ItemChipBody item={item} quote={itemQuotes[item.id]} label={renderAccessoryItemName(item.name, realCategoryOf(item))} />
                       </button>
-                    )}
+                    );
+                  })}
+                  {selectedCategory === 'favorite' && (
+                    <button type="button" className={`${styles.itemRow} ${styles.itemRowAdd}`} onClick={openFavoritePicker}>
+                      <span className={styles.addPlus} aria-hidden="true">+</span>
+                      {favoriteItems.length === 0 ? '즐겨찾기에 아이템 추가' : '아이템 추가'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+            </div>
+
+            {/* 오른쪽 메인 영역 — 세로 flex 라 차트 카드가 왼쪽 바 높이까지 늘어난다 (fillHeight) */}
+            <div className={styles.chartCol} style={catVars(categoryStyle)}>
+              {/* 차트 도구 줄 — 기간(왼쪽) · 보기 · 원화(오른쪽). 예전엔 왼쪽 바 아래 패널 두 개였는데,
+                  차트를 조작하는 버튼이라 차트 위로 올리고 왼쪽 바는 아이템 목록이 다 쓴다 (2026-12-19) */}
+              <div className={styles.toolbar}>
+                <div className={styles.toolGroup}>
+                  <span className={styles.toolLabel}>기간</span>
+                  <div className={styles.segmented}>
+                    {(['1m', '2m', '3m', 'all'] as PeriodOption[]).map((period) => {
+                      const isSelected = eventSelection.length === 0 && selectedPeriod === period;
+                      return (
+                        <button
+                          key={period}
+                          type="button"
+                          className={`${styles.segBtn} ${isSelected ? styles.segBtnActive : ''}`}
+                          onClick={() => handleSetPeriod(period)}
+                          aria-pressed={isSelected}
+                        >
+                          {PERIOD_LABELS[period]}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              )}
+                <div className={styles.toolGroup}>
+                  <span className={styles.toolLabel}>보기</span>
+                  <div className={styles.segmented}>
+                    <button
+                      type="button"
+                      className={`${styles.segBtn} ${!isGridView ? styles.segBtnActive : ''}`}
+                      onClick={() => isGridView && handleToggleGridView()}
+                      aria-pressed={!isGridView}
+                    >
+                      단일
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.segBtn} ${isGridView ? styles.segBtnActive : ''}`}
+                      onClick={() => !isGridView && handleToggleGridView()}
+                      aria-pressed={isGridView}
+                    >
+                      4분할
+                    </button>
+                  </div>
+                  {/* 원화 환산 — 켜면 그 날 가격을 그 날의 원화 가치로 보여준다 (lib/gold-value.ts).
+                      마우스를 올리면 골드 가치 추세 미니 차트가 아래로 뜬다. */}
+                  <GoldValueHover color={categoryColor} placement="below">
+                    <button
+                      type="button"
+                      className={`${styles.toggleBtn} ${wonMode ? styles.toggleBtnOn : ''}`}
+                      onClick={toggleWonMode}
+                      aria-pressed={wonMode}
+                    >
+                      <span className={styles.toggleMark}>₩</span>
+                      원화로 보기
+                      <span className={styles.toggleSwitch} aria-hidden="true" />
+                    </button>
+                  </GoldValueHover>
+                </div>
+              </div>
 
               {/* 그리드 뷰 안내 */}
               {isGridView && selectedSlot !== null && (

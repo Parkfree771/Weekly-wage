@@ -39,7 +39,7 @@ export async function GET(request: Request) {
   const errors: any[] = [];
 
   // 거래소 아이템만 필터링
-  const marketItems = TRACKED_ITEMS.filter(item => item.type === 'market');
+  const marketItems = TRACKED_ITEMS.filter(item => item.type === 'market' && !item.pending);
 
   console.log(`[fix-missing-history] 거래소 아이템 ${marketItems.length}개 처리 시작...`);
   if (forceDateParam) {

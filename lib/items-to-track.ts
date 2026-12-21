@@ -11,6 +11,9 @@ export type TrackedItem = {
   categoryCode?: number; // 경매장 카테고리 코드
   icon?: string; // 아이템 아이콘 이미지 경로
   iconBorderColor?: string; // 아이콘 테두리 색상
+  // 아직 게임에 없는 아이템(거래소 ID 미공개) — 목록·빈 차트에는 보이고 수집 크론은 건너뛴다.
+  // 출시되면 id 를 실제 거래소 ID 로 바꾸고 이 표시를 지운다.
+  pending?: boolean;
   // 경매장 고급 필터 옵션
   filters?: {
     ItemGrade?: string; // 아이템 등급 (고대, 유물 등)
@@ -818,7 +821,26 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     }
   },
 
-  // === 7. 보석 (경매장) ===
+  // === 7. 보석 ===
+  // 2부 성휘 — 2026-12-23 업데이트부터 거래소 거래(경매장 폐지). ID 공개 전이라 pending.
+  // 그때까지 차트는 비워 두고 커밍순 안내를 띄운다(CompactPriceChart).
+  {
+    id: 'gem_seonghwi_11',
+    name: '11레벨 성휘의 보석',
+    type: 'market',
+    icon: '/gem-seonghwi-11.webp',
+    iconBorderColor: '#C71585', // 보석
+    pending: true
+  },
+  {
+    id: 'gem_seonghwi_12',
+    name: '12레벨 성휘의 보석',
+    type: 'market',
+    icon: '/gem-seonghwi-12.webp',
+    iconBorderColor: '#C71585', // 보석
+    pending: true
+  },
+  // 1부 보석 (경매장)
   {
     id: 'auction_gem_fear_8',
     name: '8레벨 겁화의 보석',
@@ -889,7 +911,7 @@ export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505'],
     accessory: ['auction_necklace_ancient_refine3', 'auction_ring_ancient_refine3', 'auction_earring_ancient_refine3', 'auction_necklace_ancient_refine3_high', 'auction_ring_ancient_refine3_high', 'auction_earring_ancient_refine3_high', 'auction_necklace_support_refine3', 'auction_necklace_support_refine3_high', 'auction_ring_support_refine3', 'auction_ring_support_refine3_high'],
     bracelet: ['auction_bracelet_spec_crit', 'auction_bracelet_crit_swift', 'auction_bracelet_spec_swift'],
-    jewel: ['auction_gem_fear_8', 'auction_gem_fear_9', 'auction_gem_fear_10', 'auction_gem_flame_10']
+    jewel: ['gem_seonghwi_11', 'gem_seonghwi_12', 'auction_gem_fear_8', 'auction_gem_fear_9', 'auction_gem_fear_10', 'auction_gem_flame_10']
   };
 
   const ids = categoryMap[category] || [];
@@ -910,7 +932,7 @@ export function findItemById(itemId: string): { item: TrackedItem; category: Ite
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505'],
     accessory: ['auction_necklace_ancient_refine3', 'auction_ring_ancient_refine3', 'auction_earring_ancient_refine3', 'auction_necklace_ancient_refine3_high', 'auction_ring_ancient_refine3_high', 'auction_earring_ancient_refine3_high', 'auction_necklace_support_refine3', 'auction_necklace_support_refine3_high', 'auction_ring_support_refine3', 'auction_ring_support_refine3_high'],
     bracelet: ['auction_bracelet_spec_crit', 'auction_bracelet_crit_swift', 'auction_bracelet_spec_swift'],
-    jewel: ['auction_gem_fear_8', 'auction_gem_fear_9', 'auction_gem_fear_10', 'auction_gem_flame_10']
+    jewel: ['gem_seonghwi_11', 'gem_seonghwi_12', 'auction_gem_fear_8', 'auction_gem_fear_9', 'auction_gem_fear_10', 'auction_gem_flame_10']
   };
 
   const item = TRACKED_ITEMS.find(i => i.id === itemId);

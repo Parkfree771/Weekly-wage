@@ -113,7 +113,9 @@ export async function GET(request: Request) {
   // ========================================================================
 
   // 타입 및 카테고리 필터링 적용
-  let itemsToProcess = TRACKED_ITEMS;
+  // pending = 아직 게임에 없는 아이템(ID 미공개) — 조회하면 매시간 실패만 쌓인다
+  const collectable = TRACKED_ITEMS.filter(item => !item.pending);
+  let itemsToProcess = collectable;
 
   // 카테고리 필터가 있으면 카테고리로 필터링 (쉼표로 구분된 여러 카테고리 지원)
   if (categoryFilter) {
@@ -122,10 +124,10 @@ export async function GET(request: Request) {
     categories.forEach(category => {
       categorizedItems.push(...getItemsByCategory(category.trim() as ItemCategory));
     });
-    itemsToProcess = categorizedItems;
+    itemsToProcess = categorizedItems.filter(item => !item.pending);
   } else if (typeFilter) {
     // 카테고리 필터가 없고 타입 필터만 있으면 타입으로 필터링
-    itemsToProcess = TRACKED_ITEMS.filter(item => item.type === typeFilter);
+    itemsToProcess = collectable.filter(item => item.type === typeFilter);
   }
 
   console.log(`[Collect Prices] 처리할 아이템: ${itemsToProcess.length}개 (타입: ${typeFilter || '전체'}, 카테고리: ${categoryFilter || '전체'})`);

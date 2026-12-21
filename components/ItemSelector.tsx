@@ -191,6 +191,8 @@ export function ItemChipBody({ item, quote, label }: { item: TrackedItem; quote?
                 {Math.abs(quote.change).toFixed(1)}%
               </span>
             </>
+          ) : item.pending ? (
+            <span className={chipStyles.pending}>12/23 수집 시작</span>
           ) : (
             <span className={chipStyles.skeleton} aria-hidden="true" />
           )}

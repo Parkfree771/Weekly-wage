@@ -56,8 +56,8 @@ export default function GoldValueMiniChart({ color }: { color: string }) {
   );
 }
 
-/** 감싼 버튼에 마우스를 올리면 오른쪽에 미니 차트를 띄운다 (왼쪽 바 → 차트 쪽으로 뜬다) */
-export function GoldValueHover({ color, children }: { color: string; children: ReactNode }) {
+/** 감싼 버튼에 마우스를 올리면 미니 차트를 띄운다. right: 버튼 오른쪽(기본) / below: 버튼 아래, 오른쪽 끝 맞춤 */
+export function GoldValueHover({ color, children, placement = 'right' }: { color: string; children: ReactNode; placement?: 'right' | 'below' }) {
   const [open, setOpen] = useState(false);
   return (
     <div
@@ -69,8 +69,7 @@ export function GoldValueHover({ color, children }: { color: string; children: R
       {open && (
         <div style={{
           position: 'absolute',
-          left: 'calc(100% + 26px)',
-          bottom: 0,
+          ...(placement === 'below' ? { right: 0, top: 'calc(100% + 10px)' } : { left: 'calc(100% + 26px)', bottom: 0 }),
           zIndex: 100,
           backgroundColor: 'var(--card-bg)',
           border: '1px solid var(--border-color)',

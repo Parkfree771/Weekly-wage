@@ -9,7 +9,6 @@ import styles from './page.module.css';
 import type { ItemQuote } from '@/components/ItemSelector';
 import type { PackagePost } from '@/types/package';
 import MarketHero from '@/components/MarketHero';
-import MarketHeatmap from '@/components/MarketHeatmap';
 import { PriceChartProvider } from '@/components/PriceChartContainer';
 
 // 차트 틀(카테고리·아이템 버튼)은 서버에서도 그린다 — 서버가 넘긴 시세(initialQuotes)가 아이템 버튼에
@@ -31,15 +30,12 @@ const PriceComparisonStats = dynamic(() => import('@/components/PriceComparisonS
 // 특별 이벤트 대비 현재가 — 차트 컨텍스트를 읽으므로 PriceChartProvider 안에서만 산다
 const PriceEventCompare = dynamic(() => import('@/components/PriceEventCompare'), { ssr: false });
 
-// 시세 히트맵(주식 히트맵 스타일) — 칸을 누르면 위 차트가 그 아이템으로 바뀐다(차트 컨텍스트 사용).
-// 서버 시세(initialQuotes)로 첫 HTML 부터 그려 검색 봇도 종목·등락을 읽는다.
-// 차트 틀과 히트맵은 dynamic 이 아닌 일반 import(맨 위) — 서버가 마크업을 그리는 컴포넌트를 dynamic 으로 불러오면
+// 차트 틀은 dynamic 이 아닌 일반 import(맨 위) — 서버가 마크업을 그리는 컴포넌트를 dynamic 으로 불러오면
 // CSS 가 첫 HTML 의 <link> 에 안 실리고 JS 조각이 받아진 뒤에야 붙어, 스타일 없는 버튼·아이콘이 먼저 보인다.
 
 
-export default function HomeClient({ initialQuotes, asOf, packages }: {
+export default function HomeClient({ initialQuotes, packages }: {
   initialQuotes?: Record<string, ItemQuote>;
-  asOf?: string;
   /** 맨 위 띠에 얹을 판매 중 패키지(서버가 lib/home-packages.ts 로 읽어 넘긴다) */
   packages?: PackagePost[];
 }) {
@@ -65,13 +61,9 @@ export default function HomeClient({ initialQuotes, asOf, packages }: {
             <PriceComparisonStats />
           </div>
 
-          {/* 데스크톱 가로 띠 — 통계 바와 이벤트 대비 카드 사이. 콘텐츠가 바뀌는 경계라 자연스럽다.
-              2026-10-30 큰 가로(높이 250) 시험 자리 — 얇은 가로와 수익 비교용(adConfig desktopTall) */}
-          <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-none d-lg-block`}>
-            <DesktopBannerAd tall />
-          </div>
-
-          {/* 모바일 인-콘텐츠 광고 — 앱 홈(통계 바 아래)과 동일 위치 */}
+          {/* 모바일 인-콘텐츠 광고 — 앱 홈(통계 바 아래)과 동일 위치.
+              데스크톱은 이 자리에 큰 가로(높이 250) 시험 광고가 있었는데 2026-12-19 뺐다 —
+              좌우 레일에 본문 2개까지 겹쳐 차트 구역이 광고에 묻혔다. 데스크톱 본문 광고는 아래 한 줄만 */}
           <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-block d-lg-none`}>
             <AdBanner />
           </div>
@@ -81,25 +73,11 @@ export default function HomeClient({ initialQuotes, asOf, packages }: {
             <PriceEventCompare />
           </div>
 
-          {/* 이벤트 대비 카드 ↔ 시세 히트맵 경계 광고 (데스크톱·모바일 각각) — 2026-10-30 추가 */}
+          {/* 이벤트 대비 카드 아래 광고 (데스크톱·모바일 각각) — 홈 본문의 마지막 광고 자리.
+              2026-12-19 시세 히트맵을 빼면서 그 위아래 광고 두 줄을 한 줄로 줄였다 */}
           <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-none d-lg-block`}>
             <DesktopBannerAd />
           </div>
-          <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-block d-lg-none`}>
-            <AdBanner />
-          </div>
-
-          {/* 시세 히트맵 — 이벤트 대비 카드 아래(사이에 광고 한 줄), 크게 */}
-          <div className={styles.homeBlock}>
-            <MarketHeatmap initialQuotes={initialQuotes} asOf={asOf} />
-          </div>
-
-          {/* 히트맵 아래 광고 (데스크톱·모바일 각각) — 홈 본문의 마지막 광고 자리 */}
-          <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-none d-lg-block`}>
-            <DesktopBannerAd />
-          </div>
-
-          {/* 모바일 — 히트맵 아래 */}
           <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-block d-lg-none`}>
             <AdBanner />
           </div>

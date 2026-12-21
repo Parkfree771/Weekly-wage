@@ -9,8 +9,177 @@
 
 /* ── 사이드바 ─────────────────────────────────────────── */
 
+/* ── 카테고리 탭 (위) ─────────────────────────────────── */
+
+.catTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.catTabs::-webkit-scrollbar {
+  display: none;
+}
+
+.catTab {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 6px 14px 6px 8px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.98rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.catTab .catIcon {
+  width: 34px;
+  height: 34px;
+}
+
+.catTab:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.catTab:hover .catIcon img,
+.catTabActive .catIcon img {
+  filter: none;
+}
+
+.catTab:focus-visible,
+.itemRow:focus-visible {
+  outline: 2px solid var(--cat, var(--color-primary));
+  outline-offset: 2px;
+}
+
+.catTabActive,
+.catTabActive:hover {
+  background: var(--cat-bg);
+  color: var(--cat-fg);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px var(--cat);
+}
+
+.catTabActive .catCount {
+  color: var(--cat-fg);
+}
+
+/* ── 왼쪽: 아이템 목록 ─────────────────────────────────── */
+
+.listPanel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 8px 8px;
+}
+
+.listPanel .panelHead {
+  padding: 2px 8px 10px;
+}
+
+.listCount {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cat-fg);
+}
+
+.listEdit {
+  padding: 3px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.listEdit:hover {
+  border-color: var(--cat);
+  color: var(--cat-fg);
+}
+
+.listPanel .subTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-self: stretch;
+  margin: 0 6px 8px;
+  box-shadow: none;
+}
+
+.listPanel .subTabs .segBtn {
+  padding: 8px 4px;
+  font-size: 0.84rem;
+}
+
+/* 목록은 왼쪽 바의 남는 높이를 다 쓴다(높이는 .chartRow 가 고정). 넘치면 안에서 스크롤, 모자라면 빈칸.
+   재련 추가 재료의 무기/방어구 탭처럼 위에 뭐가 더 붙어도 목록이 그만큼 줄 뿐 바깥 높이는 그대로다 */
+.itemList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 2px 2px;
+  scrollbar-width: thin;
+}
+
+.itemRow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1.02rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemRow:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.itemRowActive,
+.itemRowActive:hover {
+  background: var(--cat-bg);
+  color: var(--cat-fg);
+  box-shadow: inset 0 0 0 1.5px var(--cat);
+}
+
+.itemRowAdd {
+  gap: 10px;
+  justify-content: center;
+  margin-top: 4px;
+  border: 1px dashed var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
 .sidebar {
-  width: 232px;
+  width: 304px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -25,18 +194,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-/* 카테고리 패널은 남는 세로 공간을 먹어 아래 두 패널을 차트 바닥에 붙인다.
-   목록도 같이 늘어나 줄 간격이 벌어진다 — 패널 아래에 빈칸이 남지 않게 */
-.panelGrow {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.panelGrow .catList {
-  flex: 1;
-}
-
 .panelHead {
   display: flex;
   align-items: center;
@@ -46,34 +203,6 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-muted);
-}
-
-.catList {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.catBtn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 52px;
-  max-height: 72px;
-  padding: 7px 12px 7px 14px;
-  border: none;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 1rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
 }
 
 .catIcon {
@@ -97,11 +226,6 @@
   transition: filter 0.15s;
 }
 
-.catLabel {
-  flex: 1;
-  min-width: 0;
-}
-
 .catCount {
   font-size: 0.84rem;
   font-weight: 600;
@@ -109,53 +233,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.catBtn:hover {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-}
-
-.catBtn:hover .catIcon img {
-  filter: none;
-}
-
-.catBtn:focus-visible,
 .segBtn:focus-visible,
-.chip:focus-visible,
 .toggleBtn:focus-visible {
   outline: 2px solid var(--cat, var(--color-primary));
   outline-offset: 2px;
-}
-
-.catBtnActive,
-.catBtnActive:hover {
-  background: var(--cat-bg);
-  color: var(--cat-fg);
-  font-weight: 700;
-}
-
-/* 선택 표시 — 왼쪽 막대. 테두리 대신 막대라 목록이 덜 시끄럽다 */
-.catBtnActive::before {
-  content: '';
-  position: absolute;
-  left: 3px;
-  top: 12px;
-  bottom: 12px;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--cat);
-}
-
-.catBtnActive .catIcon {
-  box-shadow: 0 0 0 2px var(--cat);
-}
-
-.catBtnActive .catIcon img {
-  filter: none;
-}
-
-.catBtnActive .catCount {
-  color: var(--cat-fg);
-  opacity: 0.75;
 }
 
 /* 세그먼트 컨트롤 — 기간·보기모드 */
@@ -303,110 +384,6 @@
   box-shadow: none;
 }
 
-.itemRail {
-  position: relative;
-  margin-bottom: 14px;
-}
-
-/* 넘치는 쪽 가장자리를 흐리게 — 화살표만 있을 때보다 "더 있다"가 잘 읽힌다 */
-.chipRow {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding: 4px 2px 8px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  scroll-behavior: smooth;
-}
-
-.chipRow::-webkit-scrollbar {
-  display: none;
-}
-
-.fadeRight {
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent);
-}
-
-.fadeLeft {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 64px);
-  mask-image: linear-gradient(90deg, transparent, #000 64px);
-}
-
-.fadeLeft.fadeRight {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 64px, #000 calc(100% - 64px), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 64px, #000 calc(100% - 64px), transparent);
-}
-
-.chip {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  padding: 10px 18px 10px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  background: var(--card-bg);
-  color: var(--text-secondary);
-  font-size: 0.96rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, background-color 0.15s;
-}
-
-.chip:hover {
-  border-color: var(--cat);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-}
-
-.chip:active {
-  transform: translateY(0);
-  box-shadow: var(--shadow-sm);
-}
-
-.chipActive,
-.chipActive:hover {
-  border-color: var(--cat);
-  background: var(--cat-bg);
-  color: var(--cat-fg);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cat) 18%, transparent), var(--shadow-sm);
-}
-
-.scrollBtn {
-  position: absolute;
-  top: calc(50% - 2px);
-  transform: translateY(-50%);
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 50%;
-  background: var(--card-bg);
-  color: var(--text-primary);
-  cursor: pointer;
-  box-shadow: var(--shadow-md);
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.scrollBtn:hover {
-  transform: translateY(-50%) scale(1.06);
-  box-shadow: var(--shadow-lg);
-}
-
-.scrollBtnLeft {
-  left: -6px;
-}
-
-.scrollBtnRight {
-  right: -6px;
-}
-
 .slotHint {
   margin-bottom: 12px;
   padding: 8px 12px;
@@ -425,20 +402,6 @@
   background: color-mix(in srgb, #facc15 16%, var(--card-bg));
 }
 
-.addChip {
-  gap: 10px;
-  padding: 10px 18px 10px 10px;
-  border-style: dashed;
-  background: transparent;
-  color: var(--text-muted);
-  box-shadow: none;
-}
-
-.addChip:hover {
-  border-color: #e5b400;
-  color: var(--text-primary);
-}
-
 .addPlus {
   display: inline-flex;
   align-items: center;
@@ -452,52 +415,80 @@
   line-height: 1;
 }
 
-/* 즐겨찾기 줄 — 카테고리 버튼 위 오른쪽 끝에 편집(연필) 버튼을 겹쳐 둔다 */
-.catRowFav {
-  position: relative;
+
+/* 목록 줄 안의 아이템 내용(ItemChipBody)이 줄 폭 안에서 줄어들게 — 긴 이름은 두 줄로 */
+.itemRow:not(.itemRowAdd) > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 목록 + 차트 줄 — 높이 고정. 카테고리·아이템을 바꿔도(이름 줄 수, 서브 탭, 종목 수) 차트 틀이 움직이지 않는다.
+   780 = 도구 줄(52) + 차트 머리(이름 3줄일 때 최대 약 150) + 그래프 최소 500 + 아래 버튼 줄.
+   안쪽 변화는 그래프 영역(flex:1)이 흡수한다. 값을 줄이면 이름이 긴 종목에서 아래 버튼이 잘린다 */
+.chartRow {
   display: flex;
-  flex: 1 1 auto;
-  min-height: 52px;
-  max-height: 72px;
+  gap: 20px;
+  height: 780px;
 }
 
-.catRowFav > .catBtn {
-  padding-right: 48px;
+.chartCol {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.catCountInline {
-  margin-left: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
+/* ── 차트 도구 줄 (기간 · 보기 · 원화) ──────────────────── */
 
-.catEdit {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  transform: translateY(-50%);
-  display: inline-flex;
+.toolbar {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 9px;
-  background: var(--card-bg);
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.toolGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toolLabel {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
-  cursor: pointer;
-  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
 
-.catEdit:hover {
-  border-color: #e5b400;
-  color: #9a7300;
-  background: color-mix(in srgb, #facc15 14%, var(--card-bg));
+.toolbar .segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
 }
 
-.catEdit:focus-visible {
-  outline: 2px solid #e5b400;
-  outline-offset: 2px;
+.toolbar .segBtn {
+  padding: 8px 18px;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.toolbar .segBtnActive,
+.toolbar .segBtnActive:hover {
+  background: var(--cat-bg);
+  color: var(--cat-fg);
+  box-shadow: inset 0 0 0 1.5px var(--cat);
+}
+
+.toolbar .toggleBtn {
+  width: auto;
+  margin-top: 0;
+  padding: 8px 12px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
 }
