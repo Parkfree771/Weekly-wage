@@ -57,12 +57,15 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/raid-gold', label: '레이드 클골 정리', icon: '/nav/gold.webp' },
       { href: '/life-master', label: '생활 제작', icon: '/nav/life.webp' },
       { href: '/hell-reward', label: '지옥 보상', icon: '/nav/hell.webp' },
+      { href: '/world-boss', label: '월드보스', icon: '/nav/world-boss.webp', badge: 'NEW' },
+      { href: '/guardian-frontier', label: '가디언 프론티어', icon: '/nav/guardian-frontier.webp', badge: 'NEW' },
     ],
   },
   {
     label: '레이드 상점',
     colorClass: 'nav-hell',
     items: [
+      { href: '/sharnier', label: '샤르니에', icon: '/nav/sharnier.webp', badge: 'NEW' },
       { href: '/extreme', label: '익스트림', icon: '/nav/extreme.webp' },
       { href: '/belgardin', label: '벨가르딘', icon: '/nav/belgardin.webp' },
       { href: '/cathedral', label: '지평의 성당', icon: '/nav/cathedral.webp' },
