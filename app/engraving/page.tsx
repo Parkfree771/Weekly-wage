@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TIER_CLASSES, GROUP_ORDER, roleOf } from '@/lib/tier-data';
 import { ENGRAVING_BUILDS } from '@/lib/engraving-builds.generated';
 import { ENGRAVING_OVERRIDES, type EngSlot } from '@/lib/engraving-overrides';
 import { ENGRAVING_ICONS } from '@/lib/engraving-icons.generated';
+import { getItemsByCategory } from '@/lib/items-to-track';
+import { fetchLatestPrices } from '@/lib/price-history-client';
 import ClassIcon from '@/components/tier/ClassIcon';
-import EngravingCorrectionBox from '@/components/engraving/EngravingCorrectionBox';
 import AdBanner from '@/components/ads/AdBanner';
 import DesktopBannerAd from '@/components/ads/DesktopBannerAd';
 import styles from './page.module.css';
@@ -232,6 +233,27 @@ for (const s of SPECS) {
     .join(' ');
 }
 
+// 유물 각인서 시세: 거래소 수집 중인 각인서(items-to-track engraving)만 연결, 나머지는 가격 표시 안 함.
+// 시세 목록은 "슈퍼차지", 각인 빌드는 "슈퍼 차지"라 공백을 빼고 맞춘다.
+const normEng = (n: string) => n.replace(/\s/g, '');
+const BOOK_ID: Record<string, string> = Object.fromEntries(
+  getItemsByCategory('engraving').map((it) => [normEng(it.name), it.id])
+);
+const BOOKS_FULL = 20; // 유물 각인 최대치까지 읽는 권수
+const COST_PANEL_W = 400; // 각인서 비용 패널 폭 (px, CSS .costPanel 과 같게)
+const fmtGold = (n: number) => Math.round(n).toLocaleString('ko-KR');
+
+// 골드 아이콘 + 금액
+function Gold({ value, className, iconSize = 14 }: { value: number; className?: string; iconSize?: number }) {
+  return (
+    <span className={`${styles.gold} ${className ?? ''}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/gold.webp" alt="골드" width={iconSize} height={iconSize} className={styles.goldIcon} />
+      {fmtGold(value)}
+    </span>
+  );
+}
+
 type FilterState = 'include' | 'exclude';
 
 export default function EngravingPage() {
@@ -245,6 +267,79 @@ export default function EngravingPage() {
   const [filters, setFilters] = useState<Record<string, FilterState>>({});
   // 겹침 순위에서 선택한 각인들 — 카드의 해당 각인 칸에 테두리만 표시 (필터링은 안 함, 중복 선택 가능)
   const [highlights, setHighlights] = useState<Set<string>>(new Set());
+  // 각인서 시세 (latest.json, 1권 가격)
+  const [latest, setLatest] = useState<Record<string, number>>({});
+  // 펼친 카드 (각인서 비용 패널) — 한 번에 하나. 카드 옆(공간 없으면 아래)에 겹쳐 띄워 그리드를 밀지 않는다.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [openSide, setOpenSide] = useState<'right' | 'left' | 'below'>('right');
+
+  useEffect(() => {
+    fetchLatestPrices()
+      .then(setLatest)
+      .catch(() => {});
+  }, []);
+
+  // 수집 안 하는 각인서는 undefined
+  const bookPrice = (n: string): number | undefined => {
+    const id = BOOK_ID[normEng(n)];
+    const p = id ? latest[id] : undefined;
+    return p && p > 0 ? p : undefined;
+  };
+
+  // 스펙별 20권 합계: 고정은 그대로, or·택N은 싼 쪽~비싼 쪽 조합으로 범위.
+  // 시세를 안 모으는 각인서는 제외.
+  const TOTALS = useMemo(() => {
+    const out: Record<string, { min: number; max: number }> = {};
+    for (const s of SPECS) {
+      let min = 0;
+      let max = 0;
+      for (const slot of SORTED_SLOTS[s.id]) {
+        const ps = poolOf(slot)
+          .map(bookPrice)
+          .filter((p): p is number => p != null)
+          .sort((a, b) => a - b);
+        const k = Math.min(pickOf(slot), ps.length);
+        min += ps.slice(0, k).reduce((a, b) => a + b, 0);
+        max += ps.slice(ps.length - k).reduce((a, b) => a + b, 0);
+      }
+      out[s.id] = { min: min * BOOKS_FULL, max: max * BOOKS_FULL };
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latest]);
+
+  const toggleExpand = (id: string, cardEl: HTMLElement) => {
+    if (openId === id) {
+      setOpenId(null);
+      return;
+    }
+    const r = cardEl.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const need = COST_PANEL_W + 20;
+    setOpenSide(vw - r.right >= need ? 'right' : r.left >= need ? 'left' : 'below');
+    setOpenId(id);
+  };
+
+  // 바깥 클릭·Esc·창 크기 변경 시 닫기
+  useEffect(() => {
+    if (!openId) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (!t?.closest('[data-cost-open="true"]')) setOpenId(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenId(null);
+    };
+    const onResize = () => setOpenId(null);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [openId]);
 
 
   // 칩 클릭: 해제 → 포함 → 제외 → 해제 순환
@@ -278,7 +373,7 @@ export default function EngravingPage() {
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean);
-    return SPECS.filter((spec) => {
+    const list = SPECS.filter((spec) => {
       if (role !== '전체' && roleOf(spec.id) !== role) return false;
       if (gender !== '전체' && genderOf(spec.id) !== gender) return false;
       if (playStyle !== '전체' && styleOf(spec.id) !== playStyle) return false;
@@ -289,6 +384,7 @@ export default function EngravingPage() {
       if (excludeList.some((e) => engSet.has(e))) return false; // 제외: 하나라도 쓰면 탈락
       return true;
     });
+    return list;
   }, [role, gender, playStyle, group, search, includeList, excludeList]);
 
   // 왼쪽 사이드바: 현재 표시 중인 직업들이 가장 많이 공유하는 각인 순위 (동률은 가나다순)
@@ -451,7 +547,7 @@ export default function EngravingPage() {
 
       {/* 결과 — 가나다순 평면 그리드 (+ 오른쪽 사이드바를 그리드 시작점에 정렬) */}
       <div className={styles.results}>
-        {/* 오른쪽 칸에 둘을 쌓는다 — 유각 겹침 순위(위) + 각인 정정 요청(아래).
+        {/* 오른쪽 칸 — 유각 겹침 순위 (각인 정정 요청 상자는 2026-12-22 제거).
             2026-09-21 까지는 순위가 왼쪽, 정정 요청이 오른쪽으로 본문 바깥에 절대배치돼 양쪽
             여백을 다 써서 사이드 광고 레일을 세울 자리가 없었다(RAIL_PAGES 에서 제외돼 있었다).
             지금은 둘 다 본문 폭 안쪽의 실제 칸(.results 2칸 그리드)이다 — 본문 덩어리가
@@ -500,8 +596,6 @@ export default function EngravingPage() {
             )}
           </div>
 
-          {/* 각인 정정 요청 — 익명, 관리자 의견함(/api/feedback)으로 전송 */}
-          <EngravingCorrectionBox />
         </aside>
         {shown.length === 0 ? (
         <p className={styles.empty}>조건에 맞는 직업이 없습니다.</p>
@@ -511,13 +605,39 @@ export default function EngravingPage() {
             const slots = SORTED_SLOTS[spec.id];
             const stat = BUILDS[spec.id].stat;
             const styleLabel = STYLE_LABEL[styleOf(spec.id)];
+            const isOpen = openId === spec.id;
+            const { min: totalMin, max: totalMax } = TOTALS[spec.id] ?? { min: 0, max: 0 };
             return (
-              <div key={spec.id} className={styles.card}>
+              <div
+                key={spec.id}
+                className={`${styles.card} ${isOpen ? styles.cardOpen : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-expanded={isOpen}
+                data-cost-open={isOpen ? 'true' : undefined}
+                onClick={(e) => toggleExpand(spec.id, e.currentTarget)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleExpand(spec.id, e.currentTarget);
+                  }
+                }}
+              >
                 <div className={styles.cardHead}>
                   <ClassIcon name={spec.name} src={spec.icon} size={42} />
                   <span className={styles.cardName}>{spec.name}</span>
                   {stat && <span className={styles.statBadge}>{stat}</span>}
                   {styleLabel && <span className={styles.styleBadge}>{styleLabel}</span>}
+                  <svg
+                    className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}
+                    viewBox="0 0 20 20"
+                    width="18"
+                    height="18"
+                    aria-hidden
+                  >
+                    <path d="M5.5 7.5L10 12l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </div>
                 <div className={styles.badgeRow}>
                   {slots.map((slot, i) => {
@@ -535,18 +655,27 @@ export default function EngravingPage() {
                         }`}
                       >
                         {pool.map((n, j) => (
-                          <span key={n} className={styles.engItem}>
-                            {j > 0 && <span className={styles.orSep}>or</span>}
-                            {ENGRAVING_ICONS[n] && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                className={styles.badgeIcon}
-                                src={ENGRAVING_ICONS[n]}
-                                alt=""
-                                loading="lazy"
-                              />
+                          <span key={n} className={styles.engLine}>
+                            {j > 0 && (
+                              <span className={styles.orSep} aria-hidden>
+                                or
+                              </span>
                             )}
-                            <span className={styles.engName}>{label(n)}</span>
+                            <span className={styles.engItem}>
+                              {ENGRAVING_ICONS[n] && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  className={styles.badgeIcon}
+                                  src={ENGRAVING_ICONS[n]}
+                                  alt=""
+                                  loading="lazy"
+                                />
+                              )}
+                              <span className={styles.engName}>{label(n)}</span>
+                              {bookPrice(n) != null && (
+                                <Gold value={bookPrice(n)!} className={styles.engPrice} iconSize={16} />
+                              )}
+                            </span>
                           </span>
                         ))}
                         {pick > 1 && <span className={styles.pickTag}>택{pick}</span>}
@@ -554,6 +683,86 @@ export default function EngravingPage() {
                     );
                   })}
                 </div>
+                {isOpen && (
+                  <div
+                    className={`${styles.costPanel} ${
+                      openSide === 'right'
+                        ? styles.costPanelRight
+                        : openSide === 'left'
+                        ? styles.costPanelLeft
+                        : styles.costPanelBelow
+                    }`}
+                    onClick={(e) => e.stopPropagation()}
+                    role="dialog"
+                    aria-label={`${spec.name} 각인서 비용`}
+                  >
+                    <div className={styles.costTop}>
+                      <ClassIcon name={spec.name} src={spec.icon} size={30} />
+                      <span className={styles.costTitle}>
+                        {spec.name}
+                        <span className={styles.costTitleSub}>각인서 비용</span>
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.costClose}
+                        onClick={() => setOpenId(null)}
+                        aria-label="닫기"
+                      >
+                        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden>
+                          <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                    </div>
+                    <div className={styles.costHead}>
+                      <span>각인</span>
+                      <span>1권</span>
+                      <span>{BOOKS_FULL}권</span>
+                    </div>
+                    <div className={styles.costList}>
+                      {slots.map((slot, i) => {
+                        const priced = poolOf(slot).filter((n) => bookPrice(n) != null);
+                        if (priced.length === 0) return null;
+                        const isOr = poolOf(slot).length > 1;
+                        const rows = priced.map((n) => (
+                          <div key={n} className={styles.costRow}>
+                            <span className={styles.costName}>
+                              {ENGRAVING_ICONS[n] && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img className={styles.costIcon} src={ENGRAVING_ICONS[n]} alt="" loading="lazy" />
+                              )}
+                              <span className={styles.costNameText}>{label(n)}</span>
+                            </span>
+                            <Gold value={bookPrice(n)!} className={styles.costUnit} iconSize={14} />
+                            <Gold value={bookPrice(n)! * BOOKS_FULL} className={styles.costFull} iconSize={16} />
+                          </div>
+                        ));
+                        return isOr ? (
+                          <div key={i} className={styles.costGroup}>
+                            <span className={styles.costGroupTag}>택{pickOf(slot)}</span>
+                            {rows}
+                          </div>
+                        ) : (
+                          <div key={i} className={styles.costSingle}>{rows}</div>
+                        );
+                      })}
+                    </div>
+                    <div className={styles.costTotal}>
+                      <span className={styles.costTotalLabel}>
+                        <span className={styles.costTotalTitle}>합계</span>
+                        <span className={styles.costTotalSub}>각인서 {BOOKS_FULL}권씩</span>
+                      </span>
+                      <span className={styles.costTotalRange}>
+                        <Gold value={totalMin} iconSize={22} className={styles.costTotalValue} />
+                        {totalMin !== totalMax && (
+                          <>
+                            <span className={styles.costTilde}>~</span>
+                            <Gold value={totalMax} iconSize={22} className={styles.costTotalValue} />
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}

@@ -556,10 +556,10 @@
 
 /* 유저마다 갈리는 슬롯('A or B') — 한 칸, 점선으로 가변임을 표시 */
 .orBadge {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.1rem;
+  flex-direction: column;
+  align-items: stretch;
   font-size: 1.06rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -569,33 +569,60 @@
   padding: 0.46rem 0.66rem 0.46rem 0.46rem;
 }
 
+.engLine {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 택N 태그가 위 칸과 겹치지 않게 */
+.orBadge:has(.pickTag) {
+  margin-top: 0.5rem;
+}
+
 .engItem {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.42rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .engName {
   white-space: nowrap;
 }
 
+/* or 후보 사이 — 점선 + 가운데 'or' */
 .orSep {
-  font-size: 0.84rem;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.22rem 0 0.22rem 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
   color: var(--text-muted);
-  margin: 0 0.4rem;
+  text-transform: lowercase;
+}
+
+.orSep::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--border-color);
 }
 
 /* 'A or B or … 택2' — 풀에서 N개 고르는 슬롯임을 끝에 표시 */
 .pickTag {
-  margin-left: auto;
-  flex-shrink: 0;
-  font-size: 0.8rem;
+  position: absolute;
+  top: -0.6rem;
+  right: 0.6rem;
+  font-size: 0.76rem;
   font-weight: 800;
   color: #fff;
   background: var(--color-primary);
   border-radius: 6px;
-  padding: 0.12rem 0.44rem;
+  padding: 0.08rem 0.44rem;
   letter-spacing: 0.02em;
 }
 
@@ -627,11 +654,338 @@
   text-align: center;
 }
 
+/* ── 각인서 시세 ───────────────────────────────────────────
+   숫자는 사이트 공통 규칙: Outfit(--font-num) + 골드 주황(--gold-text) + /gold.webp */
+.card {
+  cursor: pointer;
+}
+
+.cardOpen,
+.cardOpen:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary) inset;
+  transform: none;
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 0.18s ease, color 0.15s ease;
+}
+
+.card:hover .chevron,
+.chevronOpen {
+  color: var(--color-primary);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  font-family: var(--font-num), var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--gold-text);
+}
+
+.goldIcon {
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+/* 배지 안 1권 가격 — 칸 오른쪽 끝 */
+.engPrice {
+  margin-left: auto;
+  padding-left: 0.6rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+/* ── 각인서 비용 패널 ──
+   카드 옆에 겹쳐 띄운다(옆 카드를 가려도 됨). 그리드 높이를 밀지 않으므로 다른 카드가 깨지지 않는다.
+   옆 공간이 없으면(1열 모바일 등) 카드 아래로 겹쳐 띄운다. 폭은 page.tsx COST_PANEL_W 와 같게. */
+.cardOpen {
+  z-index: 40;
+}
+
+.costPanel {
+  position: absolute;
+  z-index: 40;
+  width: 400px;
+  padding: 0.95rem 1rem 1rem;
+  background: var(--card-bg);
+  border: 1px solid var(--color-primary);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
+  cursor: default;
+  text-align: left;
+  animation: costPanelIn 0.16s ease-out;
+}
+
+.costPanelRight {
+  top: -1px;
+  left: calc(100% + 10px);
+}
+
+.costPanelLeft {
+  top: -1px;
+  right: calc(100% + 10px);
+}
+
+.costPanelBelow {
+  top: calc(100% + 8px);
+  left: -1px;
+  right: -1px;
+  width: auto;
+}
+
+@keyframes costPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.costTop {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.costTitle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.costTitleSub {
+  margin-top: 0.12rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.costClose {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.costClose:hover {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.costHead,
+.costRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.2rem 6.6rem;
+  column-gap: 0.5rem;
+  align-items: center;
+}
+
+.costHead {
+  padding: 0 0.6rem 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.costHead > :nth-child(2),
+.costHead > :nth-child(3),
+.costRow > :nth-child(2),
+.costRow > :nth-child(3) {
+  justify-self: end;
+}
+
+.costList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.costSingle {
+  display: flex;
+  flex-direction: column;
+}
+
+.costRow {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.6rem;
+  background: var(--color-primary-light);
+  border-radius: 9px;
+}
+
+.costName {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.costNameText {
+  min-width: 0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.costIcon {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 5px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.costUnit {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.costFull {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* or·택N 묶음 — 카드 배지와 같은 점선 */
+.costGroup {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.55rem;
+  padding: 0.7rem 0.35rem 0.35rem;
+  border: 1px dashed var(--color-primary);
+  border-radius: 11px;
+}
+
+.costGroupTag {
+  position: absolute;
+  top: -0.62rem;
+  left: 0.6rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--color-primary);
+  border-radius: 5px;
+  padding: 0.08rem 0.45rem;
+  letter-spacing: 0.02em;
+}
+
+.costTotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+  padding: 0.85rem 0.95rem;
+  background: linear-gradient(135deg, #3b50b5 0%, #2f4199 100%);
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(59, 80, 181, 0.28);
+}
+
+.costTotalLabel {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.costTotalTitle {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.costTotalSub {
+  margin-top: 0.15rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* 남보라 위 골드 — 다크모드 골드 톤(#f5c542)과 같은 밝은 금색 */
+.costTotalValue {
+  margin-left: auto;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #ffd257;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.costTotalRange {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.2rem 0.45rem;
+  margin-left: auto;
+}
+
+.costTotalRange .costTotalValue {
+  margin-left: 0;
+  font-size: 1.36rem;
+}
+
+.costTilde {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+}
+
 @media (max-width: 600px) {
   .title {
     font-size: 1.5rem;
   }
   .cardGrid {
     grid-template-columns: 1fr;
+  }
+  .costPanel {
+    padding: 0.85rem 0.75rem 0.9rem;
+  }
+  .costHead,
+  .costRow {
+    grid-template-columns: minmax(0, 1fr) 4.5rem 6rem;
+    column-gap: 0.35rem;
+  }
+  .costTotal {
+    padding: 0.75rem 0.8rem;
+  }
+  .costTotalValue {
+    font-size: 1.3rem;
+  }
+  .costTotalRange .costTotalValue {
+    font-size: 1.18rem;
   }
 }
