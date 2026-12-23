@@ -2,11 +2,12 @@ name: Collect Prices
 
 on:
   schedule:
-    # 거래소 - 보석: 매시 10분 (UTC 기준). 경매장은 2026-12-23 폐지 — 남은 과거 버킷 롤오버도 이 회차가 처리
+    # 거래소 시세 수집: 매시 10 · 15 · 20분 (UTC 기준)
+    # 세 회차 모두 "전 종목"을 수집한다. GitHub 예약 실행은 자주 누락되므로(실측: 하루 72회 예약 중 8회 안팎만 실행)
+    # 회차마다 카테고리를 나눠 두면 한 카테고리가 몇 시간씩 비게 된다 — 어느 회차가 살아남든 전부 갱신되게 한다.
+    # (경매장은 2026-12-23 폐지. 예전엔 10분 = 경매장, 15분 = 재련 재료 · 젬, 20분 = 재련 추가 재료 · 각인서였다)
     - cron: '10 * * * *'
-    # 거래소 - 계승 재련 재료 + 재련 재료 + 젬: 매시 15분 (UTC 기준)
     - cron: '15 * * * *'
-    # 거래소 - 재련 추가 재료 + 각인서: 매시 20분 (UTC 기준)
     - cron: '20 * * * *'
     # 자동 복구(self-heal): 매일 02:30 KST = 17:30 UTC (정시 혼잡 회피)
     # 수집 누락을 멱등 백필 — 트리거가 드롭돼도 다음날 또 돌아 결국 메워짐
@@ -15,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       category:
-        description: 'Category to collect (refine,gem / refine_additional,engraving / jewel / all / heal)'
+        description: 'Category to collect (all / refine,gem / engraving / jewel / heal)'
         required: false
         default: 'all'
       force_append_history:
@@ -29,40 +30,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  collect-market-jewel:
-    # 10분: 거래소 - 보석
-    if: github.event.schedule == '10 * * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.category == 'jewel')
+  collect-market:
+    # 거래소 - 보석 + 성장 재료 + 젬 + 각인서 (전 종목).
+    # jewel 이 들어 있으면 남은 경매장 과거 버킷 롤오버도 같이 처리되고, engraving 이 들어 있으면 홈 시세 스냅샷이 재생성된다
+    if: (github.event_name == 'schedule' && github.event.schedule != '30 17 * * *') || (github.event_name == 'workflow_dispatch' && github.event.inputs.category != 'heal')
     runs-on: ubuntu-latest
+    env:
+      # 수동 실행에서 카테고리를 고르면 그것만, 아니면(예약 · all) 전 종목
+      CATEGORY: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.category != 'all' && github.event.inputs.category) || 'jewel,refine,gem,engraving' }}
 
     steps:
-      - name: Collect market prices (jewel)
+      - name: Collect market prices
         run: |
           response=$(curl -f -s -w "\n%{http_code}" --max-time 180 \
-            -X GET "${{ secrets.SITE_URL }}/api/cron/collect-prices?category=jewel" \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            -H "Content-Type: application/json" \
-            -H "X-Netlify-Background: true")
-          http_code=$(echo "$response" | tail -n1)
-          body=$(echo "$response" | sed '$d')
-
-          echo "HTTP Status: $http_code"
-          echo "Response: $body"
-
-          if [ "$http_code" -ge 400 ]; then
-            echo "API request failed with status $http_code"
-            exit 1
-          fi
-
-  collect-market-refine-gem:
-    # 15분: 거래소 - 재련 재료 + 젬 (17개)
-    if: github.event.schedule == '15 * * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.category == 'refine,gem')
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Collect market prices (refine + gem)
-        run: |
-          response=$(curl -f -s -w "\n%{http_code}" --max-time 180 \
-            -X GET "${{ secrets.SITE_URL }}/api/cron/collect-prices?category=refine,gem" \
+            -X GET "${{ secrets.SITE_URL }}/api/cron/collect-prices?category=${CATEGORY}" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -H "X-Netlify-Background: true")
@@ -107,28 +88,3 @@ jobs:
             echo "Heal request failed with status $http_code"
             exit 1
           fi
-
-  collect-market-additional-engraving:
-    # 20분: 거래소 - 재련 추가 재료 + 각인서 (22개)
-    if: github.event.schedule == '20 * * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.category == 'refine_additional,engraving')
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Collect market prices (refine_additional + engraving)
-        run: |
-          response=$(curl -f -s -w "\n%{http_code}" --max-time 180 \
-            -X GET "${{ secrets.SITE_URL }}/api/cron/collect-prices?category=refine_additional,engraving" \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            -H "Content-Type: application/json" \
-            -H "X-Netlify-Background: true")
-          http_code=$(echo "$response" | tail -n1)
-          body=$(echo "$response" | sed '$d')
-
-          echo "HTTP Status: $http_code"
-          echo "Response: $body"
-
-          if [ "$http_code" -ge 400 ]; then
-            echo "API request failed with status $http_code"
-            exit 1
-          fi
-
