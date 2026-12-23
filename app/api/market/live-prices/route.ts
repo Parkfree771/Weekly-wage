@@ -20,7 +20,7 @@ import { isLostArkMaintenance } from '@/lib/lostark-maintenance';
 const API_BASE = 'https://developer-lostark.game.onstove.com';
 
 // 검색 카테고리 코드 (GET /markets/options 실측)
-const CAT = { refine: 50010, refineAdd: 50020, engraving: 40000, gem: 230000 } as const;
+const CAT = { refine: 50010, refineAdd: 50020, engraving: 40000, gem: 230000, jewel: 210000 } as const;
 
 // 패키지 효율 계산 그래프(package-shared + hell-reward-calc)가 읽는 시세 키 전부.
 // searchName 은 인게임 정식 명칭 — 부분 일치 검색 후 응답의 Id 로 정확히 매칭하므로
@@ -73,11 +73,8 @@ const MARKET_ITEMS: { id: string; searchName: string; cat: number; grade?: strin
   { id: '67410303', searchName: '혼돈의 젬 : 침식', cat: CAT.gem },
   { id: '67410403', searchName: '혼돈의 젬 : 왜곡', cat: CAT.gem },
   { id: '67410503', searchName: '혼돈의 젬 : 붕괴', cat: CAT.gem },
-];
-
-// 경매장 — 지옥 "귀속 보석" 보상 계산이 읽는 키. cron 과 같은 검색 조건.
-const AUCTION_ITEMS: { id: string; searchName: string }[] = [
-  { id: 'auction_gem_fear_8', searchName: '8레벨 겁화의 보석' },
+  // 보석 — 지옥 "귀속 보석" 보상 계산이 읽는 키 (경매장 폐지로 2026-12-23 부터 거래소)
+  { id: '65043080', searchName: '8레벨 광휘의 보석', cat: CAT.jewel },
 ];
 
 // 함수 전체 예산. Netlify 함수 기본 실행 제한이 10초라, 그 안에서 확실히 끝내야 한다.
@@ -119,29 +116,6 @@ async function searchMarketMin(
   const hit = (data?.Items || []).find((x: { Id: number }) => String(x.Id) === item.id);
   const min = hit?.CurrentMinPrice;
   return typeof min === 'number' && min > 0 ? min : null;
-}
-
-async function searchAuctionMin(
-  item: (typeof AUCTION_ITEMS)[number],
-  apiKey: string,
-): Promise<number | null> {
-  const res = await fetchWithTimeout(`${API_BASE}/auctions/items`, {
-    method: 'POST',
-    headers: { accept: 'application/json', authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ItemName: item.searchName,
-      CategoryCode: 210000, // 보석
-      ItemTier: 4,
-      PageNo: 0,
-      SortCondition: 'ASC',
-      Sort: 'BUY_PRICE',
-    }),
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  const info = data?.Items?.[0]?.AuctionInfo;
-  const price = info?.BuyPrice || info?.BidStartPrice || 0;
-  return price > 0 ? price : null;
 }
 
 // N개씩 끊어 병렬 실행 — 전 건 동시 발사는 로아 API 가 429 를 줄 수 있다.
@@ -202,26 +176,15 @@ export async function GET() {
   const deadline = Date.now() + BUDGET_MS;
   const skipped = (item: { id: string }) => ({ id: item.id, price: null });
 
-  // 거래소와 경매장을 동시에 돌린다. 순차로 두면 거래소가 예산을 다 쓴 뒤
-  // 경매장 1건이 통째로 굶는다. 동시 요청은 12+1 건이라 429 걱정도 없다.
-  const [marketResults, auctionResults] = await Promise.all([
-    inBatches(MARKET_ITEMS, 12, async (item) => {
-      try {
-        return { id: item.id, price: await searchMarketMin(item, apiKey) };
-      } catch {
-        return { id: item.id, price: null };
-      }
-    }, deadline, skipped, (r) => r.price === null),
-    inBatches(AUCTION_ITEMS, 2, async (item) => {
-      try {
-        return { id: item.id, price: await searchAuctionMin(item, apiKey) };
-      } catch {
-        return { id: item.id, price: null };
-      }
-    }, deadline, skipped, (r) => r.price === null),
-  ]);
+  const marketResults = await inBatches(MARKET_ITEMS, 12, async (item) => {
+    try {
+      return { id: item.id, price: await searchMarketMin(item, apiKey) };
+    } catch {
+      return { id: item.id, price: null };
+    }
+  }, deadline, skipped, (r) => r.price === null);
 
-  for (const r of [...marketResults, ...auctionResults]) {
+  for (const r of marketResults) {
     if (r.price !== null) prices[r.id] = r.price;
     else missed.push(r.id);
   }

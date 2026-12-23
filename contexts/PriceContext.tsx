@@ -41,11 +41,11 @@ const WRAITH_BOX = [
 const WRAITH_ECHO_PER_BOX = 20;
 const HAND_OF_DEATH_PER_BOX = 10;
 
-// 1레벨 보석 1개 = 8레벨 겁화 보석 시세 ÷ 3^7.
+// 1레벨 보석 1개 = 8레벨 광휘 보석 시세 ÷ 3^7.
 // 보석 합성은 같은 레벨 3개 → 상위 1개(실패 없음)라 1레벨 2187개가 8레벨 1개다.
-// 1레벨 보석은 경매장 추적 대상이 아니라, 추적 중인 8레벨 겁화 시세에 연동해 역산한다
+// 1레벨 보석은 추적 대상이 아니라, 추적 중인 8레벨 광휘 시세(거래소)에 연동해 역산한다
 // (latest.json 이 갱신되면 8레벨 시세를 따라 같이 움직인다).
-const GEM_8LV_PRICE_KEY = 'auction_gem_fear_8';
+const GEM_8LV_PRICE_KEY = '65043080';
 const GEM_1LV_PER_8LV = 3 ** 7;
 
 interface PriceContextType {

@@ -662,7 +662,7 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
     icon: '/gem-radiance-8.png',
     name: '8레벨 광휘의 보석 (귀속)',
     type: 'simple',
-    itemId: 'auction_gem_fear_8',
+    itemId: '65043080',
   },
   {
     id: 'gem-radiance-7',

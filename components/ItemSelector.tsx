@@ -1,6 +1,6 @@
 'use client';
 
-import { ItemCategory, TrackedItem, getItemsByCategory, RefineAdditionalSubCategory, REFINE_ADDITIONAL_SUBCATEGORIES, getItemsBySubCategory } from '@/lib/items-to-track';
+import { ItemCategory, TrackedItem, TRACKED_ITEMS, getItemsByCategory, RefineAdditionalSubCategory, REFINE_ADDITIONAL_SUBCATEGORIES, getItemsBySubCategory } from '@/lib/items-to-track';
 import React, { useMemo, useState, useContext, useEffect } from 'react';
 import { useTheme } from './ThemeProvider';
 import { Offcanvas } from 'react-bootstrap';
@@ -28,31 +28,27 @@ export const tickerNameOf = (item: TrackedItem): string => {
 
 export const CATEGORY_STYLES: Record<ItemCategory, { label: string; color: string; darkColor: string; lightBg: string; darkThemeColor: string; darkBg: string; }> = {
   // 재련 재료 = 사이트 기본색 계열(알데바란의 바다 청색). 다른 카테고리는 아이템 정체성 색이라 그대로 둔다.
-  refine: { label: '재련 재료', color: '#4F63D2', darkColor: '#3B50B5', lightBg: '#eef1fb', darkThemeColor: '#7B8EF0', darkBg: '#1a1f3d' },
+  refine: { label: '성장 재료', color: '#4F63D2', darkColor: '#3B50B5', lightBg: '#eef1fb', darkThemeColor: '#7B8EF0', darkBg: '#1a1f3d' },
   gem: { label: '젬', color: '#8A2BE2', darkColor: '#4B0082', lightBg: '#F5EEFF', darkThemeColor: '#c084fc', darkBg: '#3c2a4a' },
   refine_additional: { label: '재련 추가 재료', color: '#34d399', darkColor: '#059669', lightBg: '#d1fae5', darkThemeColor: '#34d399', darkBg: '#064e3b' },
   engraving: { label: '유물 각인서', color: '#ff9b7a', darkColor: '#E11D48', lightBg: '#fff1f2', darkThemeColor: '#f87171', darkBg: '#4d222a' },
-  accessory: { label: '악세', color: '#5fd4e8', darkColor: '#0E7490', lightBg: '#ecfeff', darkThemeColor: '#67e8f9', darkBg: '#1e3a4a' },
-  bracelet: { label: '팔찌', color: '#5fd4e8', darkColor: '#0E7490', lightBg: '#ecfeff', darkThemeColor: '#67e8f9', darkBg: '#1e3a4a' },
   jewel: { label: '보석', color: '#FF69B4', darkColor: '#C71585', lightBg: '#FFF0F5', darkThemeColor: '#f472b6', darkBg: '#4a2239' }
 };
 
 // 카테고리 표시 순서 정의
-const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'refine_additional', 'engraving', 'accessory', 'bracelet', 'jewel'];
+const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'refine_additional', 'engraving', 'jewel'];
 
-// 카테고리 대표 이미지 — 그 카테고리를 대표하는 종목 아이콘을 빌려 쓴다(데스크톱 사이드바·모바일 탭 공용)
+// 카테고리 대표 이미지 — 추적 종목 아이콘을 빌려 쓴다(데스크톱 사이드바·모바일 탭 공용). 그 카테고리 종목이 아니어도 된다
 const CATEGORY_ICON_ITEM: Record<ItemCategory, string> = {
-  refine: '66102007',                         // 운명의 파괴석 결정
+  refine: '66420013',                         // 위대한 불씨
   gem: '67400003',                            // 질서의 젬 : 안정
-  refine_additional: '66111131',              // 용암의 숨결
+  refine_additional: '66420014',              // 위대한 바늘
   engraving: '65203905',                      // 아드레날린 각인서
-  accessory: 'auction_necklace_ancient_refine3',
-  bracelet: 'auction_bracelet_spec_crit',
-  jewel: 'auction_gem_fear_10',
+  jewel: '65043100',                           // 10레벨 광휘의 보석
 };
 export const CATEGORY_ICON = Object.fromEntries(
   (Object.keys(CATEGORY_ICON_ITEM) as ItemCategory[]).map((cat) => {
-    const item = getItemsByCategory(cat).find((i) => i.id === CATEGORY_ICON_ITEM[cat]);
+    const item = TRACKED_ITEMS.find((i) => i.id === CATEGORY_ICON_ITEM[cat]);
     return [cat, item ? chipIcon(item) : undefined];
   }),
 ) as Record<ItemCategory, string | undefined>;

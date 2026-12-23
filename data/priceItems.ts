@@ -8,7 +8,7 @@ export type PriceItem = {
   icon: string;
 };
 
-// 거래소 + 경매장 아이템 표시
+// 거래소 아이템 표시 (경매장은 2026-12-23 폐지)
 export const PRICE_ITEMS: PriceItem[] = [
   // 계승 재련 재료
   { id: '66150010', name: '에스더의 기운', shortName: '에스더', icon: '/dptmej.webp' },
@@ -38,27 +38,12 @@ export const PRICE_ITEMS: PriceItem[] = [
   { id: '65204105', name: '전문의', shortName: '전문의', icon: '/engraving2.webp' },
   { id: '65200605', name: '슈퍼차지', shortName: '슈차', icon: '/engraving2.webp' },
   { id: '65201505', name: '결투의 대가', shortName: '결대', icon: '/engraving2.webp' },
-  // 보석 (경매장)
-  { id: 'auction_gem_fear_8', name: '8레벨 겁화의 보석', shortName: '8겁화', icon: '/gem-fear-8.webp' },
-  { id: 'auction_gem_fear_9', name: '9레벨 겁화의 보석', shortName: '9겁화', icon: '/gem-fear-8.webp' },
-  { id: 'auction_gem_fear_10', name: '10레벨 겁화의 보석', shortName: '10겁화', icon: '/gem-fear-10.webp' },
-  { id: 'auction_gem_flame_10', name: '10레벨 작열의 보석', shortName: '10작열', icon: '/gem-flame-10.webp' },
-  // 악세서리 - 딜러 (경매장)
-  { id: 'auction_necklace_ancient_refine3', name: '고대 목걸이 적주피(상)/추피(중)', shortName: '목걸이 상중', icon: '/ancient-necklace.webp' },
-  { id: 'auction_necklace_ancient_refine3_high', name: '고대 목걸이 적주피(상)/추피(상)', shortName: '목걸이 상상', icon: '/ancient-necklace.webp' },
-  { id: 'auction_ring_ancient_refine3', name: '고대 반지 치피(상)/치적(중)', shortName: '반지 상중', icon: '/ancient-ring.webp' },
-  { id: 'auction_ring_ancient_refine3_high', name: '고대 반지 치피(상)/치적(상)', shortName: '반지 상상', icon: '/ancient-ring.webp' },
-  { id: 'auction_earring_ancient_refine3', name: '고대 귀걸이 공%(상)/무공%(중)', shortName: '귀걸이 상중', icon: '/ancient-earring.webp' },
-  { id: 'auction_earring_ancient_refine3_high', name: '고대 귀걸이 공%(상)/무공%(상)', shortName: '귀걸이 상상', icon: '/ancient-earring.webp' },
-  // 악세서리 - 서포터 (경매장)
-  { id: 'auction_necklace_support_refine3', name: '고대 목걸이 낙인력(상)/게이지(중)', shortName: '서폿목 상중', icon: '/ancient-necklace.webp' },
-  { id: 'auction_necklace_support_refine3_high', name: '고대 목걸이 낙인력(상)/게이지(상)', shortName: '서폿목 상상', icon: '/ancient-necklace.webp' },
-  { id: 'auction_ring_support_refine3', name: '고대 반지 아피강(상)/아공강(중)', shortName: '서폿반 상중', icon: '/ancient-ring.webp' },
-  { id: 'auction_ring_support_refine3_high', name: '고대 반지 아공강(상)/아피강(상)', shortName: '서폿반 상상', icon: '/ancient-ring.webp' },
-  // 팔찌 (경매장)
-  { id: 'auction_bracelet_spec_crit', name: '특화 100+ / 치명 100+', shortName: '특치', icon: '/vkfwl.webp' },
-  { id: 'auction_bracelet_crit_swift', name: '치명 100+ / 신속 100+', shortName: '치신', icon: '/vkfwl.webp' },
-  { id: 'auction_bracelet_spec_swift', name: '특화 100+ / 신속 100+', shortName: '특신', icon: '/vkfwl.webp' },
+  { id: '65204005', name: '속전속결', shortName: '속전속결', icon: '/engraving2.webp' },
+  // 보석 (거래소) — 2부 광휘
+  { id: '65043070', name: '7레벨 광휘의 보석', shortName: '7광휘', icon: '/gem-radiance-7.png' },
+  { id: '65043080', name: '8레벨 광휘의 보석', shortName: '8광휘', icon: '/gem-radiance-8.png' },
+  { id: '65043090', name: '9레벨 광휘의 보석', shortName: '9광휘', icon: '/gem-radiance-9.png' },
+  { id: '650430100', name: '10레벨 광휘의 보석', shortName: '10광휘', icon: '/gem-radiance-10.png' },
   // 재련 보조 재료 (야금술=무기 / 재봉술=방어구). 이름·아이콘은 lib/items-to-track.ts 원본과 동일
   { id: '66112555', name: '강화 야금술 : 업화 [19-20] (무기)', shortName: '강야 업19', icon: '/metallurgy-karma.webp' },
   { id: '66112556', name: '강화 재봉술 : 업화 [19-20] (방어구)', shortName: '강재 업19', icon: '/tailoring-karma.webp' },

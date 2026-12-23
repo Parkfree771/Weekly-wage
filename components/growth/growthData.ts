@@ -63,6 +63,25 @@ export const POLISH_MAT_COUNT = 1;
 // [예시] 효과 변환: 재료 1개 + 500골드 (화면 값)
 export const CONVERT_GOLD = 500;
 export const CONVERT_MAT_COUNT = 1;
+
+// 2026-12-23 인게임 · 공지 화면의 대상별 비용 (docs/season3-patchnote-2026-12-23 img/03~05, 21, 32, 33)
+// kind: weapon = 무기 · 완갑 / armor = 방어구 6칸 / acc = 장신구 / relic = 보구(성물 · 인장)
+export type PolishKind = 'weapon' | 'armor' | 'acc' | 'relic';
+// [화면] 고대 무기 0→1 · 고대 완갑 3→4 = 15,000 / 고대 허리띠 3→4 = 4,500 / 고대 장신구 3→4 = 4,500 / 유물 장신구 3→4 = 1,500
+//        에스더 무기 3→4 = 10,000 (재료는 에스더의 기운 12 + 로맨틱 재료 키트 3,700)
+// [예시] 그 밖의 등급 · 보구는 화면이 없어 가까운 값을 쓴다. 단계별로 값이 다른지도 아직 모른다(무기 쪽은 0→1 과 3→4 가 같았다)
+export const POLISH_GOLD_ESTHER = 10000;
+export const polishGoldOf = (kind: PolishKind, ancient: boolean) =>
+  kind === 'weapon' ? (ancient ? 15000 : 5000) : ancient ? 4500 : 1500;
+// [화면] 효과 변환 = 조율석 1개 + 골드. 무기 · 완갑(고대 무기 조율석) 1,000 / 방어구(고대 방어구 조율석) 300 / 장신구(고대 장신구 조율석) 300
+// [예시] 보구는 화면이 없어 장신구 값을 쓴다
+export const convertGoldOf = (kind: PolishKind) => (kind === 'weapon' ? 1000 : 300);
+export const TUNE_STONE: Record<PolishKind, { icon: string; name: string }> = {
+  weapon: { icon: 'tune_weapon', name: '고대 무기 조율석' },
+  armor: { icon: 'tune_blue', name: '고대 방어구 조율석' },
+  acc: { icon: 'tune_acc', name: '고대 장신구 조율석' },
+  relic: { icon: 'tune_purple', name: '고대 보구 조율석' }, // 그림은 사용자 확인(2026-12-23). 정식 이름은 다른 조율석의 형식을 따른 것
+};
 // [확정] 번뜩임이 뜬 줄은 그때부터 옵션 수치가 항상 최고값만 나온다 (방송 0:56)
 // [예시] 번뜩임이 뜰 확률 — 방송에서는 "상당히 낮은 확률"이라고만 함
 export const FLASH_CHANCE = 0.05;
@@ -75,6 +94,39 @@ export const POLISH_OPTION_POOL: PolishOptionDef[] = [
   { name: '극대화', min: 15, max: 120 },
   { name: '무력화 피해', min: 0.05, max: 0.5, pct: true },
 ];
+
+// 2026-12-23 인게임 · 공지 화면에 나온 효과 (재련 페이지가 쓴다). 이름과 화면에 찍힌 값은 [화면], 범위(min · max)는 [예시]
+//   장비: 기본 공격력 +600(완갑) · +200(허리띠) / 에스더 무기: 무력화 피해 +0.50%(번뜩임), 최대 마나 +15, 무기 공격력 +1.20%(번뜩임)
+//   장신구: 최대 생명력 +160, 무력화 피해 +0.08~0.11%, 기본 공격력 +240 · +400, 최대 마나 +8 · +16,
+//           힘/민첩/지능 +3900(번뜩임), 무기 공격력 +0.20%, 숙련도 +10
+export const POLISH_EFFECT_POOL: PolishOptionDef[] = [
+  { name: '기본 공격력', min: 200, max: 600 },
+  { name: '힘 / 민첩 / 지능', min: 1300, max: 3900 },
+  { name: '최대 생명력', min: 160, max: 480 },
+  { name: '최대 마나', min: 8, max: 16 },
+  { name: '무력화 피해', min: 0.08, max: 0.5, pct: true },
+  { name: '무기 공격력', min: 0.2, max: 1.2, pct: true },
+  { name: '숙련도', min: 10, max: 30 },
+];
+// 칸을 새로 놓았을 때의 효과 5줄 — [화면] 값 그대로
+export const POLISH_EFFECT_DEFAULTS: Record<PolishKind, { name: string; value: number }[]> = {
+  weapon: Array.from({ length: 5 }, () => ({ name: '기본 공격력', value: 600 })),
+  armor: Array.from({ length: 5 }, () => ({ name: '기본 공격력', value: 200 })),
+  acc: [
+    { name: '최대 생명력', value: 160 },
+    { name: '무력화 피해', value: 0.09 },
+    { name: '기본 공격력', value: 400 },
+    { name: '최대 마나', value: 8 },
+    { name: '숙련도', value: 10 },
+  ],
+  relic: [
+    { name: '최대 생명력', value: 160 },
+    { name: '무력화 피해', value: 0.09 },
+    { name: '기본 공격력', value: 400 },
+    { name: '최대 마나', value: 8 },
+    { name: '숙련도', value: 10 },
+  ],
+};
 // 화면 예시 그대로의 첫 옵션 4줄 + [예시] 5번째 줄
 export const POLISH_DEFAULT_OPTIONS = [
   { name: '힘 / 민첩 / 지능', value: 15600 },
@@ -98,11 +150,36 @@ export { JANGIN_ACCUMULATE_DIVIDER };
 export const REFINE_COST = { blue: 118, orange: 7, silver: 22567, gold: 1565 };
 // [예시] 보조 재료(위대한 바늘) 20개 사용 시 기본 확률만큼 추가
 export const NEEDLE_COUNT = 20;
-export const NEEDLE_BONUS_RATE = 1;
+// [역산] 선택 재료의 추가 확률 = 기본 확률 × 2.
+//        공지 화면(img/02): 완갑 21→22, 불씨 체크 상태 6.00%. 무기 쪽 기본 확률이 방어구와 같은 2.00% 라면 +4.00%p 다.
+//        방어구에서 바늘을 체크한 화면이 나오면 이 값을 확정할 것.
+export const NEEDLE_BONUS_RATE = 2;
+
+// 2026-12-23 인게임 화면 (docs/season3-patchnote-2026-12-23 img/34, 35) — 방어구, 선택 재료 미체크:
+//   21→22 = 2.00%, 22→23 = 2.00%, 장인의 기운 +0.93% (= 2.00 ÷ 2.15). 위 refineBaseProb 규칙(계승 확률 × 2)과 두 점 모두 일치한다.
+// 1회 비용 — [화면] 값이 있는 단계는 그대로, 없는 단계는 같은 쪽의 가장 가까운 단계 값을 쓴다([예시]).
+//   mat = 파괴석(무기 · 완갑) 또는 수호석(방어구), fusion = 루멘테르 융화 재료, aux = 위대한 불씨 또는 바늘
+export interface RefineCost { mat: number; fusion: number; aux: number; silver: number; gold: number; }
+const REFINE_COST_SEEN: Record<'weapon' | 'armor', Record<number, RefineCost>> = {
+  weapon: {
+    21: { mat: 652, fusion: 57, aux: 50, silver: 381575, gold: 12757 }, // 공지 화면 img/02 (완갑)
+  },
+  armor: {
+    11: { mat: 118, fusion: 7, aux: 20, silver: 22567, gold: 1565 },    // 11-20 방송 화면 (투구)
+    21: { mat: 794, fusion: 26, aux: 40, silver: 46816, gold: 5778 },   // 인게임 img/35 (견갑)
+    22: { mat: 842, fusion: 27, aux: 40, silver: 46816, gold: 6096 },   // 인게임 img/34 (투구)
+  },
+};
+export function refineCostOf(weaponSide: boolean, stage: number): RefineCost {
+  const seen = REFINE_COST_SEEN[weaponSide ? 'weapon' : 'armor'];
+  const stages = Object.keys(seen).map(Number);
+  const nearest = stages.reduce((a, b) => (Math.abs(b - stage) < Math.abs(a - stage) ? b : a));
+  return seen[nearest];
+}
 
 // ---------- 마력 주입 ----------
-// [확정] 위상 1~7, 포화도 게이지 10000, 옵션 3줄, 변성 시도 3회
-export const MAX_PHASE = 7;
+// [확정] 위상 1~11 (12-23 업데이트 내역 본문), 옵션 3줄, 변성 시도 3회 / [예시] 포화도 게이지 10000 (게임 화면에는 숫자가 없다)
+export const MAX_PHASE = 11;
 export const SATURATION_MAX = 10000;
 export const INFUSE_LINES = 3;
 export const TRANSMUTE_TRIES = 3;
@@ -115,8 +192,13 @@ export const TRANSMUTE_MAT_COUNT = 1;
 export const SATURATION_GAIN: [number, number] = [150, 450];
 // [확정] 가끔 게이지를 다 채우지 않아도 다음 위상으로 넘어간다 (방송 1:06) / [예시] 그 확률
 export const PHASE_LUCKY_CHANCE = 0.02;
-// [예시] 위상 1단계당 저장 옵션 수치 +10%
-export const PHASE_BONUS = 0.1;
+// [역산] 위상 1단계당 저장 옵션 수치 +15% — 공지 화면의 "마력 효과 45% 증가"(4위상)와 3→4위상 값 세 개가 1.30 → 1.45 배로 맞는다
+export const PHASE_BONUS = 0.15;
+// [화면] 마력 주입 재료 — 보구(성물 · 인장) / 장신구(목걸이 · 귀걸이 2 · 반지 2 · 팔찌). 인게임 img/36, 37
+export const INFUSE_MAT = {
+  relic: { icon: 'core_relic', name: '보구 마력핵', controllerIcon: 'controller_relic', controllerName: '보구 마력 제어기' },
+  acc: { icon: 'core_acc', name: '장신구 마력핵', controllerIcon: 'controller_acc', controllerName: '장신구 마력 제어기' },
+};
 
 export const OPTION_GRADES = ['하급', '중급', '상급', '최상급'] as const;
 export const OPTION_GRADE_COLORS = ['#7ddc6a', '#4aa8ff', '#c46bff', '#ff6a3d'];

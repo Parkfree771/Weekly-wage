@@ -97,7 +97,7 @@ export async function GET(request: Request) {
     }
 
     const history = await readHistorySnapshot();
-    const marketItems = TRACKED_ITEMS.filter(it => it.type === 'market' && !it.pending);
+    const marketItems = TRACKED_ITEMS.filter(it => it.type === 'market' && !it.pending && !it.delisted);
 
     // 누락 날짜가 있는 아이템만 추림
     const needFetch = marketItems

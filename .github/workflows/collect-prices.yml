@@ -2,7 +2,7 @@ name: Collect Prices
 
 on:
   schedule:
-    # 경매장 - 악세 + 보석: 매시 10분 (UTC 기준) - 00시에 먼저 실행되어야 _raw 처리 가능
+    # 거래소 - 보석: 매시 10분 (UTC 기준). 경매장은 2026-12-23 폐지 — 남은 과거 버킷 롤오버도 이 회차가 처리
     - cron: '10 * * * *'
     # 거래소 - 계승 재련 재료 + 재련 재료 + 젬: 매시 15분 (UTC 기준)
     - cron: '15 * * * *'
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       category:
-        description: 'Category to collect (refine,gem / refine_additional,engraving / accessory,bracelet,jewel / all / heal)'
+        description: 'Category to collect (refine,gem / refine_additional,engraving / jewel / all / heal)'
         required: false
         default: 'all'
       force_append_history:
@@ -29,16 +29,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  collect-auction-accessory-bracelet-jewel:
-    # 10분: 경매장 - 악세 + 팔찌 + 보석 (17개) - 00시에 먼저 실행되어 _raw 처리
-    if: github.event.schedule == '10 * * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.category == 'accessory,bracelet,jewel')
+  collect-market-jewel:
+    # 10분: 거래소 - 보석
+    if: github.event.schedule == '10 * * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.category == 'jewel')
     runs-on: ubuntu-latest
 
     steps:
-      - name: Collect auction prices (accessory + bracelet + jewel)
+      - name: Collect market prices (jewel)
         run: |
           response=$(curl -f -s -w "\n%{http_code}" --max-time 180 \
-            -X GET "${{ secrets.SITE_URL }}/api/cron/collect-prices?category=accessory,bracelet,jewel" \
+            -X GET "${{ secrets.SITE_URL }}/api/cron/collect-prices?category=jewel" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -H "X-Netlify-Background: true")

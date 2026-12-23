@@ -23,7 +23,7 @@ import { GoldValueHover } from './GoldValueMiniChart';
 // 처음 볼 아이템을 정해 두지 않은 방문자에게 먼저 보여 줄 종목(없으면 null — 즐겨찾기 첫 아이템으로 연다)
 const LAUNCH_DEFAULT_ITEM_ID: string | null = 'gem_seonghwi_11';
 
-const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'refine_additional', 'engraving', 'accessory', 'bracelet', 'jewel'];
+const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'refine_additional', 'engraving', 'jewel'];
 
 // TRACKED_ITEMS를 Map으로 변환 (O(1) 조회용)
 const TRACKED_ITEMS_MAP = new Map(TRACKED_ITEMS.map(item => [item.id, item]));
@@ -36,29 +36,6 @@ const realCategoryOf = (item: TrackedItem): ItemCategory => findItemById(item.id
 
 // 사이드바·탭 순서 — 즐겨찾기가 맨 위
 const SIDEBAR_ORDER: ChartCategory[] = ['favorite', ...CATEGORY_ORDER];
-
-// 아이템 이름 색상 처리 함수 (악세: 상/중, 팔찌: 숫자+)
-const renderAccessoryItemName = (name: string, category: ItemCategory) => {
-  if (category === 'bracelet') {
-    const parts = name.split(/(\d+\+)/g);
-    return parts.map((part, idx) => {
-      if (/^\d+\+$/.test(part)) {
-        return <span key={idx} style={{ color: '#a020f0', fontWeight: 700 }}>{part}</span>;
-      }
-      return part;
-    });
-  }
-  if (category !== 'accessory') return name;
-  const parts = name.split(/(\(상\)|\(중\))/g);
-  return parts.map((part, idx) => {
-    if (part === '(상)') {
-      return <span key={idx} style={{ color: '#fbbf24', fontWeight: 700 }}>(상)</span>;
-    } else if (part === '(중)') {
-      return <span key={idx} style={{ color: '#a855f7', fontWeight: 700 }}>(중)</span>;
-    }
-    return part;
-  });
-};
 
 // 차트 설정 localStorage 키
 const CHART_CONFIG_KEY = 'chartConfig';
@@ -738,7 +715,7 @@ export function PriceChartProvider({ children, initialQuotes }: {
                         onClick={() => handleSelectItem(item)}
                         aria-pressed={isSelected}
                       >
-                        <ItemChipBody item={item} quote={itemQuotes[item.id]} label={renderAccessoryItemName(item.name, realCategoryOf(item))} />
+                        <ItemChipBody item={item} quote={itemQuotes[item.id]} />
                       </button>
                     );
                   })}
@@ -1360,7 +1337,7 @@ function SidebarMobileLayout({
             fontWeight: 600,
             color: theme === 'dark' ? categoryStyle.darkThemeColor : categoryStyle.darkColor,
           }}>
-            {renderAccessoryItemName(selectedItem.name, realCategoryOf(selectedItem))}
+            {selectedItem.name}
           </span>
           <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
             {showItemSheet ? '▲' : '▼'}
@@ -1412,7 +1389,7 @@ function SidebarMobileLayout({
                   boxShadow: baseShadow,
                 }}
               >
-                <ItemChipBody item={item} quote={itemQuotes[item.id]} label={renderAccessoryItemName(item.name, realCategoryOf(item))} />
+                <ItemChipBody item={item} quote={itemQuotes[item.id]} />
               </button>
             );
           })}

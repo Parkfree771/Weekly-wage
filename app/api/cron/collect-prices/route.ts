@@ -24,6 +24,24 @@ async function inBatches<T, R>(items: T[], size: number, fn: (item: T) => Promis
   return out;
 }
 
+// 거래소 검색 API 의 현재 등록 최저가 (묶음 가격 — markets/items/{id} 의 평균가와 같은 단위).
+// 부분 일치 검색이라 여러 개가 올 수 있어 Id 로 정확히 하나를 집는다.
+async function fetchMarketMinPrice(item: typeof TRACKED_ITEMS[number], apiKey: string): Promise<number | null> {
+  const response = await fetchWithTimeout(
+    'https://developer-lostark.game.onstove.com/markets/items',
+    {
+      method: 'POST',
+      headers: { accept: 'application/json', authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ItemName: item.name, CategoryCode: item.categoryCode, PageNo: 1, SortCondition: 'ASC', Sort: 'CURRENT_MIN_PRICE' })
+    }
+  );
+  if (!response.ok) return null;
+  const data = await response.json();
+  const hit = (data?.Items || []).find((x: { Id: number }) => String(x.Id) === item.id);
+  const min = hit?.CurrentMinPrice;
+  return typeof min === 'number' && min > 0 ? min : null;
+}
+
 // fetchItem 결과 타입
 type FetchedItem =
   | { item: typeof TRACKED_ITEMS[number]; ok: false; error: string }
@@ -113,8 +131,8 @@ export async function GET(request: Request) {
   // ========================================================================
 
   // 타입 및 카테고리 필터링 적용
-  // pending = 아직 게임에 없는 아이템(ID 미공개) — 조회하면 매시간 실패만 쌓인다
-  const collectable = TRACKED_ITEMS.filter(item => !item.pending);
+  // pending = 아직 게임에 없는 아이템(ID 미공개), delisted = 거래소에서 내려간 아이템 — 조회하면 매시간 실패만 쌓인다
+  const collectable = TRACKED_ITEMS.filter(item => !item.pending && !item.delisted);
   let itemsToProcess = collectable;
 
   // 카테고리 필터가 있으면 카테고리로 필터링 (쉼표로 구분된 여러 카테고리 지원)
@@ -124,7 +142,7 @@ export async function GET(request: Request) {
     categories.forEach(category => {
       categorizedItems.push(...getItemsByCategory(category.trim() as ItemCategory));
     });
-    itemsToProcess = categorizedItems.filter(item => !item.pending);
+    itemsToProcess = categorizedItems.filter(item => !item.pending && !item.delisted);
   } else if (typeFilter) {
     // 카테고리 필터가 없고 타입 필터만 있으면 타입으로 필터링
     itemsToProcess = collectable.filter(item => item.type === typeFilter);
@@ -176,7 +194,13 @@ export async function GET(request: Request) {
             break;
           }
         }
-        if (!itemData) return { item, ok: false, error: '거래 가능한 아이템 버전 없음' };
+        if (!itemData) {
+          // 오늘 거래 0건 — 평균가가 없으니 거래소 등록 최저가로 대신 찍는다 (categoryCode 가 있는 2부 신규 종목만).
+          // 거래가 생기면 위 평균가 경로로 돌아간다.
+          const minPrice = item.categoryCode ? await fetchMarketMinPrice(item, apiKey) : null;
+          if (minPrice === null) return { item, ok: false, error: '거래 가능한 아이템 버전 없음' };
+          return { item, ok: true, kind: 'market', todayAvg: minPrice, yesterdayStat: null };
+        }
 
         const todayAvg = itemData.Stats?.[0]?.AvgPrice || 0;
         const ys = itemData.Stats && itemData.Stats.length > 1 ? itemData.Stats[1] : null;

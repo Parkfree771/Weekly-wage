@@ -15,13 +15,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEven
 import { useSearchHistory } from '@/lib/useSearchHistory';
 import {
   ICON, GRADES, GRADE_COLORS, MAX_POLISH, itemLevelOf,
-  POLISH_GOLD, POLISH_MAT_COUNT, CONVERT_GOLD, CONVERT_MAT_COUNT, FLASH_CHANCE,
-  POLISH_OPTION_POOL, POLISH_DEFAULT_OPTIONS,
-  REFINE_MIN, REFINE_MAX, refineBaseProb, JANGIN_ACCUMULATE_DIVIDER, REFINE_COST,
-  NEEDLE_COUNT, NEEDLE_BONUS_RATE,
+  POLISH_MAT_COUNT, CONVERT_MAT_COUNT, FLASH_CHANCE,
+  POLISH_GOLD_ESTHER, polishGoldOf, convertGoldOf, TUNE_STONE, POLISH_EFFECT_POOL, POLISH_EFFECT_DEFAULTS, type PolishKind,
+  REFINE_MIN, REFINE_MAX, refineBaseProb, JANGIN_ACCUMULATE_DIVIDER, refineCostOf,
+  NEEDLE_BONUS_RATE,
   MAX_PHASE, SATURATION_MAX, INFUSE_LINES, TRANSMUTE_TRIES, INFUSE_MAT_COUNT,
   TRANSMUTE_MAT_COUNT, SATURATION_GAIN, PHASE_LUCKY_CHANCE, PHASE_BONUS,
-  OPTION_GRADES, OPTION_GRADE_COLORS, OPTION_GRADE_WEIGHTS, INFUSE_OPTION_POOL,
+  OPTION_GRADES, OPTION_GRADE_COLORS, OPTION_GRADE_WEIGHTS, INFUSE_OPTION_POOL, INFUSE_MAT,
 } from '@/components/growth/growthData';
 import { migrate, type ApiEquip, type ApiProfile, type Migration, type NewGear } from '@/components/growth/migration';
 import styles from './GrowthBoard.module.css';
@@ -65,10 +65,13 @@ const TABS: { key: TabKey; label: string; sub: string }[] = [
   { key: 'infuse', label: '마력 주입', sub: '장신구 · 보구 8칸' },
 ];
 
-// 마력 주입 1회 골드 — 12/23 공지 화면: 보구(성물 · 인장) 3,000 / 장신구 1,000
+// 마력 주입 1회 골드 — 12/23 공지 · 인게임 화면: 보구(성물 · 인장) 3,000 / 장신구 1,000 (마력핵 10개)
 const INFUSE_GOLD_RELIC = 3000;
 const INFUSE_GOLD_ACC = 1000;
 const infuseGoldOf = (key: string) => (SLOT[key].relic ? INFUSE_GOLD_RELIC : INFUSE_GOLD_ACC);
+const infuseMatOf = (s: SlotDef) => (s.relic ? INFUSE_MAT.relic : INFUSE_MAT.acc);
+// 연마 비용 · 조율석이 갈리는 묶음 — 무기 · 완갑 / 방어구 / 장신구 / 보구
+const kindOf = (s: SlotDef): PolishKind => (s.weaponSide ? 'weapon' : s.side === 'left' ? 'armor' : s.relic ? 'relic' : 'acc');
 
 // ---------------------------------------------------------------------
 // 상태
@@ -98,9 +101,9 @@ interface SlotState {
 type Board = Record<string, SlotState | null>;
 
 const TOP_GRADE = GRADES.length - 1;
-const blank = (over: Partial<SlotState> = {}): SlotState => ({
+const blank = (key: string, over: Partial<SlotState> = {}): SlotState => ({
   grade: TOP_GRADE, base: itemLevelOf(TOP_GRADE, 0), polish: 0, polishTarget: null,
-  options: POLISH_DEFAULT_OPTIONS.map(o => ({ ...o })),
+  options: POLISH_EFFECT_DEFAULTS[kindOf(SLOT[key])].map(o => ({ ...o })),
   stage: REFINE_MIN, target: null, jangin: 0,
   phase: 1, phaseTarget: null, saturation: 0, saved: null, cand: null, tries: 0,
   ...over,
@@ -115,14 +118,16 @@ function gearState(gear: NewGear | null, esther: boolean): Partial<SlotState> {
 }
 function boardFrom(m: Migration): Board {
   const b: Board = {};
-  for (const s of m.left) b[s.key] = blank({ ...gearState(s.gear, !!s.esther), stage: s.refine });
-  for (const s of m.right) b[s.key] = blank(gearState(s.gear, false));
-  for (const s of ALL) if (!b[s.key]) b[s.key] = blank();
+  for (const s of m.left) b[s.key] = blank(s.key, { ...gearState(s.gear, !!s.esther), stage: s.refine });
+  for (const s of m.right) b[s.key] = blank(s.key, gearState(s.gear, false));
+  for (const s of ALL) if (!b[s.key]) b[s.key] = blank(s.key);
   return b;
 }
 
 const levelOf = (st: SlotState) => (st.base == null ? null : st.base + st.polish * 5);
 const gradeName = (st: SlotState) => (st.grade >= 0 ? GRADES[st.grade] : st.gradeLabel ?? '');
+const isEsther = (st: SlotState) => st.gradeLabel === '에스더';
+const polishGold = (s: SlotDef, st: SlotState) => (isEsther(st) ? POLISH_GOLD_ESTHER : polishGoldOf(kindOf(s), st.grade === TOP_GRADE));
 const gradeColor = (st: SlotState) => (st.grade >= 0 ? GRADE_COLORS[st.grade] : st.gradeLabel === '에스더' ? '#3dd2cc' : '#8890a4');
 
 // ---------------------------------------------------------------------
@@ -175,12 +180,12 @@ function infuseText(o: InfuseOpt, phase: number) {
   return def.pct ? `+${v.toFixed(2)}%` : `+${fmt(v)}`;
 }
 function polishText(o: PolishOpt) {
-  const def = POLISH_OPTION_POOL.find(d => d.name === o.name);
+  const def = POLISH_EFFECT_POOL.find(d => d.name === o.name);
   return def?.pct ? `+${o.value.toFixed(2)}%` : `+${fmt(o.value)}`;
 }
 // 값이 그 효과의 범위에서 어디쯤인지 — 0(최저) ~ 1(최고)
 function polishRatio(o: PolishOpt) {
-  const def = POLISH_OPTION_POOL.find(d => d.name === o.name);
+  const def = POLISH_EFFECT_POOL.find(d => d.name === o.name);
   return def ? Math.max(0, Math.min(1, (o.value - def.min) / (def.max - def.min))) : 0;
 }
 
@@ -332,7 +337,7 @@ export default function GrowthBoard() {
   // 빈 칸을 누르면 그 칸에 장비를 놓는다(고대 · 연마 0). 채워진 칸은 고르기만 한다
   const choose = (s: SlotDef) => {
     if (!active(s)) return;
-    if (!board[s.key]) setBoard(b => ({ ...b, [s.key]: blank() }));
+    if (!board[s.key]) setBoard(b => ({ ...b, [s.key]: blank(s.key) }));
     setSel(v => ({ ...v, [tab]: s.key }));
     setMsg(null);
   };
@@ -345,27 +350,29 @@ export default function GrowthBoard() {
 
   // ----- 연마 -----
   const doPolish = () => {
-    if (!st || !curKey || st.polish >= MAX_POLISH || st.base == null) return;
+    if (!st || !slot || !curKey || st.polish >= MAX_POLISH || st.base == null) return;
     patch(curKey, { polish: st.polish + 1, polishTarget: st.polishTarget != null && st.polishTarget <= st.polish + 1 ? null : st.polishTarget });
-    spend('polish', POLISH_GOLD, { stone: { gear: POLISH_MAT_COUNT } });
+    spend('polish', polishGold(slot, st), { stone: { gear: POLISH_MAT_COUNT } });
     setMsg({ ok: true, text: `연마 ${st.polish + 1}단계` });
   };
   const doConvert = (i: number) => {
-    if (!st || !curKey) return;
-    const def = POLISH_OPTION_POOL[Math.floor(Math.random() * POLISH_OPTION_POOL.length)];
+    if (!st || !slot || !curKey) return;
+    const def = POLISH_EFFECT_POOL[Math.floor(Math.random() * POLISH_EFFECT_POOL.length)];
     // 번뜩임은 한 번 뜨면 그 줄에 남는다 — 이후로는 어떤 효과가 나와도 값은 항상 최고
     const had = !!st.options[i].flash;
     const flash = had || Math.random() < FLASH_CHANCE;
     let value = flash ? def.max : rand(def.min, def.max);
     value = def.pct ? Math.round(value * 100) / 100 : Math.round(value);
     patch(curKey, { options: st.options.map((o, k) => (k === i ? { name: def.name, value, flash } : o)) });
-    spend('polish', CONVERT_GOLD, { stone: { tune: CONVERT_MAT_COUNT } });
+    spend('polish', convertGoldOf(kindOf(slot)), { stone: { tune: CONVERT_MAT_COUNT } });
     setMsg(!had && flash ? { ok: true, text: '번뜩임 발동' } : null);
   };
 
   // ----- 재련 -----
   const attempt = (times: number) => {
     if (!st || !slot || !curKey || st.stage >= REFINE_MAX || st.stage < REFINE_MIN) return;
+    // 성공하면 바로 멈추므로 한 번 돌리는 동안 단계(= 1회 비용)는 그대로다
+    const cost = refineCostOf(!!slot.weaponSide, st.stage);
     let s = { stage: st.stage, jangin: st.jangin };
     let tries = 0, ok = false;
     for (let i = 0; i < times && s.stage < REFINE_MAX; i++) {
@@ -375,12 +382,12 @@ export default function GrowthBoard() {
       s = { stage: s.stage, jangin: Math.min(1, s.jangin + p / JANGIN_ACCUMULATE_DIVIDER) };
     }
     patch(curKey, { ...s, target: st.target != null && st.target <= s.stage ? null : st.target });
-    spend('refine', REFINE_COST.gold * tries, {
-      silver: REFINE_COST.silver * tries, tries,
+    spend('refine', cost.gold * tries, {
+      silver: cost.silver * tries, tries,
       stone: {
-        [slot.weaponSide ? 'red' : 'blue']: REFINE_COST.blue * tries,
-        fusion: REFINE_COST.orange * tries,
-        ...(boost ? { [slot.weaponSide ? 'ember' : 'needle']: NEEDLE_COUNT * tries } : {}),
+        [slot.weaponSide ? 'red' : 'blue']: cost.mat * tries,
+        fusion: cost.fusion * tries,
+        ...(boost ? { [slot.weaponSide ? 'ember' : 'needle']: cost.aux * tries } : {}),
       },
     });
     setMsg(ok ? { ok: true, text: `성공 — ${s.stage}단계` } : { ok: false, text: tries > 1 ? `실패 ${tries}회` : '실패' });
@@ -400,7 +407,7 @@ export default function GrowthBoard() {
         const v = board[s.key];
         if (!v || v.base == null || v.polishTarget == null || v.polishTarget <= v.polish) continue;
         const n = v.polishTarget - v.polish;
-        rows.push({ slot: s, from: v.polish, to: v.polishTarget, tries: n, gold: n * POLISH_GOLD, silver: 0 });
+        rows.push({ slot: s, from: v.polish, to: v.polishTarget, tries: n, gold: n * polishGold(s, v), silver: 0 });
       }
       add('weapon', '재료 장비 (같은 장비)', rows.reduce((a, r) => a + r.tries * POLISH_MAT_COUNT, 0));
       const lv = ALL.map(s => {
@@ -414,33 +421,37 @@ export default function GrowthBoard() {
       for (const s of LEFT) {
         const v = board[s.key];
         if (!v || v.target == null || v.target <= v.stage) continue;
-        let tries = 0;
+        let tries = 0, gold = 0, silver = 0;
         for (let g = v.stage; g < v.target; g++) {
           const e = expectedTries(g, boost);
           if (e == null) { unknown = true; continue; }
+          const c = refineCostOf(!!s.weaponSide, g);
           tries += e;
+          gold += e * c.gold;
+          silver += e * c.silver;
+          fusion += e * c.fusion;
+          if (s.weaponSide) { red += e * c.mat; if (boost) ember += e * c.aux; }
+          else { blue += e * c.mat; if (boost) needle += e * c.aux; }
         }
-        rows.push({ slot: s, from: v.stage, to: v.target, tries, gold: tries * REFINE_COST.gold, silver: tries * REFINE_COST.silver });
-        if (s.weaponSide) { red += tries * REFINE_COST.blue; if (boost) ember += tries * NEEDLE_COUNT; }
-        else { blue += tries * REFINE_COST.blue; if (boost) needle += tries * NEEDLE_COUNT; }
-        fusion += tries * REFINE_COST.orange;
+        rows.push({ slot: s, from: v.stage, to: v.target, tries, gold, silver });
       }
-      add('stone_red', '파괴석', red);
-      add('stone_blue', '수호석', blue);
-      add('stone_orange', '융화 재료', fusion);
-      add('ember', '위대한 불씨', ember);
-      add('needle', '위대한 바늘', needle);
+      add('life_destruction', '생명의 파괴석', red);
+      add('life_guardian', '생명의 수호석', blue);
+      add('fusion', '루멘테르 융화 재료', fusion);
+      add('great_ember', '위대한 불씨', ember);
+      add('great_needle', '위대한 바늘', needle);
     } else {
-      let core = 0;
+      let coreRelic = 0, coreAcc = 0;
       for (const s of RIGHT) {
         const v = board[s.key];
         if (!v || v.phaseTarget == null || v.phaseTarget <= v.phase) continue;
         let tries = 0;
         for (let p = v.phase; p < v.phaseTarget; p++) tries += expectedInfusions(p === v.phase ? v.saturation : 0);
         rows.push({ slot: s, from: v.phase, to: v.phaseTarget, tries, gold: tries * infuseGoldOf(s.key), silver: 0 });
-        core += tries * INFUSE_MAT_COUNT;
+        if (s.relic) coreRelic += tries * INFUSE_MAT_COUNT; else coreAcc += tries * INFUSE_MAT_COUNT;
       }
-      add('infuse_mat', '마력핵', core);
+      add(INFUSE_MAT.relic.icon, INFUSE_MAT.relic.name, coreRelic);
+      add(INFUSE_MAT.acc.icon, INFUSE_MAT.acc.name, coreAcc);
     }
     return {
       rows, mats, levelAfter, unknown,
@@ -663,8 +674,8 @@ export default function GrowthBoard() {
           </div>
           <div className={styles.dock}>
             <dl className={styles.costs}>
-              <div><dt>연마</dt><dd><Gold value={POLISH_GOLD} /><span>같은 장비 {POLISH_MAT_COUNT}</span></dd></div>
-              <div><dt>효과 변환</dt><dd><Gold value={CONVERT_GOLD} /><span>조율석 {CONVERT_MAT_COUNT}</span></dd></div>
+              <div><dt>연마</dt><dd><Gold value={polishGold(slot, st)} /><span>{isEsther(st) ? '에스더의 기운 12 · 로맨틱 재료 키트 3,700' : `같은 장비 ${POLISH_MAT_COUNT}`}</span></dd></div>
+              <div><dt>효과 변환</dt><dd><Gold value={convertGoldOf(kindOf(slot))} /><span>{TUNE_STONE[kindOf(slot)].name} {CONVERT_MAT_COUNT}</span></dd></div>
             </dl>
             <div className={styles.actions}>
               <button type="button" className={styles.primary} disabled={max || blocked} onClick={doPolish}>{max ? '최대 단계' : '연마'}</button>
@@ -678,6 +689,7 @@ export default function GrowthBoard() {
       const max = st.stage >= REFINE_MAX;
       const unknown = st.stage < REFINE_MIN;
       const prob = st.jangin >= 1 ? 1 : refineProb(st.stage, boost);
+      const cost = refineCostOf(!!slot.weaponSide, st.stage);
       return (
         <>
           {head}
@@ -700,25 +712,25 @@ export default function GrowthBoard() {
           </div>
           <div className={styles.dock}>
             <div className={styles.mats}>
-              <Mat icon={slot.weaponSide ? 'stone_red' : 'stone_blue'} name={slot.weaponSide ? '파괴석' : '수호석'} count={REFINE_COST.blue} />
-              <Mat icon="stone_orange" name="융화 재료" count={REFINE_COST.orange} />
+              <Mat icon={slot.weaponSide ? 'life_destruction' : 'life_guardian'} name={slot.weaponSide ? '생명의 파괴석' : '생명의 수호석'} count={cost.mat} />
+              <Mat icon="fusion" name="루멘테르 융화 재료" count={cost.fusion} />
               <button
                 type="button"
                 aria-pressed={boost}
                 className={`${styles.mat} ${styles.matToggle} ${boost ? styles.matToggleOn : ''}`}
                 onClick={() => setBoost(v => !v)}
               >
-                <img src={ICON(slot.weaponSide ? 'ember' : 'needle')} alt="" />
+                <img src={ICON(slot.weaponSide ? 'great_ember' : 'great_needle')} alt="" />
                 <span className={styles.matText}>
                   <span className={styles.matName}>{slot.weaponSide ? '위대한 불씨' : '위대한 바늘'}</span>
-                  <span className={styles.matCount}>{NEEDLE_COUNT}</span>
+                  <span className={styles.matCount}>{cost.aux}</span>
                 </span>
               </button>
-              <span className={styles.money}><Silver value={REFINE_COST.silver} /><Gold value={REFINE_COST.gold} /></span>
+              <span className={styles.money}><Silver value={cost.silver} /><Gold value={cost.gold} /></span>
             </div>
             <div className={styles.actions}>
               <button type="button" className={styles.primary} disabled={max || unknown} onClick={() => attempt(1)}>슬롯 재련</button>
-              <button type="button" className={styles.secondary} disabled={max || unknown} onClick={() => attempt(3)}>3회</button>
+              <button type="button" className={styles.secondary} disabled={max || unknown} onClick={() => attempt(10)}>10회</button>
             </div>
           </div>
         </>
@@ -761,8 +773,8 @@ export default function GrowthBoard() {
         </div>
         <div className={styles.dock}>
           <div className={styles.mats}>
-            <Mat icon="infuse_mat" name="마력핵" count={INFUSE_MAT_COUNT} />
-            <Mat icon="controller" name="변성 · 마력 제어기" count={TRANSMUTE_MAT_COUNT} />
+            <Mat icon={infuseMatOf(slot).icon} name={infuseMatOf(slot).name} count={INFUSE_MAT_COUNT} />
+            <Mat icon={infuseMatOf(slot).controllerIcon} name={`변성 · ${infuseMatOf(slot).controllerName}`} count={TRANSMUTE_MAT_COUNT} />
             <span className={styles.money}><Gold value={infuseGoldOf(curKey)} /></span>
           </div>
           <div className={styles.actions}>
@@ -895,7 +907,7 @@ export default function GrowthBoard() {
                   ))}
                   {tab === 'refine' && (
                     <li className={styles.matSwitch}>
-                      <img src={ICON('ember')} alt="" />
+                      <img src={ICON('great_ember')} alt="" />
                       <span>보조 재료 사용<small>위대한 불씨 · 위대한 바늘</small></span>
                       <button type="button" role="switch" aria-checked={boost} aria-label="보조 재료 사용" className={`${styles.switch} ${boost ? styles.switchOn : ''}`} onClick={() => setBoost(v => !v)}><i /></button>
                     </li>

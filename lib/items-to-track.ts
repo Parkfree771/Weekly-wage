@@ -8,12 +8,15 @@ export type TrackedItem = {
   type: ItemType; // market(거래소) 또는 auction(경매장)
   displayName?: string; // 차트 상단에 표시될 상세 이름
   searchName?: string; // 경매장 검색용 이름
-  categoryCode?: number; // 경매장 카테고리 코드
+  categoryCode?: number; // 거래소 검색 카테고리 코드 (경매장 종목은 경매장 코드) — 거래 0건일 때 등록 최저가 조회에 쓴다
   icon?: string; // 아이템 아이콘 이미지 경로
   iconBorderColor?: string; // 아이콘 테두리 색상
   // 아직 게임에 없는 아이템(거래소 ID 미공개) — 목록·빈 차트에는 보이고 수집 크론은 건너뛴다.
   // 출시되면 id 를 실제 거래소 ID 로 바꾸고 이 표시를 지운다.
   pending?: boolean;
+  // 거래소에서 내려간 아이템(1부 재료, 2026-12-23) — 차트·수집에서 빠진다.
+  // 패키지 내역이 이름·아이콘을 여기서 찾아서 항목 자체는 남겨 둔다.
+  delisted?: boolean;
   // 경매장 고급 필터 옵션
   filters?: {
     ItemGrade?: string; // 아이템 등급 (고대, 유물 등)
@@ -33,7 +36,7 @@ export type TrackedItem = {
 };
 
 // 카테고리 타입
-export type ItemCategory = 'refine' | 'gem' | 'refine_additional' | 'engraving' | 'accessory' | 'bracelet' | 'jewel';
+export type ItemCategory = 'refine' | 'gem' | 'refine_additional' | 'engraving' | 'jewel';
 
 // 재련 추가 재료 서브카테고리 타입
 export type RefineAdditionalSubCategory = 'weapon' | 'armor';
@@ -53,19 +56,88 @@ export const SUCCESSION_MATERIAL_START_DATE = '2025-01-07';
 export const REFINE_ADDITIONAL_SUBCATEGORIES: Record<RefineAdditionalSubCategory, { label: string; ids: string[] }> = {
   weapon: {
     label: '무기 보조 재료',
-    // 야금술 아이템들 + 용암의 숨결
-    ids: ['66111131', '66112562', '66112561', '66112555', '66112553', '66112551', '66112543', '66112717', '66112715', '66112713', '66112711']
+    // 위대한 불씨 (1부 야금술·용암의 숨결은 2026-12-23 거래소에서 내려감)
+    ids: ['66420013']
   },
   armor: {
     label: '방어구 보조 재료',
-    // 재봉술 아이템들 + 빙하의 숨결
-    ids: ['66111132', '66112565', '66112564', '66112556', '66112554', '66112552', '66112546', '66112718', '66112716', '66112714', '66112712']
+    // 위대한 바늘 (1부 재봉술·빙하의 숨결은 2026-12-23 거래소에서 내려감)
+    ids: ['66420014']
   }
 };
 
 // 추적할 아이템 목록
 export const TRACKED_ITEMS: TrackedItem[] = [
-  // === 0. 재련 재료 (계승) ===
+  // === 0. 성장 재료 (2부) — 2026-12-23 신규. ID는 거래소 API 조회로 확인 ===
+  {
+    id: '66420011',
+    name: '생명의 파괴석',
+    type: 'market',
+    categoryCode: 50000,
+    icon: '/growth/life_destruction.png',
+    iconBorderColor: '#4F63D2' // 블루
+  },
+  {
+    id: '66420012',
+    name: '생명의 수호석',
+    type: 'market',
+    categoryCode: 50000,
+    icon: '/growth/life_guardian.png',
+    iconBorderColor: '#4F63D2' // 블루
+  },
+  {
+    id: '66420015',
+    name: '루멘테르 융화 재료',
+    type: 'market',
+    categoryCode: 50000,
+    icon: '/growth/fusion.png',
+    iconBorderColor: '#4F63D2' // 블루
+  },
+  // 마력 주입 재료 — 보구(성물·인장) / 장신구(목걸이·귀걸이2·반지2·팔찌)
+  {
+    id: '66420003',
+    name: '보구 마력핵',
+    type: 'market',
+    categoryCode: 50000,
+    icon: '/growth/core_relic.png',
+    iconBorderColor: '#4F63D2' // 블루
+  },
+  {
+    id: '66420001',
+    name: '장신구 마력핵',
+    type: 'market',
+    categoryCode: 50000,
+    icon: '/growth/core_acc.png',
+    iconBorderColor: '#4F63D2' // 블루
+  },
+  // 재련 보조(선택) 재료 — 불씨 = 무기·완갑 / 바늘 = 방어구
+  {
+    id: '66420013',
+    name: '위대한 불씨',
+    type: 'market',
+    categoryCode: 50000,
+    icon: '/growth/great_ember.png',
+    iconBorderColor: '#059669' // 재련 보조 재료
+  },
+  {
+    id: '66420014',
+    name: '위대한 바늘',
+    type: 'market',
+    categoryCode: 50000,
+    icon: '/growth/great_needle.png',
+    iconBorderColor: '#059669' // 재련 보조 재료
+  },
+  // 2부 생활 재료 통합. 거래소 묶음 100개 기준 가격
+  {
+    id: '6899001',
+    name: '생명의 결정',
+    type: 'market',
+    categoryCode: 90000,
+    icon: '/life-crystal.png',
+    iconBorderColor: '#4F63D2' // 블루
+  },
+
+  // === 0-0. 재련 재료 (1부 계승) ===
   {
     id: '66150010',
     name: '에스더의 기운',
@@ -78,28 +150,32 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '상급 아비도스 융화 재료',
     type: 'market',
     icon: '/abidos-fusion2.webp?v=3',
-    iconBorderColor: '#4F63D2' // 블루 (재련 재료)
+    iconBorderColor: '#4F63D2', // 블루 (재련 재료)
+    delisted: true
   },
   {
     id: '66102007',
     name: '운명의 파괴석 결정',
     type: 'market',
     icon: '/top-destiny-destruction-stone5.webp',
-    iconBorderColor: '#4F63D2' // 블루 (재련 재료)
+    iconBorderColor: '#4F63D2', // 블루 (재련 재료)
+    delisted: true
   },
   {
     id: '66102107',
     name: '운명의 수호석 결정',
     type: 'market',
     icon: '/top-destiny-guardian-stone5.webp',
-    iconBorderColor: '#4F63D2' // 블루 (재련 재료)
+    iconBorderColor: '#4F63D2', // 블루 (재련 재료)
+    delisted: true
   },
   {
     id: '66110226',
     name: '위대한 운명의 돌파석',
     type: 'market',
     icon: '/destiny-breakthrough-stone2.webp?v=3',
-    iconBorderColor: '#4F63D2' // 블루 (재련 재료)
+    iconBorderColor: '#4F63D2', // 블루 (재련 재료)
+    delisted: true
   },
 
   // === 0-1. 재련 재료 (일반) ===
@@ -108,35 +184,40 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '아비도스 융화 재료',
     type: 'market',
     icon: '/abidos-fusion.webp?v=4',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#4F63D2', // 블루
+    delisted: true
   },
   {
     id: '66130143',
     name: '운명의 파편 주머니(대)',
     type: 'market',
     icon: '/destiny-shard-bag-large.webp',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#4F63D2', // 블루
+    delisted: true
   },
   {
     id: '66102006',
     name: '운명의 파괴석',
     type: 'market',
     icon: '/destiny-destruction-stone.webp',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#4F63D2', // 블루
+    delisted: true
   },
   {
     id: '66102106',
     name: '운명의 수호석',
     type: 'market',
     icon: '/destiny-guardian-stone.webp',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#4F63D2', // 블루
+    delisted: true
   },
   {
     id: '66110225',
     name: '운명의 돌파석',
     type: 'market',
     icon: '/destiny-breakthrough-stone.webp',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#4F63D2', // 블루
+    delisted: true
   },
 
   // === 2. 재련 추가 재료 ===
@@ -145,35 +226,40 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '강화 야금술 : 업화 [19-20] (무기)',
     type: 'market',
     icon: '/metallurgy-karma.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112556',
     name: '강화 재봉술 : 업화 [19-20] (방어구)',
     type: 'market',
     icon: '/tailoring-karma.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112553',
     name: '야금술 : 업화 [19-20] (무기)',
     type: 'market',
     icon: '/metallurgy-karma.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112551',
     name: '야금술 : 업화 [15-18] (무기)',
     type: 'market',
     icon: '/metallurgy-karma.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112543',
     name: '야금술 : 업화 [11-14] (무기)',
     type: 'market',
     icon: '/metallurgy-karma.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   // 전율 — 벨가르딘 업데이트 신규 보조 재료 (ID는 거래소 API 조회로 확인)
   {
@@ -181,119 +267,136 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '야금술 : 전율 [12-15] (무기)',
     type: 'market',
     icon: '/metallurgy-thrill.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112562',
     name: '야금술 : 전율 [16-19] (무기)',
     type: 'market',
     icon: '/metallurgy-thrill.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112554',
     name: '재봉술 : 업화 [19-20] (방어구)',
     type: 'market',
     icon: '/tailoring-karma.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112552',
     name: '재봉술 : 업화 [15-18] (방어구)',
     type: 'market',
     icon: '/tailoring-karma.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112564',
     name: '재봉술 : 전율 [12-15] (방어구)',
     type: 'market',
     icon: '/tailoring-thrill.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112565',
     name: '재봉술 : 전율 [16-19] (방어구)',
     type: 'market',
     icon: '/tailoring-thrill.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112546',
     name: '재봉술 : 업화 [11-14] (방어구)',
     type: 'market',
     icon: '/tailoring-karma.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112718',
     name: '장인의 재봉술 : 4단계 (방어구)',
     type: 'market',
     icon: '/master-tailoring-4.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112716',
     name: '장인의 재봉술 : 3단계 (방어구)',
     type: 'market',
     icon: '/master-tailoring-3.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112714',
     name: '장인의 재봉술 : 2단계 (방어구)',
     type: 'market',
     icon: '/master-tailoring-2.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112712',
     name: '장인의 재봉술 : 1단계 (방어구)',
     type: 'market',
     icon: '/master-tailoring-1.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112717',
     name: '장인의 야금술 : 4단계 (무기)',
     type: 'market',
     icon: '/master-metallurgy-4.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112715',
     name: '장인의 야금술 : 3단계 (무기)',
     type: 'market',
     icon: '/master-metallurgy-3.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112713',
     name: '장인의 야금술 : 2단계 (무기)',
     type: 'market',
     icon: '/master-metallurgy-2.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66112711',
     name: '장인의 야금술 : 1단계 (무기)',
     type: 'market',
     icon: '/master-metallurgy-1.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66111131',
     name: '용암의 숨결',
     type: 'market',
     icon: '/breath-lava.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
   {
     id: '66111132',
     name: '빙하의 숨결',
     type: 'market',
     icon: '/breath-glacier.webp',
-    iconBorderColor: '#059669'
+    iconBorderColor: '#059669',
+    delisted: true
   },
 
   // === 3. 젬 ===
@@ -437,388 +540,13 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     icon: '/engraving2.webp',
     iconBorderColor: '#E11D48'
   },
-
-  // === 5. 악세 (경매장) ===
-  // 목걸이 (중/상 조합)
   {
-    id: 'auction_necklace_ancient_refine3',
-    name: '고대 목걸이 적주피(상), 추피(중)',
-    displayName: '적에게 주는 피해 증가 2.0% (상)\n추가 피해 1.6% (중)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200010, // 목걸이
-    icon: '/ancient-necklace.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 41, // 추가 피해
-          MinValue: 160, // 1.6% * 100
-          MaxValue: 260 // 2.6% * 100
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 42, // 적에게 주는 피해 증가
-          MinValue: 200, // 2.0% * 100
-          MaxValue: 200 // 정확히 2.0%
-        }
-      ]
-    }
-  },
-
-  // 4번째 줄 - 경매장 장신구: 반지 (연마 필터)
-  {
-    id: 'auction_ring_ancient_refine3',
-    name: '고대 반지 치피(상), 치적(중)',
-    displayName: '치명타 피해 4.0% (상)\n치명타 적중률 0.95% (중)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200030, // 반지
-    icon: '/ancient-ring.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 50, // 치명타 피해
-          MinValue: 400, // 4.0% * 100
-          MaxValue: 400 // 정확히 4.0%
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 49, // 치명타 적중률
-          MinValue: 95, // 0.95% * 100
-          MaxValue: 155 // 1.55% * 100 (범위)
-        }
-      ]
-    }
-  },
-
-  // 5번째 줄 - 경매장 장신구: 귀걸이 (연마 필터)
-  {
-    id: 'auction_earring_ancient_refine3',
-    name: '고대 귀걸이 공%(상), 무공%(중)',
-    displayName: '공격력 % 1.55% (상)\n무기 공격력 % 1.80% (중)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200020, // 귀걸이
-    icon: '/ancient-earring.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 45, // 공격력 %
-          MinValue: 155, // 1.55% * 100
-          MaxValue: 155 // 정확히 1.55%
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 46, // 무기 공격력 %
-          MinValue: 180, // 1.80% * 100
-          MaxValue: 300 // 3.0% * 100 (범위)
-        }
-      ]
-    }
-  },
-
-  // 6번째 줄 - 경매장 장신구: 목걸이 (상/상 조합)
-  {
-    id: 'auction_necklace_ancient_refine3_high',
-    name: '고대 목걸이 적주피(상), 추피(상)',
-    displayName: '적에게 주는 피해 증가 2.0% (상)\n추가 피해 2.6% (상)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200010, // 목걸이
-    icon: '/ancient-necklace.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 41, // 추가 피해
-          MinValue: 260, // 2.6% * 100
-          MaxValue: 260 // 정확히 2.6%
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 42, // 적에게 주는 피해 증가
-          MinValue: 200, // 2.0% * 100
-          MaxValue: 200 // 정확히 2.0%
-        }
-      ]
-    }
-  },
-
-  // 7번째 줄 - 경매장 장신구: 반지 (상/상 조합)
-  {
-    id: 'auction_ring_ancient_refine3_high',
-    name: '고대 반지 치피(상), 치적(상)',
-    displayName: '치명타 피해 4.0% (상)\n치명타 적중률 1.55% (상)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200030, // 반지
-    icon: '/ancient-ring.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 50, // 치명타 피해
-          MinValue: 400, // 4.0% * 100
-          MaxValue: 400 // 정확히 4.0%
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 49, // 치명타 적중률
-          MinValue: 155, // 1.55% * 100
-          MaxValue: 155 // 정확히 1.55%
-        }
-      ]
-    }
-  },
-
-  // 귀걸이 (상/상 조합)
-  {
-    id: 'auction_earring_ancient_refine3_high',
-    name: '고대 귀걸이 공%(상), 무공%(상)',
-    displayName: '공격력 % 1.55% (상)\n무기 공격력 % 3.0% (상)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200020, // 귀걸이
-    icon: '/ancient-earring.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 45, // 공격력 %
-          MinValue: 155, // 1.55% * 100
-          MaxValue: 155 // 정확히 1.55%
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 46, // 무기 공격력 %
-          MinValue: 300, // 3.0% * 100
-          MaxValue: 300 // 정확히 3.0%
-        }
-      ]
-    }
-  },
-
-  // 서포터 목걸이 (상/중 조합)
-  {
-    id: 'auction_necklace_support_refine3',
-    name: '고대 목걸이 낙인력(상), 게이지(중)',
-    displayName: '낙인력 8.0% (상)\n아덴 획득량 증가 3.6% (중)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200010, // 목걸이
-    icon: '/ancient-necklace.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 44, // 낙인력
-          MinValue: 800, // 800
-          MaxValue: 800 // 정확히 800
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 43, // 세레나데, 신앙, 조화 게이지 획득량 증가
-          MinValue: 360, // 360
-          MaxValue: 600 // 600까지 (중)
-        }
-      ]
-    }
-  },
-
-  // 서포터 목걸이 (상/상 조합)
-  {
-    id: 'auction_necklace_support_refine3_high',
-    name: '고대 목걸이 낙인력(상), 게이지(상)',
-    displayName: '낙인력 8.0% (상)\n아덴 획득량 증가 6.0% (상)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200010, // 목걸이
-    icon: '/ancient-necklace.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 44, // 낙인력
-          MinValue: 800, // 800
-          MaxValue: 800 // 정확히 800
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 43, // 세레나데, 신앙, 조화 게이지 획득량 증가
-          MinValue: 600, // 600
-          MaxValue: 600 // 정확히 600
-        }
-      ]
-    }
-  },
-
-  // 서포터 반지 (상/중 조합)
-  {
-    id: 'auction_ring_support_refine3',
-    name: '고대 반지 아피강(상), 아공강(중)',
-    displayName: '아군 피해량 강화 효과 7.5% (상)\n아군 공격력 강화 효과 3.0% (중)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200030, // 반지
-    icon: '/ancient-ring.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 51, // 아군 공격력 강화 효과
-          MinValue: 300, // 300
-          MaxValue: 300 // 정확히 300
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 52, // 아군 피해량 강화 효과
-          MinValue: 750, // 750
-          MaxValue: 750 // 정확히 750
-        }
-      ]
-    }
-  },
-
-  // 서포터 반지 (상/상 조합)
-  {
-    id: 'auction_ring_support_refine3_high',
-    name: '고대 반지 아공강(상), 아피강(상)',
-    displayName: '아군 공격력 강화 효과 5.0% (상)\n아군 피해량 강화 효과 7.5% (상)\n품질 70 이상, 3단계 연마',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200030, // 반지
-    icon: '/ancient-ring.webp',
-    iconBorderColor: '#0E7490', // 악세
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      ItemGradeQuality: 70,
-      ItemUpgradeLevel: 3,
-      EtcOptions: [
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 51, // 아군 공격력 강화 효과
-          MinValue: 500, // 500
-          MaxValue: 500 // 정확히 500
-        },
-        {
-          FirstOption: 7, // 연마 효과
-          SecondOption: 52, // 아군 피해량 강화 효과
-          MinValue: 750, // 750
-          MaxValue: 750 // 정확히 750
-        }
-      ]
-    }
-  },
-
-  // === 6. 팔찌 (경매장) ===
-  // 고대 팔찌: 특화100+/치명100+, 부여효과 3개
-  {
-    id: 'auction_bracelet_spec_crit',
-    name: '특화 100+ / 치명 100+',
-    displayName: '고대 팔찌\n특화 100+ / 치명 100+\n부여 효과 3개',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200040, // 팔찌
-    icon: '/vkfwl.webp',
-    iconBorderColor: '#0E7490', // 팔찌
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      EtcOptions: [
-        { FirstOption: 2, SecondOption: 16, MinValue: 100, MaxValue: null }, // 특화 100+
-        { FirstOption: 2, SecondOption: 15, MinValue: 100, MaxValue: null }, // 치명 100+
-        { FirstOption: 4, SecondOption: 2, MinValue: 3, MaxValue: 3 }       // 부여효과 3개
-      ]
-    }
-  },
-  // 고대 팔찌: 치명100+/신속100+, 부여효과 3개
-  {
-    id: 'auction_bracelet_crit_swift',
-    name: '치명 100+ / 신속 100+',
-    displayName: '고대 팔찌\n치명 100+ / 신속 100+\n부여 효과 3개',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200040,
-    icon: '/vkfwl.webp',
-    iconBorderColor: '#0E7490', // 팔찌
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      EtcOptions: [
-        { FirstOption: 2, SecondOption: 15, MinValue: 100, MaxValue: null }, // 치명 100+
-        { FirstOption: 2, SecondOption: 18, MinValue: 100, MaxValue: null }, // 신속 100+
-        { FirstOption: 4, SecondOption: 2, MinValue: 3, MaxValue: 3 }       // 부여효과 3개
-      ]
-    }
-  },
-  // 고대 팔찌: 특화100+/신속100+, 부여효과 3개
-  {
-    id: 'auction_bracelet_spec_swift',
-    name: '특화 100+ / 신속 100+',
-    displayName: '고대 팔찌\n특화 100+ / 신속 100+\n부여 효과 3개',
-    type: 'auction',
-    searchName: '',
-    categoryCode: 200040,
-    icon: '/vkfwl.webp',
-    iconBorderColor: '#0E7490', // 팔찌
-    filters: {
-      ItemGrade: '고대',
-      ItemTier: 4,
-      EtcOptions: [
-        { FirstOption: 2, SecondOption: 16, MinValue: 100, MaxValue: null }, // 특화 100+
-        { FirstOption: 2, SecondOption: 18, MinValue: 100, MaxValue: null }, // 신속 100+
-        { FirstOption: 4, SecondOption: 2, MinValue: 3, MaxValue: 3 }       // 부여효과 3개
-      ]
-    }
+    id: '65204005',
+    name: '속전속결',
+    displayName: '유물 각인서: 속전속결',
+    type: 'market',
+    icon: '/engraving2.webp',
+    iconBorderColor: '#E11D48'
   },
 
   // === 7. 보석 ===
@@ -840,54 +568,38 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     iconBorderColor: '#C71585', // 보석
     pending: true
   },
-  // 1부 보석 (경매장)
+  // 2부 광휘 — 2026-12-23 부터 거래소 거래 (ID는 거래소 API 조회로 확인)
   {
-    id: 'auction_gem_fear_8',
-    name: '8레벨 겁화의 보석',
-    type: 'auction',
-    searchName: '8레벨 겁화의 보석',
-    categoryCode: 210000, // 보석 카테고리
-    icon: '/8fpqpfqhtjr.webp',
-    iconBorderColor: '#C71585', // 보석
-    filters: {
-      ItemTier: 4
-    }
-  },
-  {
-    id: 'auction_gem_fear_9',
-    name: '9레벨 겁화의 보석',
-    type: 'auction',
-    searchName: '9레벨 겁화의 보석',
-    categoryCode: 210000, // 보석 카테고리
-    icon: '/8fpqpfqhtjr.webp',
-    iconBorderColor: '#C71585', // 보석
-    filters: {
-      ItemTier: 4
-    }
-  },
-  {
-    id: 'auction_gem_fear_10',
-    name: '10레벨 겁화의 보석',
-    type: 'auction',
-    searchName: '10레벨 겁화의 보석',
+    id: '65043070',
+    name: '7레벨 광휘의 보석',
+    type: 'market',
     categoryCode: 210000,
-    icon: '/10fpqpfrjqghk.webp',
-    iconBorderColor: '#C71585', // 보석
-    filters: {
-      ItemTier: 4
-    }
+    icon: '/gem-radiance-7.png',
+    iconBorderColor: '#C71585' // 보석
   },
   {
-    id: 'auction_gem_flame_10',
-    name: '10레벨 작열의 보석',
-    type: 'auction',
-    searchName: '10레벨 작열의 보석',
+    id: '65043080',
+    name: '8레벨 광휘의 보석',
+    type: 'market',
     categoryCode: 210000,
-    icon: '/10fpqpfwkrduf.webp',
-    iconBorderColor: '#C71585', // 보석
-    filters: {
-      ItemTier: 4
-    }
+    icon: '/gem-radiance-8.png',
+    iconBorderColor: '#C71585' // 보석
+  },
+  {
+    id: '65043090',
+    name: '9레벨 광휘의 보석',
+    type: 'market',
+    categoryCode: 210000,
+    icon: '/gem-radiance-9.png',
+    iconBorderColor: '#C71585' // 보석
+  },
+  {
+    id: '65043100',
+    name: '10레벨 광휘의 보석',
+    type: 'market',
+    categoryCode: 210000,
+    icon: '/gem-radiance-10.png',
+    iconBorderColor: '#C71585' // 보석
   }
 ];
 
@@ -905,13 +617,11 @@ export function getItemsBySubCategory(subCategory: RefineAdditionalSubCategory):
 // 카테고리별 아이템 필터 함수
 export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
   const categoryMap: Record<ItemCategory, string[]> = {
-    refine: ['66102007', '66102107', '66110226', '6861013', '6861012', '66102006', '66102106', '66110225', '66150010', '66130143'],
+    refine: ['66420011', '66420012', '66420015', '66420003', '66420001', '66150010', '6899001'],
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
-    refine_additional: ['66112562', '66112561', '66112565', '66112564', '66112555', '66112556', '66112553', '66112551', '66112543', '66112554', '66112552', '66112546', '66112718', '66112716', '66112714', '66112712', '66112717', '66112715', '66112713', '66112711', '66111131', '66111132'],
-    engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505'],
-    accessory: ['auction_necklace_ancient_refine3', 'auction_ring_ancient_refine3', 'auction_earring_ancient_refine3', 'auction_necklace_ancient_refine3_high', 'auction_ring_ancient_refine3_high', 'auction_earring_ancient_refine3_high', 'auction_necklace_support_refine3', 'auction_necklace_support_refine3_high', 'auction_ring_support_refine3', 'auction_ring_support_refine3_high'],
-    bracelet: ['auction_bracelet_spec_crit', 'auction_bracelet_crit_swift', 'auction_bracelet_spec_swift'],
-    jewel: ['gem_seonghwi_11', 'gem_seonghwi_12', 'auction_gem_fear_8', 'auction_gem_fear_9', 'auction_gem_fear_10', 'auction_gem_flame_10']
+    refine_additional: ['66420013', '66420014'],
+    engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],
+    jewel: ['65043070', '65043080', '65043090', '65043100', 'gem_seonghwi_11', 'gem_seonghwi_12']
   };
 
   const ids = categoryMap[category] || [];
@@ -926,13 +636,11 @@ export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
 // 아이템 ID로 아이템과 카테고리 찾기
 export function findItemById(itemId: string): { item: TrackedItem; category: ItemCategory; subCategory?: RefineAdditionalSubCategory } | null {
   const categoryMap: Record<ItemCategory, string[]> = {
-    refine: ['66102007', '66102107', '66110226', '6861013', '6861012', '66102006', '66102106', '66110225', '66150010', '66130143'],
+    refine: ['66420011', '66420012', '66420015', '66420003', '66420001', '66150010', '6899001'],
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
-    refine_additional: ['66112562', '66112561', '66112565', '66112564', '66112555', '66112556', '66112553', '66112551', '66112543', '66112554', '66112552', '66112546', '66112718', '66112716', '66112714', '66112712', '66112717', '66112715', '66112713', '66112711', '66111131', '66111132'],
-    engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505'],
-    accessory: ['auction_necklace_ancient_refine3', 'auction_ring_ancient_refine3', 'auction_earring_ancient_refine3', 'auction_necklace_ancient_refine3_high', 'auction_ring_ancient_refine3_high', 'auction_earring_ancient_refine3_high', 'auction_necklace_support_refine3', 'auction_necklace_support_refine3_high', 'auction_ring_support_refine3', 'auction_ring_support_refine3_high'],
-    bracelet: ['auction_bracelet_spec_crit', 'auction_bracelet_crit_swift', 'auction_bracelet_spec_swift'],
-    jewel: ['gem_seonghwi_11', 'gem_seonghwi_12', 'auction_gem_fear_8', 'auction_gem_fear_9', 'auction_gem_fear_10', 'auction_gem_flame_10']
+    refine_additional: ['66420013', '66420014'],
+    engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],
+    jewel: ['65043070', '65043080', '65043090', '65043100', 'gem_seonghwi_11', 'gem_seonghwi_12']
   };
 
   const item = TRACKED_ITEMS.find(i => i.id === itemId);

@@ -307,7 +307,7 @@ export function calcBoxRewardGold(
   // 귀속 보석 — 8레벨 겁화 보석 시세
   if (rewardName === '귀속 보석') {
     const count = parseRewardValue(rawVal);
-    return Math.floor(count * Math.round(prices['auction_gem_fear_8'] || 0));
+    return Math.floor(count * Math.round(prices['65043080'] || 0));
   }
 
   // 귀속 각인서 랜덤 상자

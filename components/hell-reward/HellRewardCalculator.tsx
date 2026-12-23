@@ -67,7 +67,7 @@ const REWARD_VISUALS: Record<string, RewardVisual> = {
   '어빌리티스톤': { parts: ['/djqlfflxltmxhs.webp'], ops: [] },
   '팔찌': { parts: ['/vkfwl.webp'], ops: [] },
   '귀속 각인서 랜덤 상자': { parts: ['/engraving2.webp'], ops: [] },
-  '귀속 보석': { parts: ['/gem-fear-8.webp'], ops: [] },
+  '귀속 보석': { parts: ['/gem-radiance-8.png'], ops: [] },
   '전설카드팩': { parts: ['/legendary-cardpack.webp'], ops: [] },
 };
 
@@ -80,7 +80,6 @@ const FILLED_BG_IMAGES = new Set([
   '/djqlfflxltmxhs.webp',  // 어빌리티스톤
   '/vkfwl.webp',           // 팔찌
   '/engraving2.webp',       // 귀속 각인서 랜덤 상자
-  '/gem-fear-8.webp',      // 귀속 보석
 ]);
 
 // 칸 안에서만 그림 보정 (칸이 overflow hidden 으로 잘라준다) — scale 은 크기, y 는 세로 위치(%, 음수 = 위로)
@@ -380,8 +379,8 @@ export default function HellRewardCalculator() {
     }
     if (name === '귀속 각인서 랜덤 상자') return `${rawVal}개 × ${calcEngravingExpectedValue(prices).toLocaleString()}G/개 (추적 ${ENGRAVING_IDS.length}종 + 비추적 ${TOTAL_ENGRAVINGS - ENGRAVING_IDS.length}종, 총 ${TOTAL_ENGRAVINGS}종 평균)`;
     if (name === '귀속 보석') {
-      const gemPrice = Math.round(prices['auction_gem_fear_8'] || 0);
-      return `${rawVal}개 × ${gemPrice.toLocaleString()}G/개 (8레벨 겁화 보석 시세)`;
+      const gemPrice = Math.round(prices['65043080'] || 0);
+      return `${rawVal}개 × ${gemPrice.toLocaleString()}G/개 (8레벨 광휘 보석 시세)`;
     }
     if (name === '파괴석/수호석') {
       const [v1, v2] = parseDualValue(rawVal);

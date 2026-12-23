@@ -13,11 +13,10 @@ const LEGACY_DASHBOARD_KEY = 'priceDashboardConfig';
 
 // 처음 들어온 사람의 즐겨찾기 (2026-10-30 확정)
 export const DEFAULT_FAVORITE_IDS: string[] = [
-  '66102007',                               // 운명의 파괴석 결정
-  '6861013',                                // 상급 아비도스 융화 재료
-  'auction_gem_fear_10',                    // 10레벨 겁화의 보석
+  '66420011',                               // 생명의 파괴석
+  '66420015',                               // 루멘테르 융화 재료
+  '65043100',                               // 10레벨 광휘의 보석
   '65201005',                               // 예리한 둔기 (유물 각인서)
-  'auction_necklace_ancient_refine3_high',  // 고대 목걸이 상상
 ];
 
 const onlyTracked = (ids: unknown[]): string[] =>
