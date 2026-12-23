@@ -549,12 +549,6 @@
   gap: 12px;
 }
 
-.toolLabel {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
 .toolbar .segmented {
   display: inline-grid;
   grid-auto-flow: column;

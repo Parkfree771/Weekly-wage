@@ -7,6 +7,8 @@ export type ChartDataPoint = {
   날짜: string;
   가격: number;
   비교가격?: number;
+  /** 일봉 (캔들 보기에서만 붙는다) */
+  ohlc?: { date: string; o: number; h: number; l: number; c: number };
   rawTime: number;
   isWednesday: boolean;
   fullDate: Date;

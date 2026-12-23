@@ -107,8 +107,9 @@ export async function GET(request: Request) {
         if (!res.ok) return { item, missing, stats: null as any, error: `HTTP ${res.status}` };
         const data = await res.json();
         if (!Array.isArray(data) || data.length === 0) return { item, missing, stats: null, error: 'no data' };
+        // 거래 가능한 버전 — 평균가 기록이 하나라도 있는 것 (오늘 거래가 아직 0건이어도 지난 날짜는 채울 수 있다)
         for (const v of data) {
-          if (v.Stats && v.Stats.length > 0 && v.Stats[0].AvgPrice > 0) {
+          if (v.Stats && v.Stats.some((s: { AvgPrice: number }) => s.AvgPrice > 0)) {
             return { item, missing, stats: v.Stats as Array<{ Date: string; AvgPrice: number }>, error: null };
           }
         }

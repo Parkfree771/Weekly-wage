@@ -5,7 +5,7 @@ import { Fragment, useState, useEffect, ReactNode, useMemo, useCallback, type CS
 import dynamic from 'next/dynamic';
 import { Row, Col } from 'react-bootstrap';
 import Image from 'next/image';
-import { TrackedItem, ItemCategory, getItemsByCategory, RefineAdditionalSubCategory, getItemsBySubCategory, REFINE_ADDITIONAL_SUBCATEGORIES, SUCCESSION_TO_NORMAL_MATERIAL_MAP, SUCCESSION_MATERIAL_START_DATE, findItemById, TRACKED_ITEMS } from '@/lib/items-to-track';
+import { TrackedItem, ItemCategory, getItemsByCategory, RefineAdditionalSubCategory, getItemsBySubCategory, REFINE_ADDITIONAL_SUBCATEGORIES, SUCCESSION_TO_NORMAL_MATERIAL_MAP, SUCCESSION_MATERIAL_START_DATE, findItemById, TRACKED_ITEMS, CANDLE_ITEM_IDS, HISTORY_PREDECESSOR } from '@/lib/items-to-track';
 import ItemSelector, { CATEGORY_STYLES, CATEGORY_ICON, ItemChipBody, StarIcon, styleOf, useItemQuotes, type ChartCategory, type ItemQuote } from './ItemSelector';
 import { DEFAULT_FAVORITE_IDS, loadFavorites, saveFavorites } from '@/lib/favorite-items';
 import styles from './PriceChartContainer.module.css';
@@ -162,6 +162,15 @@ export function PriceChartProvider({ children, initialQuotes }: {
   // 아래부터는 전부 환산된 history 를 쓰므로 차트·통계·이벤트 카드가 함께 바뀐다.
   const [wonMode, setWonMode] = useState(false);
   const toggleWonMode = useCallback(() => setWonMode(v => !v), []);
+  // 차트 종류 — 선(평균가) / 캔들(일봉). 일봉을 쌓는 종목에서만 고를 수 있다
+  const [chartMode, setChartMode] = useState<'line' | 'candle'>('line');
+  // 종목을 바꾸면 기본 보기를 다시 잡는다 — 일봉과 함께 수집을 시작한 종목은 캔들,
+  // 그 전 가격 기록이 있는 종목(광휘 8·9·10 은 겁화 기록을 잇는다)은 선. 과거 기록이 없는 것처럼 보이지 않게.
+  const selectedItemId = selectedItem?.id;
+  useEffect(() => {
+    if (!selectedItemId) return;
+    setChartMode(CANDLE_ITEM_IDS.has(selectedItemId) && !HISTORY_PREDECESSOR[selectedItemId] ? 'candle' : 'line');
+  }, [selectedItemId]);
   const history = useMemo(() => (wonMode ? convertHistoryToWon(rawHistory) : rawHistory), [rawHistory, wonMode]);
   const comparisonHistory = useMemo(
     () => (wonMode ? convertHistoryToWon(rawComparisonHistory) : rawComparisonHistory),
@@ -610,12 +619,12 @@ export function PriceChartProvider({ children, initialQuotes }: {
     showWednesdayDots: chartConfig.showWednesdayDots, toggleWednesdayDots,
     showRegularDots: chartConfig.showRegularDots, toggleRegularDots,
     showComparisonLine: chartConfig.showComparisonLine, toggleComparisonLine,
-    wonMode, toggleWonMode,
+    wonMode, toggleWonMode, chartMode, setChartMode,
   }), [
     history, selectedItem, categoryStyle.label, eventSelection, toggleEventSelection, filteredHistory, selectedPeriod,
     handleSetPeriod, comparisonData, isGridView, handleToggleGridView, activeReferenceLines, toggleReferenceLine,
     selectItemById, categoryColor, openChartSettings, chartConfig, toggleEventDots, toggleWednesdayDots,
-    toggleRegularDots, toggleComparisonLine, wonMode, toggleWonMode,
+    toggleRegularDots, toggleComparisonLine, wonMode, toggleWonMode, chartMode,
   ]);
 
   const belowLg = useIsMobileViewport(991.98);
@@ -684,12 +693,11 @@ export function PriceChartProvider({ children, initialQuotes }: {
 
             {/* 오른쪽 메인 영역 — 세로 flex 라 차트 카드가 왼쪽 바 높이까지 늘어난다 (fillHeight) */}
             <div className={styles.chartCol} style={catVars(categoryStyle)}>
-              {/* 차트 도구 줄 — 기간(왼쪽) · 보기 · 원화(오른쪽). 예전엔 왼쪽 바 아래 패널 두 개였는데,
+              {/* 차트 도구 줄 — 기간 · 차트 종류(왼쪽) · 보기 · 원화(오른쪽). 묶음 이름표 없이 버튼 덩어리와 세로선으로 나눈다. 예전엔 왼쪽 바 아래 패널 두 개였는데,
                   차트를 조작하는 버튼이라 차트 위로 올리고 왼쪽 바는 아이템 목록이 다 쓴다 (2026-12-19) */}
               <div className={styles.toolbar}>
                 <div className={styles.toolGroup}>
-                  <span className={styles.toolLabel}>기간</span>
-                  <div className={styles.segmented}>
+                  <div className={styles.segmented} role="group" aria-label="기간">
                     {(['1m', '2m', '3m', 'all'] as PeriodOption[]).map((period) => {
                       const isSelected = eventSelection.length === 0 && selectedPeriod === period;
                       return (
@@ -705,10 +713,28 @@ export function PriceChartProvider({ children, initialQuotes }: {
                       );
                     })}
                   </div>
+                  {/* 차트 종류 — 일봉을 쌓는 종목만. 일봉은 골드 값이라 원화 환산 중에는 숨긴다 */}
+                  {!isGridView && !wonMode && selectedItem && CANDLE_ITEM_IDS.has(selectedItem.id) && (
+                    <>
+                      <span aria-hidden="true" style={{ width: '1px', height: '24px', background: 'var(--border-color)' }} />
+                      <div className={styles.segmented} role="group" aria-label="차트 종류">
+                        {([['line', '선'], ['candle', '캔들']] as ['line' | 'candle', string][]).map(([mode, label]) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            className={`${styles.segBtn} ${chartMode === mode ? styles.segBtnActive : ''}`}
+                            onClick={() => setChartMode(mode)}
+                            aria-pressed={chartMode === mode}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
                 <div className={styles.toolGroup}>
-                  <span className={styles.toolLabel}>보기</span>
-                  <div className={styles.segmented}>
+                  <div className={styles.segmented} role="group" aria-label="보기">
                     <button
                       type="button"
                       className={`${styles.segBtn} ${!isGridView ? styles.segBtnActive : ''}`}

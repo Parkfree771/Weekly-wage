@@ -1064,6 +1064,10 @@ export const TRACKED_ITEMS: TrackedItem[] = [
 // 수집 · 자동 복구 · 누락 수습이 전부 이 목록 하나를 쓴다.
 export const COLLECTED_ITEMS: TrackedItem[] = TRACKED_ITEMS.filter((item) => item.type === 'market' && !item.pending && !item.delisted);
 
+// 일봉(시가·고가·저가·종가)을 쌓는 종목 — 2026-12-23 에 수집을 시작한 2부 신규 종목.
+// 수집 종목 중 검색 카테고리 코드가 있는 것이 곧 이들이다(매시 검색 API 의 최근 거래가를 찍는다).
+export const CANDLE_ITEM_IDS: ReadonlySet<string> = new Set(COLLECTED_ITEMS.filter((item) => item.categoryCode).map((item) => item.id));
+
 // 더 이상 가격이 들어오지 않는 종목의 id — 차트가 "오늘 값"을 덧붙이지 않게 한다(latest 에 남은 옛 값이 매일 새 점으로 찍히지 않도록)
 export const DELISTED_IDS: ReadonlySet<string> = new Set(TRACKED_ITEMS.filter((item) => item.delisted).map((item) => item.id));
 
@@ -1081,7 +1085,7 @@ export function getItemsBySubCategory(subCategory: RefineAdditionalSubCategory):
 // 카테고리별 아이템 필터 함수
 export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
   const categoryMap: Record<ItemCategory, string[]> = {
-    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '66150010', '6899001'],
+    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '6899001', '66150010'],
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
     refine_additional: [], // 2부에서는 종목 없음 — 불씨 · 바늘은 성장 재료에 둔다
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],
@@ -1102,7 +1106,7 @@ export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
 // 아이템 ID로 아이템과 카테고리 찾기
 export function findItemById(itemId: string): { item: TrackedItem; category: ItemCategory; subCategory?: RefineAdditionalSubCategory } | null {
   const categoryMap: Record<ItemCategory, string[]> = {
-    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '66150010', '6899001'],
+    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '6899001', '66150010'],
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
     refine_additional: [], // 2부에서는 종목 없음 — 불씨 · 바늘은 성장 재료에 둔다
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],

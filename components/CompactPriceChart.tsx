@@ -1,11 +1,12 @@
 import { useTheme } from './ThemeProvider';
-import { useMemo, useCallback, useContext, useState, useEffect, ReactNode } from 'react';
+import { useMemo, useCallback, useContext, useState, useEffect, Fragment, ReactNode } from 'react';
 import Image from 'next/image';
 import { Card, Spinner } from 'react-bootstrap';
-import { ComposedChart, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea } from 'recharts';
+import { ComposedChart, Line, Area, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea } from 'recharts';
 import { yAxisWidth } from '@/lib/axis-label-width';
 import { smallIcon } from '@/lib/format-price';
-import { TrackedItem } from '@/lib/items-to-track';
+import { TrackedItem, CANDLE_ITEM_IDS } from '@/lib/items-to-track';
+import { fetchCandles, type Candle } from '@/lib/price-history-client';
 import { PRICE_EVENTS, SPECIAL_EVENT_DOT_COLOR_BY_CATEGORY } from '@/lib/price-events';
 import { PriceContext } from './PriceComparisonStats';
 import { ColoredItemName } from '@/lib/components/ColoredItemName';
@@ -318,9 +319,14 @@ function buildYAxisConfig(stats: YAxisStats, comparisonRange: YAxisRange) {
 // 가장 넓은 값(백만 단위)에 맞춘다 — 눈금 글자는 축 쪽으로 붙어서 그려지므로 짧은 값도 어색하지 않다.
 const DESKTOP_Y_AXIS_WIDTH = 92;
 
+// 캔들 보기의 최소 칸 수 · 세로 최소 범위(가운데 값 기준 ±비율).
+// 봉이 적은 초반에도 봉 하나가 차트를 가득 채우지 않게 한다.
+const CANDLE_MIN_SLOTS = 30;
+const CANDLE_MIN_HALF_RANGE = 0.2;
+
 export default function CompactPriceChart({ selectedItem, history, loading, categoryStyle, hidePeriodButtons = false, fillHeight = false }: CompactPriceChartProps) {
   const { theme } = useTheme();
-  const { selectedPeriod, setSelectedPeriod, eventRangeActive, filteredHistory, comparisonData, activeReferenceLines, showEventDots, toggleEventDots, showWednesdayDots, toggleWednesdayDots, showRegularDots, toggleRegularDots, showComparisonLine, toggleComparisonLine, wonMode, toggleWonMode, openChartSettings } = useContext(PriceContext);
+  const { selectedPeriod, setSelectedPeriod, eventRangeActive, filteredHistory, comparisonData, activeReferenceLines, showEventDots, toggleEventDots, showWednesdayDots, toggleWednesdayDots, showRegularDots, toggleRegularDots, showComparisonLine, toggleComparisonLine, wonMode, toggleWonMode, openChartSettings, chartMode, setChartMode } = useContext(PriceContext);
 
   // 이벤트 대비 카드로 구간을 잡은 동안에는 어떤 기간 버튼도 켜 두지 않는다 —
   // 차트가 보여 주는 구간과 켜진 버튼이 다르면 무엇이 적용됐는지 알 수 없다.
@@ -392,6 +398,28 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
     setTempBuyPrice('');
     setShowPriceInput(false);
   };
+
+  // 선(평균가) / 캔들(일봉) 보기 — 일봉을 쌓는 종목에서만 고를 수 있다. 일봉은 골드 값이라 원화 환산 중에는 선만.
+  // 데스크톱은 차트 위 도구 줄에서, 그 밖(모바일·태블릿)은 아래 막대의 칩에서 고른다.
+  // 받아 온 일봉은 종목 id 와 같이 둔다 — 종목을 바꾼 직후 앞 종목의 봉이 잠깐 그려지지 않게.
+  const [candleData, setCandleData] = useState<{ id: string; list: Candle[] } | null>(null);
+  const canCandle = !!selectedItem && CANDLE_ITEM_IDS.has(selectedItem.id) && !wonMode;
+  const wantCandle = canCandle && chartMode === 'candle';
+  const candles = useMemo(
+    () => (selectedItem && candleData?.id === selectedItem.id ? candleData.list : []),
+    [candleData, selectedItem],
+  );
+  // 일봉을 아직 못 받았거나 받지 못했으면 선으로 그린다 (빈 차트가 되지 않게)
+  const candleMode = wantCandle && candles.length > 0;
+  useEffect(() => {
+    if (!wantCandle || !selectedItem) return;
+    let alive = true;
+    const id = selectedItem.id;
+    fetchCandles()
+      .then((all) => { if (alive) setCandleData({ id, list: all[id] || [] }); })
+      .catch(() => { if (alive) setCandleData({ id, list: [] }); });
+    return () => { alive = false; };
+  }, [wantCandle, selectedItem]);
 
   // 비교 라인 색상 (일반 재료)
   const comparisonColor = '#9ca3af'; // 회색
@@ -476,36 +504,54 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
   // 범례 — 차트 카드 맨 아래 막대 왼쪽 한 줄(데스크톱). 머리는 이름·가격만 남긴다.
   // 켠 선(판매가·구매가·최저가 …)만 붙고, 끝에 드래그 확대 안내를 흐리게 단다.
   const legendLine = (color: string, dash: string, width = 2) => (
-    <svg width="16" height="2" aria-hidden="true" style={{ flexShrink: 0 }}>
-      <line x1="0" y1="1" x2="16" y2="1" stroke={color} strokeWidth={width} strokeDasharray={dash} />
+    <svg width="20" height="4" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <line x1="0" y1="2" x2="20" y2="2" stroke={color} strokeWidth={width} strokeDasharray={dash} strokeLinecap="round" />
     </svg>
   );
-  const legendItems: [string, string, string][] = [
-    ['avg-line', chartColor, '평균가'],
-    ...(chartCustomLines?.sellPrice != null ? [['sell', '#10b981', '판매가'] as [string, string, string]] : []),
-    ...(chartCustomLines?.buyPrice != null ? [['buy', '#f59e0b', '구매가'] as [string, string, string]] : []),
-    ...([['min', '#3b82f6', '최저가'], ['max', '#ef4444', '최고가'], ['current', '#8b5cf6', '현재가'], ['avg', '#6b7280', '기간평균']] as [string, string, string][])
-      .filter(([k]) => activeReferenceLines?.has(k as 'min')),
+  const legendCandle = (color: string) => (
+    <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <line x1="4" y1="0" x2="4" y2="14" stroke={color} strokeWidth="1.5" />
+      <rect x="1" y="3.5" width="6" height="7" rx="1" fill={color} />
+    </svg>
+  );
+  // 화면에 실제로 그려진 것만 — 굵은 실선(그날 평균가) · 점선(보이는 기간의 평균) · 캔들 · 켠 선들
+  const legendItems: { key: string; label: string; mark: ReactNode }[] = [
+    ...(candleMode ? [
+      { key: 'up', label: '상승', mark: legendCandle('var(--price-up)') },
+      { key: 'down', label: '하락', mark: legendCandle('var(--price-down)') },
+    ] : []),
+    ...(candleMode ? [] : [{ key: 'price', label: '평균가', mark: legendLine(chartColor, '', 3) }]),
+    { key: 'period-avg', label: '기간 평균', mark: legendLine(chartColor, '4 3') },
+    ...(comparisonData && showComparisonLine ? [{ key: 'cmp', label: '일반 재료 ×5', mark: legendLine(comparisonColor, '6 3') }] : []),
+    ...(chartCustomLines?.sellPrice != null ? [{ key: 'sell', label: '판매가', mark: legendLine('#10b981', '6 3', 2.5) }] : []),
+    ...(chartCustomLines?.buyPrice != null ? [{ key: 'buy', label: '구매가', mark: legendLine('#f59e0b', '6 3', 2.5) }] : []),
+    ...([['min', '#3b82f6', '최저가'], ['max', '#ef4444', '최고가'], ['current', '#8b5cf6', '현재가']] as [string, string, string][])
+      .filter(([k]) => activeReferenceLines?.has(k as 'min'))
+      .map(([k, color, label]) => ({ key: k, label, mark: legendLine(color, '6 3') })),
   ];
   const chartLegend = (
     <div
       style={{
-        display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 14px', minWidth: 0,
-        fontSize: '0.78rem', color: 'var(--text-muted)',
+        display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 16px', minWidth: 0,
+        fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)',
       }}
     >
-      {legendItems.map(([k, color, label]) => (
-        <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-          {legendLine(color, k === 'avg-line' ? '4 3' : '6 3', k === 'sell' || k === 'buy' ? 2.5 : 2)}
-          {label}
+      {legendItems.map((it) => (
+        <span key={it.key} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
+          {it.mark}
+          {it.label}
         </span>
       ))}
+    </div>
+  );
+  // 드래그 확대 안내 — 아래 막대 오른쪽, 표시 설정 옆
+  const dragHint = (
       <span
         title="차트를 좌우로 드래그하면 그 구간이 확대돼요"
         aria-label="차트를 드래그하면 그 구간이 확대돼요"
         style={{
           display: 'inline-flex', alignItems: 'center', gap: '4px',
-          padding: '2px 8px 2px 6px', borderRadius: '999px',
+          padding: '2px 10px 2px 6px', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 600, whiteSpace: 'nowrap',
           border: '1px dashed var(--border-color)', color: 'var(--text-muted)', cursor: 'help',
         }}
       >
@@ -514,15 +560,38 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
           <polyline points="1,13 7,10 12,12 17,6 22,9 27,4 32,8 39,5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
           <rect x="13" y="1" width="13" height="16" rx="1.5" fill={chartColor} fillOpacity={0.22} stroke={chartColor} strokeOpacity={0.6} strokeWidth="1.2" />
         </svg>
+        드래그 확대
       </span>
-    </div>
   );
 
   // 점 표시 칩 — 데스크톱 아래 막대, 표시 설정 바로 왼쪽. 눌러서 바로 보며 켜고 끈다.
   // 켜짐: 색을 채운 점 + 옅은 색 바탕 / 꺼짐: 속 빈 점 + 흐린 글자
   const dotChips = (
     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }} role="group" aria-label="차트 점 표시">
-      {[
+      {canCandle && !hidePeriodButtons && (
+        <button
+          type="button"
+          onClick={() => setChartMode(wantCandle ? 'line' : 'candle')}
+          aria-pressed={wantCandle}
+          title={candleMode ? '평균가 선으로 보기' : '하루 시가·고가·저가·종가를 캔들로 보기'}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: '6px',
+            padding: isMobile ? '5px 9px 5px 7px' : '6px 11px 6px 9px', borderRadius: '999px',
+            border: `1px solid ${candleMode ? `color-mix(in srgb, ${chartColor} 45%, transparent)` : 'var(--border-color)'}`,
+            background: candleMode ? `color-mix(in srgb, ${chartColor} 10%, var(--card-bg))` : 'transparent',
+            color: candleMode ? 'var(--text-primary)' : 'var(--text-muted)',
+            fontSize: isMobile ? '0.74rem' : '0.8rem', fontWeight: candleMode ? 700 : 600, cursor: 'pointer', whiteSpace: 'nowrap',
+            transition: 'background-color 0.15s, border-color 0.15s, color 0.15s',
+          }}
+        >
+          <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <line x1="5" y1="0" x2="5" y2="14" stroke={chartColor} strokeWidth="1.5" />
+            <rect x="1.5" y="3.5" width="7" height="7" rx="1" fill={candleMode ? chartColor : 'var(--card-bg)'} stroke={chartColor} strokeWidth="1.5" />
+          </svg>
+          캔들
+        </button>
+      )}
+      {!candleMode && [
         { key: 'regular', label: '일반', title: '일반 날짜 점', on: showRegularDots, toggle: toggleRegularDots, color: chartColor },
         { key: 'wed', label: '수요일', title: '수요일 점', on: showWednesdayDots, toggle: toggleWednesdayDots, color: wedDotColor },
         { key: 'event', label: '이벤트', title: '특별 이벤트 점', on: showEventDots, toggle: toggleEventDots, color: eventDotColor },
@@ -594,6 +663,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
   const chartData = useMemo(() => {
     // 날짜 키는 YYYY-MM-DD, 화면 표시는 toAxisLabel 로 M/D
     const dateMap = new Map<string, any>();
+    const candleByDate = new Map<string, Candle>(candleMode ? candles.map((k) => [k.date, k]) : []);
     filteredHistory.forEach((entry) => {
       let month: number, day: number, year: number;
       if (entry.date) {
@@ -628,6 +698,9 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
         날짜: dateString,
         가격: entry.price,
         비교가격: comparisonPrice,
+        // 캔들 — 막대에는 [저가, 고가] 구간을 주고, 시가·종가는 ohlc 에서 꺼내 그린다
+        캔들: candleByDate.has(dateString) ? [candleByDate.get(dateString)!.l, candleByDate.get(dateString)!.h] : undefined,
+        ohlc: candleByDate.get(dateString),
         rawTime: dateObj.getTime(),
         isWednesday: dayOfWeek === 3,
         fullDate: dateObj,
@@ -637,7 +710,24 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
         hasEvent: !!eventLabel || dayOfWeek === 3
       });
     });
-    const sorted = Array.from(dateMap.values()).sort((a, b) => a.rawTime - b.rawTime);
+    // 캔들 보기에서는 일봉이 있는 날짜만 남긴다 — 그 전 기록(평균가)은 선 보기에서 본다
+    const sorted = Array.from(dateMap.values())
+      .filter((d) => !candleMode || d.ohlc)
+      .sort((a, b) => a.rawTime - b.rawTime);
+
+    // 캔들 보기 — 날짜가 몇 개 없으면 봉 하나가 화면을 다 차지한다. 주식 차트처럼 칸 폭이 일정하도록
+    // 앞뒤를 빈 날짜로 번갈아 채워 최소 CANDLE_MIN_SLOTS 칸을 만든다 — 수집을 막 시작한 종목은 첫 날이 가운데에 온다.
+    if (candleMode && sorted.length > 0) {
+      const DAY = 24 * 60 * 60 * 1000;
+      const blank = (t: number) => {
+        const d = new Date(t);
+        return { 날짜: d.toISOString().slice(0, 10), rawTime: t, fullDate: d, isWednesday: false, hasEvent: false };
+      };
+      while (sorted.length < CANDLE_MIN_SLOTS) {
+        sorted.unshift(blank(sorted[0].rawTime - DAY));
+        if (sorted.length < CANDLE_MIN_SLOTS) sorted.push(blank(sorted[sorted.length - 1].rawTime + DAY));
+      }
+    }
 
     // 다운샘플링: 180포인트 초과 시 간격 추출 (이벤트/수요일 포인트는 보존)
     const MAX_POINTS = 180;
@@ -647,7 +737,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
     return sorted.filter((point, i) =>
       i === 0 || i === sorted.length - 1 || point.hasEvent || i % step === 0
     );
-  }, [filteredHistory, comparisonPriceMap, categoryStyle]);
+  }, [filteredHistory, comparisonPriceMap, categoryStyle, candleMode, candles]);
 
   // 드래그 박스 줌: 선택한 X축 구간으로 확대 (Y축도 해당 구간 가격대로 재계산)
   const [zoomKeys, setZoomKeys] = useState<{ left: string; right: string } | null>(null);
@@ -698,14 +788,27 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
     return { min: Math.min(...vals), max: Math.max(...vals) };
   }, [visibleData, showComparisonLine]);
 
+  // 캔들의 고가·저가는 평균가 범위를 벗어난다 — Y축이 꼬리 끝까지 감싸도록 범위에 합친다
+  const withCandleRange = useCallback((data: { ohlc?: Candle }[], base: YAxisRange): YAxisRange => {
+    const ks = data.map(d => d.ohlc).filter((k): k is Candle => !!k);
+    if (ks.length === 0) return base;
+    const low = Math.min(...ks.map(k => k.l));
+    const high = Math.max(...ks.map(k => k.h));
+    const mid = (low + high) / 2;
+    const min = Math.min(low, mid * (1 - CANDLE_MIN_HALF_RANGE), base?.min ?? Infinity);
+    const max = Math.max(high, mid * (1 + CANDLE_MIN_HALF_RANGE), base?.max ?? -Infinity);
+    return { min, max };
+  }, []);
+
   const visibleYAxisConfig = useMemo(
-    () => buildYAxisConfig(visibleStats, visibleComparisonRange),
-    [visibleStats, visibleComparisonRange]
+    () => buildYAxisConfig(visibleStats, withCandleRange(visibleData, visibleComparisonRange)),
+    [visibleStats, visibleComparisonRange, visibleData, withCandleRange]
   );
 
   const visibleAveragePrice = useMemo(() => {
     if (visibleData.length === 0) return 0;
-    return visibleData.reduce((s, d) => s + d.가격, 0) / visibleData.length;
+    const prices = visibleData.map(d => d.가격).filter((v): v is number => typeof v === 'number');
+    return prices.length > 0 ? prices.reduce((s, v) => s + v, 0) / prices.length : 0;
   }, [visibleData]);
 
   // 줌 구간 X축 틱 (균등 간격으로 추출)
@@ -824,7 +927,8 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
     return { min: Math.min(...vals), max: Math.max(...vals) };
   }, [chartData, showComparisonLine]);
 
-  const yAxisConfig = useMemo(() => buildYAxisConfig(stats, comparisonRange), [stats, comparisonRange]);
+  // 캔들 보기는 봉이 있는 날짜만 그리므로 축도 그 날짜들의 값으로 잡는다
+  const yAxisConfig = useMemo(() => buildYAxisConfig(candleMode ? visibleStats : stats, withCandleRange(chartData, comparisonRange)), [stats, visibleStats, candleMode, comparisonRange, chartData, withCandleRange]);
 
   // 헤더의 현재가·전일 대비는 언제나 "오늘" 기준이다 — 기간을 과거 구간(이벤트 A~B)으로 잡아도
   // 이 둘은 흔들리지 않는다. 기간에 따라 움직이는 건 아래 periodRate 하나뿐.
@@ -852,14 +956,15 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
   // 기간 버튼, 이벤트 대비 카드가 잡아 준 구간, 드래그 줌 — 무엇으로 구간이 정해졌든
   // 실제로 보이는 선(visibleData)을 기준으로 잡으므로 화면과 숫자가 어긋나지 않는다.
   const rangeStats = useMemo(() => {
-    if (visibleData.length < 2) return null;
-    const first = visibleData[0].가격;
-    const last = visibleData[visibleData.length - 1].가격;
+    const priced = visibleData.filter(d => typeof d.가격 === 'number');
+    if (priced.length < 2) return null;
+    const first = priced[0].가격;
+    const last = priced[priced.length - 1].가격;
     return {
       first,
       last,
       rate: first > 0 ? ((last - first) / first) * 100 : 0,
-      endTime: visibleData[visibleData.length - 1].rawTime as number,
+      endTime: priced[priced.length - 1].rawTime as number,
     };
   }, [visibleData]);
 
@@ -875,11 +980,45 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
     return filteredHistory.reduce((acc, entry) => acc + entry.price, 0) / filteredHistory.length;
   }, [filteredHistory]);
 
+  // 캔들 한 개 — 막대가 [저가, 고가] 구간(꼬리)을 넘겨주므로 그 안에서 시가·종가 위치를 비례로 잡아 몸통을 그린다
+  const CandleShape = (props: { x?: number; y?: number; width?: number; height?: number; payload?: { ohlc?: Candle } }) => {
+    const { x, y, width, height, payload } = props;
+    const k = payload?.ohlc;
+    if (!k || x == null || y == null || width == null || height == null) return null;
+    const top = Math.min(y, y + height);
+    const span = Math.abs(height);
+    const color = k.c >= k.o ? 'var(--price-up)' : 'var(--price-down)';
+    const yOf = (v: number) => (k.h > k.l ? top + ((k.h - v) / (k.h - k.l)) * span : top);
+    const cx = x + width / 2;
+    const bodyW = Math.max(3, Math.min(width * 0.5, 14));
+    const bodyTop = yOf(Math.max(k.o, k.c));
+    const bodyH = Math.max(2, yOf(Math.min(k.o, k.c)) - bodyTop);
+    return (
+      <g>
+        <line x1={cx} y1={top} x2={cx} y2={top + span} stroke={color} strokeWidth={1.25} />
+        <rect x={cx - bodyW / 2} y={bodyTop} width={bodyW} height={bodyH} rx={1} fill={color} />
+      </g>
+    );
+  };
+
+  // 툴팁의 시가·고가·저가·종가 (캔들 보기에서만)
+  const ohlcRows = (k: Candle, fontSize: string) => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: '2px 14px', marginTop: '8px', fontSize, fontWeight: 700, fontFamily: 'var(--font-mono), monospace', fontVariantNumeric: 'tabular-nums' }}>
+      {([['시가', k.o], ['고가', k.h], ['저가', k.l], ['종가', k.c]] as [string, number][]).map(([name, v]) => (
+        <Fragment key={name}>
+          <span style={{ color: 'var(--text-muted)' }}>{name}</span>
+          <span style={{ textAlign: 'right' }}>{formatTooltipPrice(v)}</span>
+        </Fragment>
+      ))}
+    </div>
+  );
+
   // 커스텀 툴팁
   const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
     if (!active || !payload || !payload.length) return null;
 
     const data = payload[0].payload;
+    if (data.가격 == null) return null;
     const eventLabel = data.eventLabel || (data.isWednesday ? '수요일' : '');
     const eventColor = data.eventColor || '#ef4444';
 
@@ -914,6 +1053,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
           <Image src={selectedItem?.icon || ''} alt="" width={20} height={20} style={{ borderRadius: '4px' }} />
           <span>{formatTooltipPrice(mainPrice)}</span>
         </div>
+        {data.ohlc && ohlcRows(data.ohlc, '13px')}
         {compPrice !== undefined && compPrice !== null && originalPrice !== null && (
           <>
             <div style={{ fontWeight: '600', fontSize: '14px', color: comparisonColor, marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-mono), monospace', fontVariantNumeric: 'tabular-nums' }}>
@@ -953,6 +1093,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
     if (!active || !payload || !payload.length) return null;
 
     const data = payload[0].payload;
+    if (data.가격 == null) return null;
     const eventLabel = data.eventLabel || (data.isWednesday ? '수요일' : '');
     const eventColor = data.eventColor || '#ef4444';
 
@@ -987,6 +1128,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
           <Image src={selectedItem?.icon || ''} alt="" width={16} height={16} style={{ borderRadius: '3px' }} />
           <span>{formatTooltipPrice(mainPrice)}</span>
         </div>
+        {data.ohlc && ohlcRows(data.ohlc, '10px')}
         {compPrice !== undefined && compPrice !== null && originalPrice !== null && (
           <>
             <div style={{ fontWeight: '600', fontSize: '10px', color: comparisonColor, marginTop: '5px', display: 'flex', alignItems: 'center', gap: '4px', fontFamily: 'var(--font-mono), monospace', fontVariantNumeric: 'tabular-nums' }}>
@@ -1196,13 +1338,23 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
 
   // 모바일 축 — 예전엔 X 9px 사선 · Y 6~9px 이었는데 모바일 화면 배율(0.8)까지 겹쳐 거의 안 읽혔다.
   // 데스크톱처럼 가로 글자 12px 로 쓰고, 그만큼 칸이 모자라니 아래 두 가지로 자리를 만든다.
-  // X: 가로 글자가 겹치지 않게 눈금을 최대 6개로 솎는다(가장 최근 날짜는 남긴다).
+  // X: 화면에 놓인 칸 순서 기준으로 같은 간격의 눈금을 뽑는다 — 글자(12px, "12/23" ≒ 40px)가 겹치지 않게 간격은 5칸 이하.
+  // 기준점은 값이 있는 마지막 날짜(가장 최근)이고, 거기서 양쪽으로 같은 걸음으로 나간다.
+  // 예전엔 날짜 간격(1개월 = 3일마다)으로 뽑은 눈금을 솎았는데, 캔들 보기처럼 앞뒤에 빈 날짜를 채운 화면에서는
+  // 눈금이 오늘 이전 쪽에만 생겨 왼쪽 절반에 몰리고 글자끼리 붙었다.
   const mobileXTicks = (() => {
-    const t = effectiveXTicks;
-    const max = 6;
-    if (t.length <= max) return t;
-    const step = Math.ceil(t.length / max);
-    return t.filter((_, i) => (t.length - 1 - i) % step === 0);
+    const n = effectiveData.length;
+    if (n <= 5) return effectiveData.map(d => d.날짜);
+    const step = Math.ceil((n - 1) / 5);
+    let anchor = n - 1;
+    if (candleMode) { for (let i = n - 1; i >= 0; i--) { if (effectiveData[i].ohlc) { anchor = i; break; } } }
+    const ticks: string[] = [];
+    // 양 끝에 1/3 걸음도 안 남는 눈금은 뺀다 — 끝 글자가 잘리거나 이웃과 붙는다 (기준점 자신은 남긴다)
+    for (let i = anchor % step; i < n; i += step) {
+      if (i !== anchor && (i < step / 3 || n - 1 - i < step / 3)) continue;
+      ticks.push(effectiveData[i].날짜);
+    }
+    return ticks;
   })();
   // Y: 10만 넘는 값은 "만" 단위로 줄인다(2,520,000 → 252만). 소수 자릿수는 이웃 눈금이 같은 글자가 되지 않는 가장 짧은 것.
   const mobileYTicks = effectiveYAxisConfig.ticks;
@@ -1221,7 +1373,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
   // Y축 칸 폭 — 가장 긴 눈금 글자를 실제 서체로 재서 잘리지 않을 만큼(그만큼 그림 영역이 줄어든다).
   // 평균값 눈금은 굵게(800) 찍히니 굵은 폭으로 잰다. dx 5 = 아래 tick 의 dx={-5}
   const mobileYWidth = yAxisWidth(mobileYTicks.map(formatMobileY), 12, { fontWeight: 800, dx: 5 });
-  const effectiveAvg = isZoomed ? visibleAveragePrice : averagePrice;
+  const effectiveAvg = isZoomed || candleMode ? visibleAveragePrice : averagePrice;
 
   // 골드 가치 구간 — 원화로 보기 중에만, 지금 보이는 범위를 lib/gold-value.ts 점 날짜로
   // 나눈다. 구간마다 차트 위 여백에 "100골드 = 14원 → 10원" 알약 배지, 점 날짜에는 세로 점선.
@@ -1601,8 +1753,15 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                     />
                   ))}
                   {/* 선 아래 면 — 위에서 아래로 옅어지는 카테고리 색. 툴팁에는 안 나온다 */}
-                  <Area type="monotone" dataKey="가격" stroke="none" fill="url(#colorPrice)" tooltipType="none" activeDot={false} isAnimationActive={false} />
-                  <Line type="monotone" dataKey="가격" stroke={chartColor} strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" dot={<CustomDot />} activeDot={{ r: 6, fill: chartColor, stroke: 'var(--card-bg)', strokeWidth: 3 }} isAnimationActive={false} />
+                  {/* 캔들 보기 — 일봉만 그린다 (평균가 선 없음) */}
+                  {candleMode ? (
+                    <Bar dataKey="캔들" shape={<CandleShape />} isAnimationActive={false} />
+                  ) : (
+                    <>
+                      <Area type="monotone" dataKey="가격" stroke="none" fill="url(#colorPrice)" tooltipType="none" activeDot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="가격" stroke={chartColor} strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" dot={<CustomDot />} activeDot={{ r: 6, fill: chartColor, stroke: 'var(--card-bg)', strokeWidth: 3 }} isAnimationActive={false} />
+                    </>
+                  )}
                   {/* 드래그 선택 영역 (확대 미리보기) */}
                   {isSelecting && refAreaLeft && refAreaRight && refAreaLeft !== refAreaRight && (
                     <ReferenceArea x1={refAreaLeft} x2={refAreaRight} stroke={chartColor} strokeOpacity={0.4} fill={chartColor} fillOpacity={0.12} />
@@ -1638,7 +1797,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                 <ComposedChart data={effectiveData} onMouseDown={handleZoomMouseDown} onMouseMove={handleZoomMouseMove} onMouseUp={handleZoomMouseUp} style={{ cursor: isSelecting ? 'crosshair' : 'default', userSelect: 'none' }} margin={{ top: 30, right: 8, left: 0, bottom: 0 }}>
                   <defs><linearGradient id="colorPriceMobile" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColor} stopOpacity={0.22}/><stop offset="100%" stopColor={chartColor} stopOpacity={0}/></linearGradient></defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" strokeWidth={0.5} vertical={false} horizontal={true} />
-                  <XAxis dataKey="날짜" ticks={mobileXTicks} tick={(props) => { const { x, y, payload } = props; const i = effectiveData.findIndex(d => d.날짜 === payload.value); if (i < 0) return null; /* 맨 끝(최근) 날짜는 오른쪽 끝에 붙어 가운데 정렬이면 반쪽이 잘린다 — 오른쪽 정렬 */ return (<text x={x} y={y} dy={14} textAnchor={i === effectiveData.length - 1 ? 'end' : 'middle'} fill="var(--text-muted)" fontSize={12} fontWeight={600} fontFamily="var(--font-num), var(--font-kr), sans-serif">{toAxisLabel(payload.value)}</text>); }} height={30} interval={0} tickLine={false} axisLine={{ stroke: 'var(--border-color)', strokeWidth: 1 }} />
+                  <XAxis dataKey="날짜" ticks={mobileXTicks} tick={(props) => { const { x, y, payload } = props; const i = effectiveData.findIndex(d => d.날짜 === payload.value); if (i < 0) return null; /* 맨 끝(최근) 날짜는 오른쪽 끝에 붙어 가운데 정렬이면 반쪽이 잘린다 — 오른쪽 정렬 */ return (<text x={x} y={y} dy={14} textAnchor={i === effectiveData.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'} fill="var(--text-muted)" fontSize={12} fontWeight={600} fontFamily="var(--font-num), var(--font-kr), sans-serif">{toAxisLabel(payload.value)}</text>); }} height={30} interval={0} tickLine={false} axisLine={{ stroke: 'var(--border-color)', strokeWidth: 1 }} />
                   <YAxis tick={(props) => { const { x, y, payload } = props; const isAverage = effectiveYAxisConfig.avgValue && Math.abs(payload.value - effectiveYAxisConfig.avgValue) < 0.01; return (<text x={x} y={y} textAnchor="end" dominantBaseline="central" fill={isAverage ? chartColor : 'var(--text-muted)'} fontSize={12} fontWeight={isAverage ? 800 : 600} fontFamily="var(--font-num), var(--font-kr), sans-serif" dx={-5}>{formatMobileY(payload.value)}</text>); }} tickFormatter={formatMobileY} width={mobileYWidth} domain={effectiveYAxisConfig.domain} ticks={mobileYTicks} interval={0} tickLine={false} axisLine={false} />
                   <Tooltip content={<CustomTooltipMobile />} cursor={{ stroke: 'var(--text-muted)', strokeWidth: 1, strokeDasharray: '3 3' }} />
                   <ReferenceLine y={effectiveAvg} stroke={chartColor} strokeDasharray="5 5" strokeWidth={1.5} />
@@ -1683,8 +1842,14 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                       label={(props: { viewBox?: { x?: number; y?: number; width?: number } }) => renderGoldValueBadge(props.viewBox, seg.label, 9)}
                     />
                   ))}
-                  <Area type="monotone" dataKey="가격" stroke="none" fill="url(#colorPriceMobile)" tooltipType="none" activeDot={false} isAnimationActive={false} />
-                  <Line type="monotone" dataKey="가격" stroke={chartColor} strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" dot={<CustomDotMobile />} activeDot={{ r: 5, fill: chartColor, stroke: 'var(--card-bg)', strokeWidth: 2 }} isAnimationActive={false} />
+                  {candleMode ? (
+                    <Bar dataKey="캔들" shape={<CandleShape />} isAnimationActive={false} />
+                  ) : (
+                    <>
+                      <Area type="monotone" dataKey="가격" stroke="none" fill="url(#colorPriceMobile)" tooltipType="none" activeDot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="가격" stroke={chartColor} strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" dot={<CustomDotMobile />} activeDot={{ r: 5, fill: chartColor, stroke: 'var(--card-bg)', strokeWidth: 2 }} isAnimationActive={false} />
+                    </>
+                  )}
                   {/* 드래그 선택 영역 (확대 미리보기) - 모바일 */}
                   {isSelecting && refAreaLeft && refAreaRight && refAreaLeft !== refAreaRight && (
                     <ReferenceArea x1={refAreaLeft} x2={refAreaRight} stroke={chartColor} strokeOpacity={0.4} fill={chartColor} fillOpacity={0.12} />
@@ -1703,9 +1868,15 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
           padding: isMobile ? '8px 10px' : '10px 16px', borderTop: '1px solid var(--border-color)', background: 'var(--card-bg)',
         }}
       >
-        {!isMobile && chartLegend}
+        {!isMobile && (
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 16px', minWidth: 0 }}>
+            {chartLegend}
+            {!candleMode && <span aria-hidden="true" style={{ width: '1px', height: '18px', background: 'var(--border-color)' }} />}
+            {dotChips}
+          </div>
+        )}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: isMobile ? 'space-between' : 'flex-end', gap: isMobile ? '6px' : '10px', flex: isMobile ? 1 : '0 0 auto' }}>
-          {dotChips}
+          {isMobile ? dotChips : dragHint}
               {/* 표시 설정 — 비교선·가격선·처음 볼 아이템을 한 팝업에(점은 왼쪽 칩으로 꺼냈다). 팝업은 위로 연다 */}
               <div style={{ position: 'relative' }}>
               <button

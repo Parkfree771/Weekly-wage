@@ -29,11 +29,16 @@ const RAW_RETENTION_DAYS = 3;
 // history_all.json 구조
 type HistoryAllJson = Record<string, Array<{ date: string; price: number }>>;
 
+// candles.json 구조 — 종목별 일봉. 매시 찍은 최근 거래가의 그날 첫 값·최고·최저·마지막 값
+export type Candle = { date: string; o: number; h: number; l: number; c: number };
+type CandlesJson = Record<string, Candle[]>;
+
 // ============================================================
 // 메모리 캐시 (크론 실행 중 사용)
 // ============================================================
 let latestPricesCache: LatestPricesJson | null = null;
 let historyCache: HistoryAllJson | null = null;
+let candlesCache: CandlesJson | null = null;
 
 /**
  * 날짜 계산 (오전 0시 기준, 한국 시간)
@@ -220,6 +225,70 @@ async function writeHistoryAll(data: HistoryAllJson): Promise<void> {
 
   // 캐시 업데이트
   historyCache = data;
+}
+
+/**
+ * candles.json 읽기 (캐시 사용)
+ */
+async function readCandles(): Promise<CandlesJson> {
+  if (candlesCache !== null) {
+    return candlesCache;
+  }
+
+  try {
+    const bucket = getBucket();
+    const file = bucket.file('candles.json');
+    const [contents] = await file.download();
+    candlesCache = JSON.parse(contents.toString());
+    return candlesCache!;
+  } catch (error: any) {
+    if (error.code === 404) {
+      console.log('[readCandles] 파일 없음, 새로 생성');
+      candlesCache = {};
+      return candlesCache;
+    }
+    throw error;
+  }
+}
+
+/**
+ * candles.json 저장 (캐시 → Storage)
+ */
+async function writeCandles(data: CandlesJson): Promise<void> {
+  const bucket = getBucket();
+  const file = bucket.file('candles.json');
+
+  await file.save(JSON.stringify(data), {
+    metadata: {
+      contentType: 'application/json',
+      cacheControl: 'no-cache, no-store, must-revalidate',
+    },
+  });
+
+  await file.makePublic();
+
+  candlesCache = data;
+}
+
+/**
+ * 오늘 일봉에 값 하나를 반영 (메모리 캐시에만 저장, 나중에 한 번에 업로드)
+ * - 그날 첫 값이 시가, 이후 값으로 고가·저가·종가를 갱신
+ */
+export async function updateTodayCandle(itemId: string, price: number): Promise<void> {
+  const todayKey = formatDateKey(getLostArkDate());
+  const candles = await readCandles();
+  const list = candles[itemId] || (candles[itemId] = []);
+  const last = list[list.length - 1];
+
+  if (last && last.date === todayKey) {
+    last.h = Math.max(last.h, price);
+    last.l = Math.min(last.l, price);
+    last.c = price;
+  } else {
+    list.push({ date: todayKey, o: price, h: price, l: price, c: price });
+  }
+
+  candlesCache = candles;
 }
 
 /**
@@ -452,9 +521,20 @@ export async function generateAndUploadPriceJson(): Promise<void> {
       console.log(`[generateAndUploadPriceJson] latest_prices.json 저장 완료: ${itemCount}개 아이템, _rawByDate ${rawDays}일치(오늘 ${rawTodayCount}개 아이템)`);
     }
 
+    // 3) candles.json (일봉을 갱신한 경우에만)
+    // 일봉 저장이 실패해도 위의 평균가 저장은 이미 끝났다 — 수집 전체를 실패로 돌리지 않는다(이번 회차 값만 빠진다)
+    if (candlesCache !== null) {
+      try {
+        await writeCandles(candlesCache);
+      } catch (error) {
+        console.error('[generateAndUploadPriceJson] candles.json 저장 실패:', error);
+      }
+    }
+
     // 캐시 초기화 (다음 크론을 위해)
     latestPricesCache = null;
     historyCache = null;
+    candlesCache = null;
 
     console.log('[generateAndUploadPriceJson] 완료!');
   } catch (error) {

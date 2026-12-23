@@ -363,6 +363,34 @@ export async function getMultipleItemPriceHistory(
 }
 
 /**
+ * 일봉(candles.json) 조회 — 차트에서 캔들 보기를 켰을 때만 부른다.
+ * latest 와 같은 주기(10분 슬롯)로 메모리 캐시를 쓴다.
+ */
+export type Candle = { date: string; o: number; h: number; l: number; c: number };
+let cachedCandles: Record<string, Candle[]> | null = null;
+let lastCandlesCacheKey = '';
+let pendingCandles: Promise<Record<string, Candle[]>> | null = null;
+
+export async function fetchCandles(): Promise<Record<string, Candle[]>> {
+  const cacheKey = getLatestCacheKey();
+  if (cachedCandles && lastCandlesCacheKey === cacheKey) return cachedCandles;
+  if (pendingCandles) return pendingCandles;
+
+  pendingCandles = (async () => {
+    try {
+      const res = await fetchWithTimeout('/api/price-data/candles');
+      if (!res.ok) throw new Error('Failed to fetch candles');
+      cachedCandles = await res.json();
+      lastCandlesCacheKey = cacheKey;
+      return cachedCandles!;
+    } finally {
+      pendingCandles = null;
+    }
+  })();
+  return pendingCandles;
+}
+
+/**
  * latest_prices.json만 조회 (history 불필요한 페이지용)
  * - 이미 캐시가 있으면 캐시 사용
  * - 없으면 latest만 fetch

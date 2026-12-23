@@ -3,12 +3,13 @@ import { revalidatePath } from 'next/cache';
 import {
   saveHistoricalPrice,
   updateMarketTodayPrice,
+  updateTodayCandle,
   generateAndUploadPriceJson,
   readHistorySnapshot,
   getLostArkDate,
   formatDateKey,
 } from '@/lib/firestore-admin';
-import { COLLECTED_ITEMS, getItemsByCategory, type ItemCategory, type TrackedItem } from '@/lib/items-to-track';
+import { COLLECTED_ITEMS, CANDLE_ITEM_IDS, getItemsByCategory, type ItemCategory, type TrackedItem } from '@/lib/items-to-track';
 import { purgePriceCache, PRICE_CACHE_TAG } from '@/lib/cache-purge';
 
 /**
@@ -17,6 +18,9 @@ import { purgePriceCache, PRICE_CACHE_TAG } from '@/lib/cache-purge';
  * 한 번 돌 때마다 종목별로 두 가지를 한다:
  *   1) 오늘 값 → latest_prices.json
  *      당일 거래 평균가(Stats[0]). 오늘 거래가 0건이면 등록 최저가로 대신한다(categoryCode 가 있는 종목만).
+ *   1-1) 일봉 → candles.json  (CANDLE_ITEM_IDS 종목만)
+ *      검색 API 의 최근 거래가를 찍어 그날의 시가·고가·저가·종가를 갱신한다.
+ *      평균가는 당일 누적이라 하루 안의 움직임이 묻힌다 — 그래서 따로 찍는다.
  *   2) 지난 날짜 값 → history_all.json  (누락 방지)
  *      거래소 API 는 최근 며칠치 확정 평균가를 같이 준다. 그중 기록에 없는 날짜를 전부 채운다.
  *      예전엔 "00~01시 회차"만 어제 값을 저장해서 그 회차가 빠지면 하루가 비었다 —
@@ -54,9 +58,9 @@ const API_BASE = 'https://developer-lostark.game.onstove.com';
 // API Date("2026-06-04T00:00:00") → "2026-06-04"
 const statsDateKey = (d: string) => d.substring(0, 10);
 
-// 거래소 검색 API 의 현재 등록 최저가 (묶음 가격 — markets/items/{id} 의 평균가와 같은 단위).
+// 거래소 검색 API 의 현재 등록 최저가 · 최근 거래가 (묶음 가격 — markets/items/{id} 의 평균가와 같은 단위).
 // 부분 일치 검색이라 여러 개가 올 수 있어 Id 로 정확히 하나를 집는다.
-async function fetchMarketMinPrice(item: TrackedItem, apiKey: string): Promise<number | null> {
+async function fetchMarketSearch(item: TrackedItem, apiKey: string): Promise<{ min: number | null; recent: number | null } | null> {
   const response = await fetchWithTimeout(`${API_BASE}/markets/items`, {
     method: 'POST',
     headers: { accept: 'application/json', authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -65,8 +69,8 @@ async function fetchMarketMinPrice(item: TrackedItem, apiKey: string): Promise<n
   if (!response.ok) return null;
   const data = await response.json();
   const hit = (data?.Items || []).find((x: { Id: number }) => String(x.Id) === item.id);
-  const min = hit?.CurrentMinPrice;
-  return typeof min === 'number' && min > 0 ? min : null;
+  const positive = (v: unknown) => (typeof v === 'number' && v > 0 ? v : null);
+  return { min: positive(hit?.CurrentMinPrice), recent: positive(hit?.RecentPrice) };
 }
 
 type ApiStat = { Date?: string; AvgPrice?: number };
@@ -79,35 +83,45 @@ type Fetched =
     today: number;                              // 오늘 값 (평균가, 없으면 등록 최저가)
     todaySource: 'avg' | 'min';
     past: { date: string; price: number }[];    // 오늘보다 앞선 날짜의 확정 평균가
+    recent: number | null;                      // 최근 거래가 (일봉 종목만)
   };
 
 async function fetchItem(item: TrackedItem, apiKey: string, todayKey: string): Promise<Fetched> {
   try {
-    const response = await fetchWithTimeout(`${API_BASE}/markets/items/${item.id}`, {
-      headers: { accept: 'application/json', authorization: `Bearer ${apiKey}` },
-    });
+    // 일봉 종목은 검색 API 도 같이 부른다 — 실패해도 평균가 수집은 그대로 간다
+    const [response, search] = await Promise.all([
+      fetchWithTimeout(`${API_BASE}/markets/items/${item.id}`, {
+        headers: { accept: 'application/json', authorization: `Bearer ${apiKey}` },
+      }),
+      CANDLE_ITEM_IDS.has(item.id) ? fetchMarketSearch(item, apiKey).catch(() => null) : null,
+    ]);
+    const recent = search?.recent ?? null;
     if (!response.ok) return { item, ok: false, error: `API 오류: ${response.status}` };
     const data = (await response.json()) as ApiVariant[];
     if (!Array.isArray(data) || data.length === 0) return { item, ok: false, error: '아이템 정보를 찾을 수 없음' };
 
-    // 거래 가능한 버전 — 오늘 평균가가 있는 것. 없으면(오늘 거래 0건) 첫 버전의 지난 기록만 쓴다
-    const traded = data.find((v) => (v.Stats?.[0]?.AvgPrice ?? 0) > 0);
-    const stats = (traded ?? data[0]).Stats ?? [];
+    // 거래 가능한 버전 — 평균가 기록이 하나라도 있는 것.
+    // 각인서 · 젬은 거래 불가 버전이 앞에 오고 그쪽 기록은 전부 0 이다. 예전엔 "오늘 평균가가 있는 버전"으로 골라서,
+    // 자정 직후처럼 오늘 거래가 아직 0건이면 거래 불가 버전이 잡혀 어제 값도 못 채웠다.
+    const tradable = data.find((v) => v.Stats?.some((s) => (s.AvgPrice ?? 0) > 0)) ?? data[0];
+    const stats = tradable.Stats ?? [];
     const past = stats
       .filter((s) => s.Date && (s.AvgPrice ?? 0) > 0 && statsDateKey(s.Date) < todayKey)
       .map((s) => ({ date: statsDateKey(s.Date!), price: s.AvgPrice! }));
 
-    if (traded) return { item, ok: true, today: traded.Stats![0].AvgPrice!, todaySource: 'avg', past };
+    // 오늘 평균가 — 날짜가 오늘인 기록만 본다 (맨 앞 기록이 아직 어제 날짜여도 어제 값을 오늘로 찍지 않는다)
+    const todayAvg = stats.find((s) => s.Date && statsDateKey(s.Date) === todayKey)?.AvgPrice ?? 0;
+    if (todayAvg > 0) return { item, ok: true, today: todayAvg, todaySource: 'avg', past, recent };
 
     // 오늘 거래 0건 — 평균가가 없으니 등록 최저가로 대신 찍는다. 거래가 생기면 평균가로 돌아간다
-    const minPrice = item.categoryCode ? await fetchMarketMinPrice(item, apiKey) : null;
+    const minPrice = item.categoryCode ? (search ?? await fetchMarketSearch(item, apiKey))?.min ?? null : null;
     if (minPrice === null) {
       // 오늘 값은 못 구해도 지난 날짜 기록은 채울 수 있다
       return past.length > 0
-        ? { item, ok: true, today: 0, todaySource: 'avg', past }
+        ? { item, ok: true, today: 0, todaySource: 'avg', past, recent }
         : { item, ok: false, error: '오늘 거래 없음 · 등록 매물 없음' };
     }
-    return { item, ok: true, today: minPrice, todaySource: 'min', past };
+    return { item, ok: true, today: minPrice, todaySource: 'min', past, recent };
   } catch (error: any) {
     return { item, ok: false, error: error.message };
   }
@@ -168,6 +182,14 @@ export async function GET(request: Request) {
         if (have.has(p.date)) continue;
         await saveHistoricalPrice(f.item.id, p.price, p.date, f.item.name);
         backfilled.push({ itemId: f.item.id, itemName: f.item.name, date: p.date, price: p.price });
+      }
+      // 일봉 — 실패해도(candles.json 을 못 읽는 등) 아래 평균가 저장은 그대로 간다
+      if (f.recent !== null) {
+        try {
+          await updateTodayCandle(f.item.id, f.recent);
+        } catch (error: any) {
+          console.error(`[collect-prices] 일봉 갱신 실패: ${f.item.name}`, error?.message || error);
+        }
       }
       // 오늘 값
       if (f.today > 0) {

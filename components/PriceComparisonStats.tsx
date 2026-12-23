@@ -53,6 +53,8 @@ type PriceContextType = {
   toggleComparisonLine: () => void;  // 비교선 표시 토글
   wonMode: boolean;  // 원화 환산 여부 — 켜지면 history 가격이 원 단위다
   toggleWonMode: () => void;
+  chartMode: 'line' | 'candle';  // 차트 종류 — 선(평균가) / 캔들(일봉). 캔들은 일봉을 쌓는 종목에서만
+  setChartMode: (mode: 'line' | 'candle') => void;
 };
 
 export const PriceContext = createContext<PriceContextType>({
@@ -83,6 +85,8 @@ export const PriceContext = createContext<PriceContextType>({
   toggleComparisonLine: () => {},
   wonMode: false,
   toggleWonMode: () => {},
+  chartMode: 'line',
+  setChartMode: () => {},
 });
 
 const formatPrice = (value: number, isAverage = false, noDecimal = false) => {
