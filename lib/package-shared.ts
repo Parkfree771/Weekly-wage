@@ -1375,6 +1375,28 @@ export function getRiftRunGold(level: number, prices: Record<string, number>): n
 //
 // 주입 1회 비용 = 누르는 골드 + 마력핵 10개 시세 → 마력핵 시세를 따라 움직인다. 시세를 못 받았으면 0.
 export const CONTROLLER_INFUSE_MULT = 3.11;
+// 상세 화면에서 고를 수 있는 기준 세 가지 — 목표와 쓰는 방식이 사람마다 달라서다. 갤러리 카드와 기본 선택은 CONTROLLER_INFUSE_MULT.
+// 숫자는 전부 재련 페이지의 기댓값 계산(infuseGoalOdds)으로 뽑았다. plain = 변성 없이, with = 변성을 쓸 때의 평균 주입 횟수.
+export const CONTROLLER_BASES: { mult: number; label: string; goal: string; reason: string }[] = [
+  {
+    mult: 1.18, label: '가볍게',
+    goal: '스킬 위력 1줄 중급 이상',
+    reason: '스킬 위력 한 줄을 중급 이상으로만 맞출 때. 변성 없이 평균 18.9회, 변성을 쓰면 4.8회가 들고 그동안 제어기를 12개 씁니다. (18.9 − 4.8) ÷ 12 = 1.18',
+  },
+  {
+    mult: 3.11, label: '기본',
+    goal: '스킬 위력 + 스킬 피해 2줄 하급 이상',
+    reason: '딜에 붙는 두 옵션(스킬 위력 · 스킬 피해)을 둘 다 하급 이상으로 띄울 때. 변성 없이 평균 119.1회, 변성을 쓰면 15.7회가 들고 그동안 제어기를 33.2개 씁니다. (119.1 − 15.7) ÷ 33.2 = 3.11',
+  },
+  {
+    mult: 6.71, label: '아껴 쓸 때',
+    goal: '스킬 위력 1줄 최상급 · 주입 1회에 변성 1번',
+    reason: '스킬 위력 최상급 한 줄을 노리면서 제어기를 주입 1회에 한 번만 쓸 때. 변성 없이 평균 135.0회, 쓰면 49.5회가 들고 그동안 제어기를 12.7개 씁니다. (135.0 − 49.5) ÷ 12.7 = 6.71',
+  },
+];
+// 시세 표에 이 키로 배수를 실어 보내면 그 값으로 계산한다(상세 화면의 기준 선택). 없으면 CONTROLLER_INFUSE_MULT
+export const CONTROLLER_MULT_KEY = '_controllerMult';
+const controllerMultOf = (prices: Record<string, number>) => prices[CONTROLLER_MULT_KEY] || CONTROLLER_INFUSE_MULT;
 const CONTROLLER_CORE_COUNT = 10;
 export const CONTROLLER_VALUE: Record<string, { coreId: string; coreName: string; gold: number }> = {
   'calc-controller-relic': { coreId: '66420003', coreName: '보구 마력핵', gold: 3000 },   // 보구: 주입 3,000골드 + 보구 마력핵 10개
@@ -1393,17 +1415,19 @@ export function getControllerValueNote(itemId: string | undefined, prices: Recor
   const cost = controllerInfuseCost(itemId, prices);
   if (cost <= 0) return '마력핵 시세를 받지 못해 값을 매기지 못했습니다';
   const n = (v: number) => Math.round(v).toLocaleString('ko-KR');
+  const mult = controllerMultOf(prices);
+  const basis = CONTROLLER_BASES.find((b) => b.mult === mult);
   return [
-    `마력 제어기 1개 = 마력 주입 약 ${CONTROLLER_INFUSE_MULT}회 값`,
+    `마력 제어기 1개 = 마력 주입 ${mult}회 값`,
     `주입 1회 = ${n(ctrl.gold)}G + ${ctrl.coreName} ${CONTROLLER_CORE_COUNT}개(${n(cost - ctrl.gold)}G) = ${n(cost)}G`,
-    `${CONTROLLER_INFUSE_MULT} × ${n(cost)}G = ${n(cost * CONTROLLER_INFUSE_MULT)}G`,
+    `${mult} × ${n(cost)}G = ${n(cost * mult)}G`,
     '거래소에 없는 재료라, 변성을 쓸 때 제어기 1개가 아껴 주는 평균 주입 횟수로 매겼습니다',
-    '기준: 스킬 위력 + 스킬 피해 2줄을 하급 이상으로 맞출 때 (변성 없이 평균 119.1회 → 변성을 쓰면 15.7회, 그동안 제어기 33.2개)',
+    ...(basis ? [`기준(${basis.label}): ${basis.reason}`] : []),
   ].join(String.fromCharCode(10));
 }
 
 export function getItemUnitPrice(itemId: string, prices: Record<string, number>, peonGold: number = 0): number {
-  if (CONTROLLER_VALUE[itemId]) return controllerInfuseCost(itemId, prices) * CONTROLLER_INFUSE_MULT;
+  if (CONTROLLER_VALUE[itemId]) return controllerInfuseCost(itemId, prices) * controllerMultOf(prices);
   if (itemId.startsWith(RIFT_RUN_ITEM_PREFIX)) {
     return getRiftRunGold(parseInt(itemId.slice(RIFT_RUN_ITEM_PREFIX.length), 10), prices);
   }

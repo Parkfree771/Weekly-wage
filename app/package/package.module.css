@@ -4630,3 +4630,44 @@
   box-shadow: 0 0 0 2px #4da3f0;
 }
 
+/* ── 마력 제어기 가치 기준 고르기 (상세 · 계산 결과 카드) ── */
+.ctrlBasis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.75rem 0;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+}
+
+.ctrlBasisHead { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.ctrlBasisHead strong { font-size: 0.98rem; font-weight: 800; color: var(--text-primary); }
+.ctrlBasisHead span { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); }
+
+.ctrlBasisBtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+
+.ctrlBasisBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0.55rem 0.3rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.ctrlBasisBtn b { font-family: var(--font-num), sans-serif; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
+.ctrlBasisBtn span { font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+
+.ctrlBasisBtnOn,
+.ctrlBasisBtnOn:hover { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+.ctrlBasisBtnOn b { color: #fff; }
+
+.ctrlBasisNote { margin: 0; font-size: 0.84rem; font-weight: 500; line-height: 1.55; color: var(--text-secondary); word-break: keep-all; }
+.ctrlBasisNote strong { display: block; margin-bottom: 2px; font-weight: 800; color: var(--text-primary); }

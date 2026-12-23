@@ -49,6 +49,9 @@ import {
   groupMultiResults,
   isRiftRunId,
   getControllerValueNote,
+  CONTROLLER_BASES,
+  CONTROLLER_INFUSE_MULT,
+  CONTROLLER_MULT_KEY,
   getRiftRunLevel,
   getRiftRunBreakdown,
   peonGoldPerUnit,
@@ -315,10 +318,12 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
   const [liveLoading, setLiveLoading] = useState(false);
   // 현재가 조회 실패 안내 — 몇 초 보여주고 사라진다 (점검 중이면 점검이라고 알린다)
   const [liveError, setLiveError] = useState<string | null>(null);
+  // 마력 제어기 가치 기준 — 1개를 마력 주입 몇 회분으로 볼지(CONTROLLER_BASES 중 하나). 시세 표에 실어 계산 전부에 흘려보낸다
+  const [controllerMult, setControllerMult] = useState<number>(CONTROLLER_INFUSE_MULT);
   // 이 화면의 모든 계산이 쓰는 시세 — 최저가가 켜져 있으면 평균가 위에 덮는다
   const latestPrices = useMemo(
-    () => (livePrices ? { ...avgPrices, ...livePrices } : avgPrices),
-    [avgPrices, livePrices],
+    () => ({ ...avgPrices, ...(livePrices ?? {}), [CONTROLLER_MULT_KEY]: controllerMult }),
+    [avgPrices, livePrices, controllerMult],
   );
   const [choiceSelections, setChoiceSelections] = useState<Record<number, string>>({});
   const [choiceBoxSelections, setChoiceBoxSelections] = useState<Record<number, string[]>>({});
@@ -440,6 +445,39 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
     <PeonBasisButton active={noPeon} onChange={setNoPeon} className={styles.detailLiveBtn} />
     </div>
   );
+
+  // 마력 제어기 가치 기준 고르기 — 제어기가 든 패키지에서만 보인다 (선택 · 확률 상자 안에 든 것도 포함)
+  const hasController = useMemo(() => JSON.stringify([post?.items ?? [], post?.bonusItems ?? []]).includes('calc-controller'), [post]);
+  const controllerBasis = CONTROLLER_BASES.find((b) => b.mult === controllerMult);
+  const controllerBasisBox = hasController ? (
+    <div className={styles.ctrlBasis}>
+      <div className={styles.ctrlBasisHead}>
+        <strong>마력 제어기 가치 기준</strong>
+        <span>제어기 1개 = 마력 주입 몇 회분</span>
+      </div>
+      <div className={styles.ctrlBasisBtns} role="group" aria-label="마력 제어기 가치 기준">
+        {CONTROLLER_BASES.map((b) => (
+          <button
+            key={b.mult}
+            type="button"
+            className={`${styles.ctrlBasisBtn} ${b.mult === controllerMult ? styles.ctrlBasisBtnOn : ''}`}
+            aria-pressed={b.mult === controllerMult}
+            onClick={() => setControllerMult(b.mult)}
+          >
+            <b>{b.mult}회분</b>
+            <span>{b.label}</span>
+          </button>
+        ))}
+      </div>
+      {controllerBasis && (
+        <p className={styles.ctrlBasisNote}>
+          <strong>{controllerBasis.goal}</strong>
+          {controllerBasis.reason}
+        </p>
+      )}
+      <p className={styles.ctrlBasisNote}>거래소에 없는 재료라, 변성을 쓸 때 아끼는 평균 주입 횟수로 값을 매깁니다. 목표가 어렵거나 아껴 쓸수록 1개의 값이 커집니다.</p>
+    </div>
+  ) : null;
 
   // 참조를 고정해 환율 타이핑 등 부모 리렌더마다 CommentSection(memo)이 다시 그려지지 않게 한다
   const handleCommentCountChange = useCallback((delta: number) => {
@@ -563,7 +601,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
   // 고정형 젬 상자뿐 아니라 일반 choice·선택 상자도 등록 후 시세가 역전되면 저장된 선택이 낮은 아이템일 수 있음
   const autoSelectedPostId = useRef<string | null>(null);
   useEffect(() => {
-    if (!post || Object.keys(latestPrices).length === 0) return;
+    if (!post || Object.keys(latestPrices).length <= 1) return;
     if (autoSelectedPostId.current === post.id) return;
     autoSelectedPostId.current = post.id;
     const pickBest = (items: PackageItem[]): Record<number, string> => {
@@ -612,7 +650,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
   // 시세 로드 후 N선택 재계산
   useEffect(() => {
     if (!post || !post.selectableCount || post.selectableCount <= 0) return;
-    if (Object.keys(latestPrices).length === 0) return;
+    if (Object.keys(latestPrices).length <= 1) return;
     const withValue = post.items.map((item, idx) => {
       // 선택 상자: 현재 시세 기준 최고 조합 (자동 최고가 선택 effect가 같은 조합으로 갱신하므로 표시값과 일치)
       if (item.choiceBoxCandidates && item.choiceBoxCandidates.length > 0) {
@@ -651,7 +689,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
   useEffect(() => {
     if (!post || !post.bonusSelectableCount || post.bonusSelectableCount <= 0) return;
     if (!post.bonusItems || post.bonusItems.length === 0) return;
-    if (Object.keys(latestPrices).length === 0) return;
+    if (Object.keys(latestPrices).length <= 1) return;
     const withValue = post.bonusItems.map((item, idx) => ({
       idx,
       value: getPackageItemGold(item, latestPrices, detailGoldPerWon, bcRate, bonusChoiceSelections[idx], bonusChoiceBoxSelections[idx], ticketTiers, noPeon),
@@ -993,7 +1031,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
 
   // 시세 도착 전에는 구성품 가치가 전부 0 → 이득률이 정확히 -100% 로 그려진다.
   // 잘못된 빨간 배지를 먼저 보여주지 않도록, 이득률 줄은 시세가 온 뒤에만 렌더한다.
-  const pricesReady = Object.keys(latestPrices).length > 0;
+  const pricesReady = Object.keys(latestPrices).length > 1;
 
   // 환율 기반 bcRate (100 블크 = 2750 로크)
   const bcRate = detailGoldPerWon > 0 ? detailGoldPerWon * 2750 : 0;
@@ -1048,7 +1086,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
       return bcRate > 0 ? (calcTicketUnitByItemId(item.itemId, latestPrices, bcRate, ticketTiers, noPeon) ?? 0) : (item.goldOverride || 0);
     // 가공 완료 젬 상자: 연결 젬 실시간 시세(+젬 페온) + 8,100골드
     if (PROCESSED_GEM_BOX_GEM[item.itemId])
-      return Object.keys(latestPrices).length > 0
+      return Object.keys(latestPrices).length > 1
         ? getProcessedGemBoxUnitPrice(item.itemId, latestPrices, peonGold)
         : (item.goldOverride || 0);
     // crystal 아이템 (페온·어빌리티스톤 키트는 페온 가치 제거 시 0)
@@ -1269,6 +1307,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                 {/* 환율 상자 + 작성자 버튼 — 모바일에서는 한 줄로 붙인다 */}
                 <div className={styles.resultFooter}>
                   {/* 환율 — 결과 수치와 섞이지 않게 따로 상자로 분리 */}
+                  {controllerBasisBox}
                   <div className={styles.resultRateBox}>
                     <span className={styles.resultRateBoxLabel}>환율</span>
                     <div className={styles.resultRateInput}>
@@ -1654,6 +1693,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
               {/* 환율 상자 + 작성자 버튼 — 모바일에서는 한 줄로 붙인다 */}
               <div className={styles.resultFooter}>
                 {/* 환율 — 결과 수치와 섞이지 않게 따로 상자로 분리 */}
+                {controllerBasisBox}
                 <div className={styles.resultRateBox}>
                   <span className={styles.resultRateBoxLabel}>환율</span>
                   <div className={styles.resultRateInput}>
