@@ -25,8 +25,9 @@ const CRYSTAL_BUNDLE = PRICE_BUNDLE_SIZE[CRYSTAL.id];
 
 const SALE_FEE_PERCENT = 5;
 
-// 시세 갱신 버튼 — 누르면 거래소의 현재 최저가를 받아 온다. 5분에 한 번.
-// 처음 들어왔을 때 보이는 값은 수집 시세(당일 거래 평균가)이고, 갱신하면 지금 올라와 있는 최저가로 바뀐다.
+// 시세는 거래소의 현재 최저가를 쓴다 — 들어올 때 한 번 받고, 시세 갱신 버튼으로 다시 받는다(5분에 한 번).
+// 수집 시세(latest, 당일 거래 평균가)는 가격이 급하게 움직이는 날 실제와 수십 % 벌어져서 손익 계산에 맞지 않는다.
+// 최저가를 못 받았을 때만 수집 시세로 대신한다.
 // 서버 라우트(/api/market/life-prices)도 5분 캐시라 더 자주 눌러도 같은 값이 온다.
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
 const REFRESH_KEY = 'lifeCraftRefreshedAt';
@@ -157,11 +158,23 @@ export default function LifeCraftCalculator() {
   // 시세가 도착했는지 - 그 전에는 가격이 0이라 순익이 제작 비용만큼 손해로 찍힌다
   const [loaded, setLoaded] = useState(false);
 
-  // 페이지 방문 시 최신 시세 로드
+  // 거래소 현재 최저가 — 값이 온 종목만 돌려준다 (매물이 없으면 빠진다)
+  const fetchMinPrices = async (): Promise<Record<string, number>> => {
+    const res = await fetch('/api/market/life-prices');
+    if (!res.ok) throw new Error('life-prices failed');
+    const fresh = ((await res.json()) as { prices?: Record<string, number> }).prices ?? {};
+    if (Object.keys(fresh).length === 0) throw new Error('empty');
+    return fresh;
+  };
+
+  // 페이지 방문 시 최저가 로드. 실패하면 수집 시세(평균가)로 대신한다
   useEffect(() => {
-    fetchLatestPrices()
-      .then((latest) => setPrices((prev) => ({ ...latest, ...prev })))
-      .catch(() => {})
+    fetchMinPrices()
+      .then((fresh) => {
+        setPrices((prev) => ({ ...prev, ...fresh }));
+        setMinPrice(true);
+      })
+      .catch(() => fetchLatestPrices().then((latest) => setPrices((prev) => ({ ...latest, ...prev }))).catch(() => {}))
       .finally(() => setLoaded(true));
   }, []);
 
@@ -170,7 +183,7 @@ export default function LifeCraftCalculator() {
   const [now, setNow] = useState<number>(() => Date.now());
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
-  // 지금 보이는 값이 갱신으로 받은 최저가인지 (아니면 수집 평균가)
+  // 지금 보이는 값이 거래소 최저가인지 (못 받아서 수집 평균가로 대신했으면 false)
   const [minPrice, setMinPrice] = useState(false);
   const remainMs = Math.max(0, refreshedAt + REFRESH_COOLDOWN_MS - now);
 
@@ -194,11 +207,8 @@ export default function LifeCraftCalculator() {
     setRefreshing(true);
     setRefreshFailed(false);
     try {
-      const res = await fetch('/api/market/life-prices');
-      if (!res.ok) throw new Error('refresh failed');
       // 값이 온 것만 덮는다 — 매물이 없어 빠진 종목은 보던 값을 그대로 둔다
-      const fresh = ((await res.json()) as { prices?: Record<string, number> }).prices ?? {};
-      if (Object.keys(fresh).length === 0) throw new Error('empty');
+      const fresh = await fetchMinPrices();
       setMinPrice(true);
       setPrices((prev) => ({ ...prev, ...fresh }));
       const at = Date.now();
