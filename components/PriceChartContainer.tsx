@@ -23,7 +23,7 @@ import { GoldValueHover } from './GoldValueMiniChart';
 // 처음 볼 아이템을 정해 두지 않은 방문자에게 먼저 보여 줄 종목(없으면 null — 즐겨찾기 첫 아이템으로 연다)
 const LAUNCH_DEFAULT_ITEM_ID: string | null = null;
 
-const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'engraving', 'jewel'];
+const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'engraving', 'jewel', 'archive'];
 
 // TRACKED_ITEMS를 Map으로 변환 (O(1) 조회용)
 const TRACKED_ITEMS_MAP = new Map(TRACKED_ITEMS.map(item => [item.id, item]));

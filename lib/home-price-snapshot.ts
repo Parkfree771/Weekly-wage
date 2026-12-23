@@ -9,7 +9,7 @@
 
 import { getAdminStorage } from './firebase-admin';
 import type { DashboardPrice } from '@/components/PriceDashboard';
-import { HISTORY_PREDECESSOR } from './items-to-track';
+import { HISTORY_PREDECESSOR, DELISTED_IDS } from './items-to-track';
 
 type HistoryAll = Record<string, Array<{ date: string; price: number }>>;
 
@@ -49,7 +49,8 @@ export async function loadHomePriceSnapshot(itemIds: string[]): Promise<HomePric
           if (!entries.some((x) => x.date === e.date)) entries.push({ date: e.date, price: e.price });
         }
       }
-      const todayPrice = latest[id];
+      // 내려간 종목(1부 기록)은 오늘 값을 덧붙이지 않는다 — 차트(price-history-client)와 같은 규칙
+      const todayPrice = DELISTED_IDS.has(id) ? undefined : latest[id];
       if (typeof todayPrice === 'number' && !entries.some((e) => e.date === todayKey)) {
         entries.push({ date: todayKey, price: todayPrice });
       }

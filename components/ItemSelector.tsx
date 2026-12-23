@@ -32,11 +32,13 @@ export const CATEGORY_STYLES: Record<ItemCategory, { label: string; color: strin
   gem: { label: '젬', color: '#8A2BE2', darkColor: '#4B0082', lightBg: '#F5EEFF', darkThemeColor: '#c084fc', darkBg: '#3c2a4a' },
   refine_additional: { label: '재련 추가 재료', color: '#34d399', darkColor: '#059669', lightBg: '#d1fae5', darkThemeColor: '#34d399', darkBg: '#064e3b' },
   engraving: { label: '각인서', color: '#ff9b7a', darkColor: '#E11D48', lightBg: '#fff1f2', darkThemeColor: '#f87171', darkBg: '#4d222a' },
-  jewel: { label: '보석', color: '#FF69B4', darkColor: '#C71585', lightBg: '#FFF0F5', darkThemeColor: '#f472b6', darkBg: '#4a2239' }
+  jewel: { label: '보석', color: '#FF69B4', darkColor: '#C71585', lightBg: '#FFF0F5', darkThemeColor: '#f472b6', darkBg: '#4a2239' },
+  // 1부 기록 — 지난 시세라 무채색
+  archive: { label: '1부 시세', color: '#8b93a7', darkColor: '#4b5563', lightBg: '#f1f3f7', darkThemeColor: '#a8b0c2', darkBg: '#2a3040' }
 };
 
 // 카테고리 표시 순서 정의
-const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'engraving', 'jewel'];
+const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'engraving', 'jewel', 'archive'];
 
 // 카테고리 대표 이미지 — 추적 종목 아이콘을 빌려 쓴다(데스크톱 사이드바·모바일 탭 공용). 그 카테고리 종목이 아니어도 된다
 const CATEGORY_ICON_ITEM: Record<ItemCategory, string> = {
@@ -45,6 +47,7 @@ const CATEGORY_ICON_ITEM: Record<ItemCategory, string> = {
   refine_additional: '66420014',              // 위대한 바늘
   engraving: '65203905',                      // 아드레날린 각인서
   jewel: '65043100',                           // 10레벨 광휘의 보석
+  archive: '66102007',                        // 운명의 파괴석 결정
 };
 export const CATEGORY_ICON = Object.fromEntries(
   (Object.keys(CATEGORY_ICON_ITEM) as ItemCategory[]).map((cat) => {

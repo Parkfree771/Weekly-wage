@@ -5,7 +5,7 @@
 // 아카이브(정적) + 최근(API) 병합 구조
 
 import { decodeArchive, type HistoryData } from './price-archive-format';
-import { HISTORY_PREDECESSOR } from './items-to-track';
+import { HISTORY_PREDECESSOR, DELISTED_IDS } from './items-to-track';
 
 type PriceEntry = {
   price: number;
@@ -287,7 +287,8 @@ export async function getItemPriceHistory(itemId: string, days: number = 30): Pr
 
   // 오늘 날짜 추가 (latest_prices.json)
   const todayKey = getLostArkDate();
-  const todayPrice = latest[itemId];
+  // 내려간 종목(1부 기록)은 latest 에 옛 값이 남아 있을 뿐이다 — 오늘 점으로 찍지 않는다
+  const todayPrice = DELISTED_IDS.has(itemId) ? undefined : latest[itemId];
 
   if (todayPrice !== undefined) {
     const alreadyExists = result.some(entry => entry.date === todayKey);
@@ -338,7 +339,7 @@ export async function getMultipleItemPriceHistory(
     });
 
     // 오늘 날짜 추가 (latest_prices.json)
-    const todayPrice = latest[itemId];
+    const todayPrice = DELISTED_IDS.has(itemId) ? undefined : latest[itemId];
     if (todayPrice !== undefined) {
       const alreadyExists = entries.some(entry => entry.date === todayKey);
       if (!alreadyExists) {

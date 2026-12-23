@@ -6,7 +6,7 @@ import { CATEGORY_STYLES, CATEGORY_ICON, StarIcon, chipIcon } from './ItemSelect
 import { ColoredItemName } from '@/lib/components/ColoredItemName';
 import styles from './FavoritePicker.module.css';
 
-const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'engraving', 'jewel'];
+const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'engraving', 'jewel', 'archive'];
 const ITEM_BY_ID = new Map(TRACKED_ITEMS.map((i) => [i.id, i]));
 
 // 검색 — 띄어쓰기 무시, 대소문자 무시

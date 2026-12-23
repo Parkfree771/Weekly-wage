@@ -169,6 +169,9 @@
   cursor: pointer;
 }
 
+/* 다섯 번째(1부 시세)는 혼자 남는 칸이라 한 줄을 다 쓴다 */
+.catTile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 .catTile .catIcon {
   width: 44px;
   height: 44px;
