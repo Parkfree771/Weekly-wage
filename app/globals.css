@@ -748,8 +748,9 @@ html, body {
   position: relative;
 }
 
-/* 메뉴 사이 구분점 */
+/* 메뉴 사이 구분선 — 묶음마다 세로 선 하나. 드롭다운끼리 붙은 자리(예전엔 빠져 있었다)도 포함 */
 .navbar-nav-link + .nav-dropdown-wrapper::before,
+.nav-dropdown-wrapper + .nav-dropdown-wrapper::before,
 .nav-dropdown-wrapper + .navbar-nav-link::before,
 .navbar-nav-link + .navbar-nav-link::before {
   content: '';
@@ -757,10 +758,10 @@ html, body {
   left: -5px;
   top: 50%;
   transform: translateY(-50%);
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background-color: var(--border-color);
+  width: 1px;
+  height: 16px;
+  background-color: var(--text-muted);
+  opacity: 0.45;
 }
 
 .navbar-nav-link:hover {

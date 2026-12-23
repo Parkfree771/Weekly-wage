@@ -13,7 +13,6 @@ import TrendArrow from './TrendArrow';
 import WonPrice from './WonPrice';
 import { GOLD_VALUE_POINTS, getGoldValueAt } from '@/lib/gold-value';
 import type { TooltipProps, CustomDotProps } from '@/types/recharts';
-import soonStyles from './ChartComingSoon.module.css';
 
 /** 차트 날짜 키(YYYY-MM-DD) → 축·툴팁 표시(M/D) */
 const toAxisLabel = (key: unknown): string => {
@@ -61,12 +60,6 @@ type PriceEntry = {
 // 목록과 색은 lib/price-events.ts 한 곳에서 가져온다.
 const EVENTS = PRICE_EVENTS;
 
-// 2부 업데이트(성휘 등 pending 아이템 수집 시작) — 빈 차트 커밍순 안내의 D-day 기준
-const LAUNCH_DATE_KST = '2026-12-23';
-const daysUntilLaunch = () => {
-  const todayKst = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
-  return Math.round((Date.parse(LAUNCH_DATE_KST) - Date.parse(todayKst)) / 86400_000);
-};
 
 // 수요일 점 색상 (PriceComparisonStats 통계바 우측 보색과 일치)
 const EVENT_DOT_COLOR_BY_CATEGORY: Record<string, string> = {
@@ -339,7 +332,6 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  const launchDday = isMounted ? daysUntilLaunch() : 0;
 
   // 커스텀 가격선 관련 state
   const [customPriceLines, setCustomPriceLines] = useState<CustomPriceLines>({});
@@ -1518,31 +1510,6 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
           <div className="text-center py-5">
             <Spinner animation="border" variant="success" />
             <p className="mt-3" style={{ color: 'var(--text-muted)' }}>데이터 로딩 중...</p>
-          </div>
-        ) : history.length === 0 && selectedItem.pending ? (
-          <div
-            className={soonStyles.wrap}
-            style={fillHeight ? { flex: 1, minHeight: isMobile ? '350px' : '500px' } : { height: isMobile ? '350px' : '500px' }}
-          >
-            <svg className={soonStyles.ghost} viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
-              {[60, 120, 180, 240].map((y) => (
-                <line key={y} className={soonStyles.ghostGrid} x1="0" x2="600" y1={y} y2={y} vectorEffect="non-scaling-stroke" />
-              ))}
-              <polyline
-                className={soonStyles.ghostLine}
-                points="0,210 60,196 120,204 180,170 240,182 300,150 360,160 420,124 480,138 540,104 600,112"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-            <div className={soonStyles.card}>
-              <div className={soonStyles.badgeRow}>
-                <span className={soonStyles.badge}>COMING SOON</span>
-                {launchDday > 0 && <span className={soonStyles.dday}>D-{launchDday}</span>}
-              </div>
-              <div className={soonStyles.date}>12월 23일</div>
-              <p className={soonStyles.title}>2부 업데이트 당일부터 시세 수집 시작</p>
-              <p className={soonStyles.sub}>거래소에 첫 매물이 올라오는 대로 이 자리에 차트가 그려집니다</p>
-            </div>
           </div>
         ) : history.length === 0 ? (
           <div className="text-center py-5">

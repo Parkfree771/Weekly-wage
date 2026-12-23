@@ -50,6 +50,29 @@
   to = "/raid-gold"
   status = 301
 
+# 완갑 시뮬 폐지(2026-12-23, 2부 업데이트) — 완갑이 슬롯 재련으로 합쳐져 재련 시뮬로 넘긴다.
+[[redirects]]
+  from = "/wangap"
+  to = "/refining"
+  status = 301
+
+# 성장 시뮬(/growth) · 마력 주입 시뮬(/mana-infusion)을 재련 페이지 한 주소로 합쳤다(2026-12-23).
+[[redirects]]
+  from = "/growth"
+  to = "/refining"
+  status = 301
+
+[[redirects]]
+  from = "/mana-infusion"
+  to = "/refining"
+  status = 301
+
+# 광휘 · 성휘 보석 페이지 삭제(2026-12-23).
+[[redirects]]
+  from = "/gem"
+  to = "/refining"
+  status = 301
+
 # ─── 주간 레이드·더보기 효율 -> 레이드 클골 정리 통합 ───
 # 두 페이지 기능을 한 페이지로 합쳤다. 검색 유입·즐겨찾기가 404 로 끊기지 않게 301 로 넘긴다.
 [[redirects]]

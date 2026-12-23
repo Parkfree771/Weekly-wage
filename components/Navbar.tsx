@@ -73,20 +73,11 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: '재련',
-    colorClass: 'nav-refining',
-    items: [
-      { href: '/refining', label: '재련 시뮬', icon: '/nav/refining.webp' },
-      { href: '/wangap', label: '완갑 시뮬', icon: '/nav/wangap.webp' },
-    ],
-  },
-  {
     label: '성장',
     colorClass: 'nav-refining',
     items: [
-      { href: '/growth', label: '연마 · 재련 · 마력 주입', badge: 'NEW' },
-      { href: '/mana-infusion', label: '마력 주입 시뮬', badge: 'NEW' },
-      { href: '/gem', label: '광휘 · 성휘 보석', badge: 'NEW' },
+      { href: '/refining', label: '성장', icon: '/nav/growth.webp', badge: 'NEW' },
+      { href: '/companion', label: '동료', icon: '/nav/companion.webp', badge: 'NEW' },
     ],
   },
   {
@@ -141,10 +132,7 @@ export default function Navbar() {
 
   const getNavClass = (href: string) => {
     const pageClass = href === '/refining' ? 'nav-refining' :
-                      href === '/wangap' ? 'nav-refining' :
-                      href === '/growth' ? 'nav-refining' :
-                      href === '/gem' ? 'nav-refining' :
-                      href === '/mana-infusion' ? 'nav-refining' :
+                      href === '/companion' ? 'nav-refining' :
                       href === '/life-master' ? 'nav-life' :
                       href === '/hell-reward' ? 'nav-hell' :
                       href === '/package' ? 'nav-package' :

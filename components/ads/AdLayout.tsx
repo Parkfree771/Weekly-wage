@@ -26,19 +26,8 @@ function getPageConfig(pathname: string): PageConfig {
   // 도킹형일 땐 광고가 프로모 높이(약 166px)+간격 아래로 밀려 카테고리보다 조금 낮았다.
   // 2026-11-03: 띠에서 배경 그림을 걷어내고 카드 한 줄 높이(min-height 176)로 줄였다 — 줄어든 92 만큼 올린다(300 → 208).
   if (pathname === '/') return { contentWidth: 1400, adTop: 208 };
-  // adTop 200 = "검색창" 상자 상단과 나란히(직접 요청으로 기존 110에서 크게 내림).
-  // appPromoTop 0 = 도킹 모드로 전환 — 왼쪽 인기 페이지 박스·오른쪽 앱 프로모를 레일 위에 얹고
-  // 광고는 그 아래로. (예전엔 튜닝값이 없어 광고가 뜨면 프로모를 아예 숨겼다)
+  // adTop 200 = "검색창" 상자 상단과 나란히. appPromoTop 0 = 도킹 모드(레일 위 자리 채움 아래로 광고).
   if (pathname === '/refining') return { contentWidth: 1400, adTop: 200, appPromoTop: 0 };
-  // adTop 409 = "완갑 강화" 박스(시뮬레이터 stageCol) 상단과 나란히(왼쪽 광고 기준).
-  // appPromoTop 148 = 그 위 "장비 선택" 패널 상단과 나란히. 오른쪽 광고는 프로모 아래
-  // 실측 간격(dockedAdMarginTop)으로 왼쪽 광고와 정확히 같은 높이에 맞춰짐.
-  if (pathname === '/wangap') return { contentWidth: 1400, adTop: 409, appPromoTop: 148 };
-  // contentWidth 1360 = 시뮬·정리 상자 최대 폭 1320 + 페이지 좌우 여백 16×2 (+여유 8).
-  // adTop 60 = 제목 아래 시뮬 탭 줄 상단 부근(페이지 위 여백 16 + 제목 약 45). 실측 전 값이라 어긋나면 이 숫자만 조정.
-  if (pathname === '/growth' || pathname === '/mana-infusion') return { contentWidth: 1360, adTop: 60 };
-  // contentWidth 1040 = 본문 최대 폭 1000 + 좌우 여백. adTop 60 = 제목 아래 첫 상자 부근(실측 전 값).
-  if (pathname === '/gem') return { contentWidth: 1040, adTop: 60 };
   // contentWidth 1240 = 페이지 컨테이너 최대 폭. adTop 250 = 제목·검색창을 지나 첫 구역 상단 부근.
   if (pathname === '/raid-gold') return { contentWidth: 1240, adTop: 250 };
   // adTop 200 = "메인 카드"(아이템 선택+가격 입력) 상자 상단과 나란히(기존 110에서 크게 내림).
@@ -104,7 +93,7 @@ const AD_ZOOM_COMPENSATE = 1 / DESKTOP_ZOOM;
 // /extreme 은 3막·종막 출시 전 "COMING SOON" 화면이라 빠져 있었다(제작 중 화면 광고 금지 정책) —
 // 2026-09-18 GM노트로 난이도별 보상·칭호·제작소가 공개돼 본문을 채우면서 다시 넣었다.
 const RAIL_PAGES = new Set([
-  '/', '/refining', '/wangap', '/growth', '/package',
+  '/', '/refining', '/package',
   '/raid-gold', '/life-master', '/mypage',
   '/cathedral', '/cerka', '/belgardin', '/hell-reward',
   '/extreme', '/engraving',
@@ -121,10 +110,10 @@ function isRailPage(pathname: string): boolean {
 // 이 페이지들의 광고 높이(appPromoTop + 프로모 높이 + 간격)는 그 칸 기준으로 맞춰져 있어,
 // 프로모를 보이지 않는 자리 채움으로만 남긴다(아래 renderPromoSlot). 왼쪽 자리 채움 위에는
 // /package 의 아제나 타일이 포털로 얹힌다.
-const APP_PROMO_PAGES = new Set(['/', '/refining', '/wangap', '/package', '/mypage']);
+const APP_PROMO_PAGES = new Set(['/', '/refining', '/package', '/mypage']);
 
 // 앱 프로모 세로 위치 기본값 — 상단 네비(52px) 바로 아래 고정 간격. 페이지별로 다른 콘텐츠 블록에
-// 어깨를 맞춰야 하면 getPageConfig에서 appPromoTop으로 오버라이드(예: /wangap, /package)
+// 어깨를 맞춰야 하면 getPageConfig에서 appPromoTop으로 오버라이드(예: /package)
 const APP_PROMO_TOP = 66;
 
 /** 왼쪽 레일 프로모 자리에 페이지가 포털로 위젯을 얹을 때 쓰는 타깃 id (도킹 모드에서만 존재) */
