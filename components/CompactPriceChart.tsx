@@ -7,6 +7,7 @@ import { yAxisWidth } from '@/lib/axis-label-width';
 import { smallIcon } from '@/lib/format-price';
 import { TrackedItem, CANDLE_ITEM_IDS } from '@/lib/items-to-track';
 import { fetchCandles, type Candle } from '@/lib/price-history-client';
+import { PRICE_BUNDLE_SIZE } from '@/data/priceItems';
 import { PRICE_EVENTS, SPECIAL_EVENT_DOT_COLOR_BY_CATEGORY } from '@/lib/price-events';
 import { PriceContext } from './PriceComparisonStats';
 import { ColoredItemName } from '@/lib/components/ColoredItemName';
@@ -1374,6 +1375,10 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
   // 평균값 눈금은 굵게(800) 찍히니 굵은 폭으로 잰다. dx 5 = 아래 tick 의 dx={-5}
   const mobileYWidth = yAxisWidth(mobileYTicks.map(formatMobileY), 12, { fontWeight: 800, dx: 5 });
   const effectiveAvg = isZoomed || candleMode ? visibleAveragePrice : averagePrice;
+  // 거래소에서 묶음으로 파는 재료(생명의 결정 · 운명의 파괴석 등 100개) — 차트 값이 묶음 가격임을 이름 아래에 적는다.
+  // 파편 주머니(3000)는 주머니 1개가 한 단위라 적지 않는다
+  const bundleSize = selectedItem ? PRICE_BUNDLE_SIZE[selectedItem.id] ?? 1 : 1;
+  const bundleNote = bundleSize > 1 && bundleSize <= 100 ? ` · ${bundleSize}개 묶음 가격` : '';
 
   // 골드 가치 구간 — 원화로 보기 중에만, 지금 보이는 범위를 lib/gold-value.ts 점 날짜로
   // 나눈다. 구간마다 차트 위 여백에 "100골드 = 14원 → 10원" 알약 배지, 점 날짜에는 세로 점선.
@@ -1487,7 +1492,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                       <ColoredItemName name={selectedItem.displayName || selectedItem.name} />
                     </h5>
                     <small style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
-                      {selectedItem.type === 'market' ? '거래소' : '경매장'}
+                      {selectedItem.type === 'market' ? '거래소' : '경매장'}{bundleNote}
                     </small>
                   </>
                 )}
@@ -1623,7 +1628,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                       <ColoredItemName name={selectedItem.displayName || selectedItem.name} />
                     </h6>
                     <small style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                      {selectedItem.type === 'market' ? '거래소' : '경매장'}
+                      {selectedItem.type === 'market' ? '거래소' : '경매장'}{bundleNote}
                     </small>
                   </>
                 )}
