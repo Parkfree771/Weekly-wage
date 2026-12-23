@@ -9,6 +9,7 @@ import styles from './page.module.css';
 import type { ItemQuote } from '@/components/ItemSelector';
 import type { PackagePost } from '@/types/package';
 import MarketHero from '@/components/MarketHero';
+import GrowthShopEfficiency from '@/components/GrowthShopEfficiency';
 import { PriceChartProvider } from '@/components/PriceChartContainer';
 
 // 차트 틀(카테고리·아이템 버튼)은 서버에서도 그린다 — 서버가 넘긴 시세(initialQuotes)가 아이템 버튼에
@@ -82,6 +83,11 @@ export default function HomeClient({ initialQuotes, packages }: {
             <AdBanner />
           </div>
         </PriceChartProvider>
+
+        {/* 성장 이관 상점 교환 효율 — 주화 1개당 골드 가치 순위 (2부 재료 시세 연결) */}
+        <div className={styles.homeBlock}>
+          <GrowthShopEfficiency initialQuotes={initialQuotes} />
+        </div>
 
         {/* 사이트 소개 — 홈의 유일한 h1. 2026-09-04 접기 토글 제거: 항상 노출 */}
         <div className="mt-4 mt-md-5">

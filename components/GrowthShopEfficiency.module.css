@@ -1,0 +1,73 @@
+/* 성장 이관 상점 교환 효율 — 홈 맨 아래. 품목마다 카드 한 장: 순위 · 그림 · 이름 · 주화 1개당 골드 */
+
+.card {
+  padding: 1.1rem 1.2rem 1.2rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+}
+
+.head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.head h2 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-primary); }
+.head span { display: inline-flex; align-items: center; gap: 4px; font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); }
+.head span img { width: 18px; height: 18px; object-fit: contain; }
+
+.grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.7rem; }
+
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.9rem 0.6rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--color-primary-light);
+  text-align: center;
+}
+
+.itemBest { border: 2px solid var(--color-primary); }
+
+/* 순위 — 카드 맨 위 가운데 큰 알약. 1 · 2 · 3위는 금 · 은 · 동 */
+.rank {
+  min-width: 3.4rem;
+  margin-bottom: 0.35rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: var(--card-bg);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.rank1 { background: #f5b800; color: #3a2a00; }
+.rank2 { background: #aab4c4; color: #1c2430; }
+.rank3 { background: #cd8b4f; color: #2e1a08; }
+
+.icon { width: 60px; height: 60px; object-fit: contain; }
+.name { font-size: 1rem; font-weight: 800; line-height: 1.3; color: var(--text-primary); word-break: keep-all; }
+.amount { font-family: var(--font-num), var(--font-mono), monospace; font-size: 0.95rem; font-weight: 700; color: var(--text-secondary); }
+
+/* 주화 1개 = 골드 얼마 */
+.eff { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; width: 100%; margin-top: 0.5rem; padding: 0.55rem 0.3rem; border-radius: 12px; background: var(--card-bg); }
+.eff .coin { width: 36px; height: 36px; object-fit: contain; }
+.eff .gold { width: 26px; height: 26px; object-fit: contain; }
+.eff i { font-style: normal; font-size: 0.92rem; font-weight: 800; color: var(--text-secondary); white-space: nowrap; }
+.eff b { font-family: var(--font-num), var(--font-mono), monospace; font-size: 1.9rem; font-weight: 800; line-height: 1.1; color: var(--gold-text); font-variant-numeric: tabular-nums; }
+.eff em { font-style: normal; font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
+
+.rel { font-size: 0.86rem; font-weight: 800; color: var(--text-secondary); }
+.itemBest .rel { color: var(--color-primary); }
+
+.cost { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; font-family: var(--font-num), var(--font-mono), monospace; font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cost img { width: 18px; height: 18px; object-fit: contain; }
+
+@media (max-width: 992px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .eff b { font-size: 1.6rem; }
+}
