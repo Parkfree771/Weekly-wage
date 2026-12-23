@@ -642,7 +642,6 @@ export function PriceChartProvider({ children, initialQuotes }: {
                         key={cat}
                         type="button"
                         className={`${styles.catTile} ${isSelected ? styles.catTileOn : ''}`}
-                        style={catVars(CATEGORY_STYLES[cat])}
                         onClick={() => handleSelectCategory(cat)}
                         aria-pressed={isSelected}
                       >
@@ -652,15 +651,13 @@ export function PriceChartProvider({ children, initialQuotes }: {
                             <img src={CATEGORY_ICON[cat]} alt="" width={40} height={40} decoding="async" />
                           )}
                         </span>
-                        <span className={styles.catTileName}>{CATEGORY_STYLES[cat].label}</span>
+                        <span className={styles.catTileText}>
+                          <b>{CATEGORY_STYLES[cat].label}</b>
+                          <small>{CATEGORY_ITEM_COUNT[cat]}종</small>
+                        </span>
                       </button>
                     );
                   })}
-                </div>
-
-                <div className={styles.listHead}>
-                  <b>{categoryStyle.label}</b>
-                  <span>{currentCategoryItems.length}종</span>
                 </div>
 
                 <div className={styles.itemList}>

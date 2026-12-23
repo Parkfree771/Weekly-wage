@@ -558,23 +558,22 @@ export const TRACKED_ITEMS: TrackedItem[] = [
   },
 
   // === 7. 보석 ===
-  // 2부 성휘 — 2026-12-23 업데이트부터 거래소 거래(경매장 폐지). ID 공개 전이라 pending.
-  // 그때까지 차트는 비워 두고 커밍순 안내를 띄운다(CompactPriceChart).
+  // 2부 성휘 — 2026-12-23 업데이트부터 거래소 거래 (ID는 거래소 API 조회로 확인)
   {
-    id: 'gem_seonghwi_11',
+    id: '65043110',
     name: '11레벨 성휘의 보석',
     type: 'market',
+    categoryCode: 210000,
     icon: '/gem-seonghwi-11.webp',
-    iconBorderColor: '#C71585', // 보석
-    pending: true
+    iconBorderColor: '#C71585' // 보석
   },
   {
-    id: 'gem_seonghwi_12',
+    id: '65043120',
     name: '12레벨 성휘의 보석',
     type: 'market',
+    categoryCode: 210000,
     icon: '/gem-seonghwi-12.webp',
-    iconBorderColor: '#C71585', // 보석
-    pending: true
+    iconBorderColor: '#C71585' // 보석
   },
   // 2부 광휘 — 2026-12-23 부터 거래소 거래 (ID는 거래소 API 조회로 확인)
   {
@@ -629,7 +628,7 @@ export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
     refine_additional: [], // 2부에서는 종목 없음 — 불씨 · 바늘은 성장 재료에 둔다
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],
-    jewel: ['65043070', '65043080', '65043090', '65043100', 'gem_seonghwi_11', 'gem_seonghwi_12']
+    jewel: ['65043070', '65043080', '65043090', '65043100', '65043110', '65043120']
   };
 
   const ids = categoryMap[category] || [];
@@ -648,7 +647,7 @@ export function findItemById(itemId: string): { item: TrackedItem; category: Ite
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
     refine_additional: [], // 2부에서는 종목 없음 — 불씨 · 바늘은 성장 재료에 둔다
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],
-    jewel: ['65043070', '65043080', '65043090', '65043100', 'gem_seonghwi_11', 'gem_seonghwi_12']
+    jewel: ['65043070', '65043080', '65043090', '65043100', '65043110', '65043120']
   };
 
   const item = TRACKED_ITEMS.find(i => i.id === itemId);
