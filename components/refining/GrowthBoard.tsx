@@ -268,6 +268,9 @@ interface GoalCost {
   gold: number;                // 누르는 골드
   matGold: number;             // 재료의 거래소 시세 환산
   mats: { icon: string | null; name: string; count: number; gold: number }[];
+  // 마력 주입: 이 목표에서 마력 제어기 1개가 아껴 주는 값. mult = 주입 몇 회분인지, gold = 그 골드(마력핵 시세 포함)
+  //   (변성 없이 드는 평균 주입 횟수 − 변성을 쓸 때의 평균 주입 횟수) ÷ 그동안 쓴 제어기 수
+  controller?: { mult: number; gold: number; plainTries: number };
   // 연마: 줄별 풀이. done = 지금 효과가 이미 목표를 채움 / open = 열린 줄
   lines?: { line: number; chance: number; tries: number; done: boolean; open: boolean }[];
 }
@@ -282,10 +285,11 @@ const LINE_ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 
 const oddsCache = new Map<string, { chance: number; controllers: number }>();
 // 주입 1회(3줄 새로 뽑기 + 변성 최대 3회)로 목표를 전부 채울 확률과, 그때 쓰는 제어기 평균 개수.
 // 변성은 한 줄의 종류 또는 등급 하나만 다시 뽑으므로, 매번 성공 확률이 가장 높아지는 줄 · 항목을 고른다고 본다(목표를 채우면 멈춘다).
-function infuseGoalOdds(goal: InfuseGoal): { chance: number; controllers: number } {
+// tries = 주입 1회에 쓸 수 있는 변성 횟수. 0 을 주면 변성 없이 주입만 할 때의 확률이 나온다(제어기 값을 매길 때 쓴다)
+function infuseGoalOdds(goal: InfuseGoal, tries: number = TRANSMUTE_TRIES): { chance: number; controllers: number } {
   const want = goal.filter(w => w.type >= 0);
   if (want.length === 0) return { chance: 0, controllers: 0 };
-  const cacheKey = want.map(w => `${w.type}.${w.grade}`).sort().join('|');
+  const cacheKey = `${want.map(w => `${w.type}.${w.grade}`).sort().join('|')}#${tries}`;
   const cached = oddsCache.get(cacheKey);
   if (cached) return cached;
   // 계산을 가볍게 — 목표에 없는 종류는 '그 밖' 하나로, 등급은 목표 등급 경계로만 나눈다
@@ -331,7 +335,7 @@ function infuseGoalOdds(goal: InfuseGoal): { chance: number; controllers: number
     // 순서만 다른 조합은 한 번만 계산하고 경우의 수를 곱한다
     const ways = x === y && y === z ? 1 : x === y || y === z ? 3 : 6;
     const pr = ways * pLine[x] * pLine[y] * pLine[z];
-    const [v, used] = solve([x, y, z], TRANSMUTE_TRIES);
+    const [v, used] = solve([x, y, z], tries);
     chance += pr * v;
     controllers += pr * used;
   }
@@ -658,7 +662,13 @@ export default function GrowthBoard() {
       const tries = 1 / chance;
       const m = infuseMatOf(s);
       const core = tries * INFUSE_MAT_COUNT;
+      // 제어기 1개의 값 — 변성 없이 주입만 할 때와 비교해 아낀 주입 횟수를 쓴 제어기 수로 나눈다
+      const plain = infuseGoalOdds(infuseGoals[curKey] ?? [], 0).chance;
+      const used = tries * controllers;
+      const mult = plain > 0 && used > 0 ? (1 / plain - tries) / used : 0;
+      const infuseOnce = infuseGoldOf(curKey) + INFUSE_MAT_COUNT * (prices[MAT_PRICE_ID[m.icon]] ?? 0);
       return {
+        controller: mult > 0 ? { mult, gold: mult * infuseOnce, plainTries: 1 / plain } : undefined,
         chance, tries, polishes: 0, gold: tries * infuseGoldOf(curKey), matGold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0),
         mats: [
           { icon: m.icon, name: m.name, count: core, gold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0) },
@@ -1149,7 +1159,7 @@ export default function GrowthBoard() {
       <div className={styles.probHead}>
         <h2>{tab === 'polish' ? '효과 목표 기댓값' : '옵션 목표 기댓값'}</h2>
         {goalCost && (goalCost.chance != null
-          ? <span>주입 1회 확률 {pct4(goalCost.chance)} · 평균 {goalCost.tries.toFixed(1)}회 주입</span>
+          ? <span>주입 1회 확률 {pct4(goalCost.chance)} · 평균 {goalCost.tries.toFixed(1)}회 주입{goalCost.controller ? ` · 마력 제어기 1개 = 주입 ${goalCost.controller.mult.toFixed(2)}회 값 (${fmt(goalCost.controller.gold)}골드)` : ''}</span>
           : <span>평균 효과 변환 {goalCost.tries.toFixed(1)}회{goalCost.polishes > 0 ? ` · 잠긴 줄을 여는 연마 ${goalCost.polishes}회 포함` : ''}</span>)}
       </div>
       {!goalCost ? (
@@ -1183,6 +1193,13 @@ export default function GrowthBoard() {
             <li>주입 1회에 3줄을 새로 뽑고, 변성 3회로 한 줄의 종류나 등급 하나씩을 다시 뽑습니다. 변성을 매번 가장 유리한 칸에 쓴다고 보면 주입 1회에 목표가 다 맞을 확률은 {pct4(goalCost.chance)} 입니다.</li>
             <li>평균 주입 횟수 = 1 ÷ {pct4(goalCost.chance)} = {goalCost.tries.toFixed(1)}회. 목표는 어느 줄에 뜨든 인정하고, 고른 등급보다 높은 등급이 떠도 성공으로 칩니다.</li>
             <li>총 소모 골드 = 누르는 골드 + 마력핵 거래소 시세. 마력 제어기는 거래소에 없어 개수만 셉니다.</li>
+            {goalCost.controller && (
+              <li>
+                마력 제어기 1개의 값 — 변성 없이 주입만 하면 평균 {goalCost.controller.plainTries.toFixed(1)}회, 변성을 쓰면 평균 {goalCost.tries.toFixed(1)}회가 듭니다.
+                아낀 주입 횟수를 그동안 쓴 제어기 수로 나누면 제어기 1개가 주입 {goalCost.controller.mult.toFixed(2)}회분이고,
+                지금 시세의 주입 1회 비용(누르는 골드 + 마력핵 {INFUSE_MAT_COUNT}개)으로는 {fmt(goalCost.controller.gold)}골드입니다. 목표를 어렵게 잡을수록 값이 커집니다.
+              </li>
+            )}
           </ul>
         </details>
       )}

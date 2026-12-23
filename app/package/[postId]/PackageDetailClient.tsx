@@ -48,6 +48,7 @@ import {
   calculateGachaItemGold,
   groupMultiResults,
   isRiftRunId,
+  getControllerValueNote,
   getRiftRunLevel,
   getRiftRunBreakdown,
   peonGoldPerUnit,
@@ -1758,7 +1759,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                   <div
                     key={idx}
                     className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${!isChecked ? styles.itemCardUnchecked : ''}`}
-                    title={isRiftRun ? riftRunTooltip(effectiveItemId) : undefined}
+                    title={isRiftRun ? riftRunTooltip(effectiveItemId) : getControllerValueNote(item.itemId, latestPrices) ?? undefined}
                   >
                     <label className={styles.itemCardCheckLabel} onClick={(e) => e.stopPropagation()}>
                       <input
@@ -2123,7 +2124,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                   <div
                     key={idx}
                     className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${bonusSelectable && !isBonusChecked ? styles.itemCardUnchecked : ''}`}
-                    title={isRiftRun ? riftRunTooltip(effectiveChoiceId) : undefined}
+                    title={isRiftRun ? riftRunTooltip(effectiveChoiceId) : getControllerValueNote(item.itemId, latestPrices) ?? undefined}
                   >
                     {bonusSelectable && (
                       <label className={styles.itemCardCheckLabel} onClick={(e) => e.stopPropagation()}>

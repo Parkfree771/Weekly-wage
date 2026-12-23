@@ -36,6 +36,7 @@ import {
   getAzenaRefineBoxContents,
   getAzenaShareRows,
   type AzenaOptions,
+  AZENA_VALUE_PENDING,
 } from '@/lib/azena-blessing';
 import { useAzenaEventActive } from './useAzenaEvent';
 import { fetchLatestPrices } from '@/lib/price-history-client';
@@ -379,13 +380,13 @@ export default function AzenaBlessingDetail() {
                 </div>
               )}
 
-              {goldPerWon > 0 && (
+              {(goldPerWon > 0 || AZENA_VALUE_PENDING) && (
                 <div className={styles.resultRow}>
                   <span className={styles.resultRowLabel}>
                     {eventOn ? `${AZENA_EVENT.tag} 기대 효율` : '기대 효율'}
-                    {eventOn && <span className={az.singleNote}>단품 {benefit >= 0 ? '+' : ''}{benefit.toFixed(1)}%</span>}
+                    {eventOn && !AZENA_VALUE_PENDING && <span className={az.singleNote}>단품 {benefit >= 0 ? '+' : ''}{benefit.toFixed(1)}%</span>}
                   </span>
-                  <BenefitBadge v={eventOn ? eventBenefit : benefit} />
+                  {AZENA_VALUE_PENDING ? <span className={styles.resultRowLabel}>가치 평가 중</span> : <BenefitBadge v={eventOn ? eventBenefit : benefit} />}
                 </div>
               )}
 

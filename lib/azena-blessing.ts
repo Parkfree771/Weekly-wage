@@ -9,6 +9,9 @@ import { calcEngravingExpectedValue } from '@/lib/hell-reward-calc';
 import { ICON_TINTS } from '@/lib/package-icon-tints';
 
 export const AZENA_POST_ID = 'azena-blessing';
+// 2부(2026-12-23)에서 아제나의 축복 구성이 바뀌었다 — 새 구성으로 다시 계산하기 전까지
+// 카드 · 상세의 기대 효율 자리에 숫자 대신 '가치 평가 중'을 보여 준다. 계산을 고치면 false 로.
+export const AZENA_VALUE_PENDING = true;
 export const AZENA_TITLE = '아제나의 축복 [28일]';
 /** 갤러리 카드 아트 위처럼 좁은 자리에서 쓰는 짧은 이름 (기간 표기 제외) */
 export const AZENA_SHORT_TITLE = '아제나의 축복';

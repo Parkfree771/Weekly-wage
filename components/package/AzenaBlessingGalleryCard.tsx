@@ -18,6 +18,7 @@ import {
   calcAzenaBenefit,
   getAzenaShareRows,
   type AzenaOptions,
+  AZENA_VALUE_PENDING,
 } from '@/lib/azena-blessing';
 import { useAzenaEventActive } from './useAzenaEvent';
 import { BenefitPct } from './PackageGalleryCard';
@@ -274,13 +275,13 @@ function AzenaBlessingGalleryCard({ latestPrices, commonWonPer100Gold = 0 }: Pro
             </div>
           )}
 
-          {goldPerWon > 0 && (
+          {(goldPerWon > 0 || AZENA_VALUE_PENDING) && (
             <div className={`${styles.resultRow} ${styles.resultRowKey}`}>
               <span className={styles.resultLabel}>
                 {eventOn ? `${AZENA_EVENT.tag} 기대 효율` : '기대 효율'}
-                {eventOn && <span className={az.singleNote}>단품 {benefit >= 0 ? '+' : ''}{benefit.toFixed(1)}%</span>}
+                {eventOn && !AZENA_VALUE_PENDING && <span className={az.singleNote}>단품 {benefit >= 0 ? '+' : ''}{benefit.toFixed(1)}%</span>}
               </span>
-              <BenefitPct v={eventOn ? eventBenefit : benefit} />
+              {AZENA_VALUE_PENDING ? <span className={styles.resultLabel}>가치 평가 중</span> : <BenefitPct v={eventOn ? eventBenefit : benefit} />}
             </div>
           )}
 

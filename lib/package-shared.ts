@@ -328,6 +328,17 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   { id: 'great-needle', icon: '/growth/great_needle.png', name: '위대한 바늘', keywords: ['바늘'], type: 'simple', itemId: '66420014' },
   { id: 'core-relic', icon: '/growth/core_relic.png', name: '보구 마력핵', keywords: ['마력핵'], type: 'simple', itemId: '66420003' },
   { id: 'core-acc', icon: '/growth/core_acc.png', name: '장신구 마력핵', keywords: ['마력핵'], type: 'simple', itemId: '66420001' },
+  // 마력 제어기 2종 — 거래소에 없지만 가치를 산정해 시세에 연동한다(CONTROLLER_VALUE, getItemUnitPrice)
+  // 그 밖의 거래소에 없는 2부 재료 — 시세를 붙일 수 없어 가치 0 으로 둔다(값을 정하면 fixedGold 만 고치면 된다)
+  { id: 'controller-relic', icon: '/growth/controller_relic.png', name: '보구 마력 제어기', keywords: ['제어기', '변성'], type: 'simple', itemId: 'calc-controller-relic' },
+  { id: 'controller-acc', icon: '/growth/controller_acc.png', name: '장신구 마력 제어기', keywords: ['제어기', '변성'], type: 'simple', itemId: 'calc-controller-acc' },
+  { id: 'tune-weapon', icon: '/growth/tune_weapon.png', name: '고대 무기 조율석', keywords: ['조율석', '변환'], type: 'fixed', fixedGold: 0 },
+  { id: 'tune-armor', icon: '/growth/tune_blue.png', name: '고대 방어구 조율석', keywords: ['조율석', '변환'], type: 'fixed', fixedGold: 0 },
+  { id: 'tune-relic', icon: '/growth/tune_purple.png', name: '고대 보구 조율석', keywords: ['조율석', '변환'], type: 'fixed', fixedGold: 0 },
+  { id: 'tune-acc', icon: '/growth/tune_acc.png', name: '고대 장신구 조율석', keywords: ['조율석', '변환'], type: 'fixed', fixedGold: 0 },
+  { id: 'growth-coin', icon: '/destiny-growth-coin.png', name: '운명의 성장 주화', keywords: ['주화', '성장 주화'], type: 'fixed', fixedGold: 0 },
+  { id: 'growth-elixir', icon: '/companion/growth-elixir.png', name: '성장의 비약', keywords: ['비약', '동료'], type: 'fixed', fixedGold: 0 },
+  { id: 'awakening-elixir-legend', icon: '/companion/awakening-elixir-legend.png', name: '전설 각성의 비약', keywords: ['비약', '각성', '동료'], type: 'fixed', fixedGold: 0 },
   // 거래소 묶음 100개 — 개당 환산은 PRICE_BUNDLE_SIZE
   { id: 'life-crystal', icon: '/life-crystal.png', name: '생명의 결정', keywords: ['생활'], type: 'simple', itemId: '6899001' },
   // ── 결정 ──
@@ -991,7 +1002,9 @@ const CATALOG_SECTIONS_BASE: CatalogSection[] = [
     cat: 'refine', title: '성장 재료',
     ids: [
       'life-destruction', 'life-guardian', 'lumenter-fusion', 'great-ember', 'great-needle',
-      'core-relic', 'core-acc', 'life-crystal', 'karma-stone',
+      'core-relic', 'core-acc', 'controller-relic', 'controller-acc',
+      'tune-weapon', 'tune-armor', 'tune-relic', 'tune-acc',
+      'growth-coin', 'growth-elixir', 'awakening-elixir-legend', 'life-crystal', 'karma-stone',
     ],
   },
   {
@@ -1077,6 +1090,14 @@ export const CATALOG_DISPLAY_NAME: Record<string, string> = {
   // 품질 · 장비
   'relic-core': '유물 코어\n(선택)',
   'lumenter-fusion': '루멘테르\n융화 재료',
+  'controller-relic': '보구\n마력 제어기',
+  'controller-acc': '장신구\n마력 제어기',
+  'tune-weapon': '고대 무기\n조율석',
+  'tune-armor': '고대 방어구\n조율석',
+  'tune-relic': '고대 보구\n조율석',
+  'tune-acc': '고대 장신구\n조율석',
+  'growth-coin': '운명의\n성장 주화',
+  'awakening-elixir-legend': '전설\n각성의 비약',
 };
 
 export const CATALOG_SECTIONS: CatalogSection[] = (() => {
@@ -1237,6 +1258,8 @@ export const ICON_SIZE_CATALOG: Record<string, number> = {
   'gem-fear-8': 65, 'gem-radiance-7': 65, 'azena-blessing': 65,
   'resonance-energy': 65, 'rest-potion': 65,
   'life-destruction': 65, 'life-guardian': 65, 'lumenter-fusion': 65, 'great-ember': 65, 'great-needle': 65,
+  'controller-relic': 65, 'controller-acc': 65, 'tune-weapon': 65, 'tune-armor': 65, 'tune-relic': 65, 'tune-acc': 65,
+  'growth-coin': 65, 'growth-elixir': 65, 'awakening-elixir-legend': 65,
   'core-relic': 65, 'core-acc': 65, 'life-crystal': 65,
 };
 export const ICON_SIZE_BOX: Record<string, number> = {};
@@ -1333,7 +1356,54 @@ export function getRiftRunGold(level: number, prices: Record<string, number>): n
  * peonGold(페온 1개의 골드)를 넘기면 귀속 젬에는 거래소 등록 페온(영웅 12개)이 더해진다 —
  * 젬을 값으로 치는 곳은 전부 여기를 지나므로 젬 페온은 이 한 곳에서만 붙인다.
  */
+// ─── 마력 제어기의 가치 ───
+// 거래소에 없고 지금은 패키지 말고 얻을 곳이 안 보이는 재료라, 시세 대신 "쓰면 얼마를 아끼는가"로 값을 매긴다.
+//
+// 제어기 1개 = 마력 변성 1회. 변성을 쓰면 원하는 옵션이 나올 때까지의 주입 횟수가 줄어든다.
+//   제어기 1개의 값 = (변성 없이 드는 평균 주입 횟수 − 변성을 쓸 때의 평균 주입 횟수) ÷ 그동안 쓴 제어기 수  [주입 몇 회분]
+// 비용이 전부 주입 횟수에 비례하므로 골드로는 (이 배수) × (주입 1회 비용)이고, 배수는 확률만으로 정해진다.
+//
+// 기준 목표 = 스킬 위력 + 스킬 피해 2줄을 하급 이상으로 (2026-12-23 사용자 확정).
+//   딜에 직접 붙는 옵션이 이 두 가지이고, 둘 다 띄우되 등급은 높게 따지지 않는 것이 일반 유저의 목표라고 본다.
+//   8칸(보구 2 + 장신구 6)을 이 목표로 전부 맞추는 데 약 112만 골드(당일 시세) — 100만 ~ 1,000만 골드로 잡은 일반 구간에 든다.
+// 재련 페이지의 기댓값 계산(components/refining/GrowthBoard.tsx 의 infuseGoalOdds — 같은 목표를 넣으면 같은 값이 나온다):
+//   변성 없이 평균 119.081회 / 변성을 쓰면 평균 15.681회, 주입 1회당 제어기 2.1173개
+//   (119.081 − 15.681) ÷ (15.681 × 2.1173) = 103.400 ÷ 33.20 = 3.1144 → 3.11
+//   변성은 목표가 안 맞으면 계속 쓰되, 남은 횟수로 맞출 수 없는 판에서는 쓰지 않는다고 본다.
+// 다른 목표의 값(참고): 1줄 스킬 피해 최상급 2.31 · 1줄 스킬 위력 최상급 2.49 · 2줄 중급 이상 7.46.
+//   목표가 어려울수록 커진다 — 사람마다 다른 값은 재련 페이지가 목표별로 보여 주고, 패키지는 이 값 하나만 쓴다.
+//
+// 주입 1회 비용 = 누르는 골드 + 마력핵 10개 시세 → 마력핵 시세를 따라 움직인다. 시세를 못 받았으면 0.
+export const CONTROLLER_INFUSE_MULT = 3.11;
+const CONTROLLER_CORE_COUNT = 10;
+export const CONTROLLER_VALUE: Record<string, { coreId: string; coreName: string; gold: number }> = {
+  'calc-controller-relic': { coreId: '66420003', coreName: '보구 마력핵', gold: 3000 },   // 보구: 주입 3,000골드 + 보구 마력핵 10개
+  'calc-controller-acc': { coreId: '66420001', coreName: '장신구 마력핵', gold: 1000 }, // 장신구: 주입 1,000골드 + 장신구 마력핵 10개
+};
+// 주입 1회 비용 (마력핵 시세가 없으면 0)
+function controllerInfuseCost(itemId: string, prices: Record<string, number>): number {
+  const ctrl = CONTROLLER_VALUE[itemId];
+  const core = ctrl ? prices[ctrl.coreId] || 0 : 0;
+  return ctrl && core > 0 ? ctrl.gold + core * CONTROLLER_CORE_COUNT : 0;
+}
+/** 마력 제어기 값의 계산 근거 — 상세 화면에서 마우스를 올리면 보여 준다. 제어기가 아니면 null */
+export function getControllerValueNote(itemId: string | undefined, prices: Record<string, number>): string | null {
+  const ctrl = itemId ? CONTROLLER_VALUE[itemId] : undefined;
+  if (!ctrl || !itemId) return null;
+  const cost = controllerInfuseCost(itemId, prices);
+  if (cost <= 0) return '마력핵 시세를 받지 못해 값을 매기지 못했습니다';
+  const n = (v: number) => Math.round(v).toLocaleString('ko-KR');
+  return [
+    `마력 제어기 1개 = 마력 주입 약 ${CONTROLLER_INFUSE_MULT}회 값`,
+    `주입 1회 = ${n(ctrl.gold)}G + ${ctrl.coreName} ${CONTROLLER_CORE_COUNT}개(${n(cost - ctrl.gold)}G) = ${n(cost)}G`,
+    `${CONTROLLER_INFUSE_MULT} × ${n(cost)}G = ${n(cost * CONTROLLER_INFUSE_MULT)}G`,
+    '거래소에 없는 재료라, 변성을 쓸 때 제어기 1개가 아껴 주는 평균 주입 횟수로 매겼습니다',
+    '기준: 스킬 위력 + 스킬 피해 2줄을 하급 이상으로 맞출 때 (변성 없이 평균 119.1회 → 변성을 쓰면 15.7회, 그동안 제어기 33.2개)',
+  ].join(String.fromCharCode(10));
+}
+
 export function getItemUnitPrice(itemId: string, prices: Record<string, number>, peonGold: number = 0): number {
+  if (CONTROLLER_VALUE[itemId]) return controllerInfuseCost(itemId, prices) * CONTROLLER_INFUSE_MULT;
   if (itemId.startsWith(RIFT_RUN_ITEM_PREFIX)) {
     return getRiftRunGold(parseInt(itemId.slice(RIFT_RUN_ITEM_PREFIX.length), 10), prices);
   }
