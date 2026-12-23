@@ -49,6 +49,14 @@ export const SUCCESSION_TO_NORMAL_MATERIAL_MAP: Record<string, { normalId: strin
   '66110226': { normalId: '66110225', ratio: 5, normalIcon: '/destiny-breakthrough-stone.webp' } // 위대한 돌파석 → 돌파석
 };
 
+// 가격 기록을 이어 붙일 이전 종목 — 2부에서 티어 4 겁화가 같은 레벨 광휘로 교체됐다(2026-12-23, 경매장 → 거래소).
+// 차트는 이전 종목의 기록 뒤에 새 종목의 기록을 이어 그린다. 같은 날짜가 겹치면 새 종목 값을 쓴다.
+export const HISTORY_PREDECESSOR: Record<string, string> = {
+  '65043080': 'auction_gem_fear_8',
+  '65043090': 'auction_gem_fear_9',
+  '65043100': 'auction_gem_fear_10',
+};
+
 // 계승 재련 재료 데이터 시작일 (2025-01-07, 세르카 업데이트)
 export const SUCCESSION_MATERIAL_START_DATE = '2025-01-07';
 
@@ -56,13 +64,13 @@ export const SUCCESSION_MATERIAL_START_DATE = '2025-01-07';
 export const REFINE_ADDITIONAL_SUBCATEGORIES: Record<RefineAdditionalSubCategory, { label: string; ids: string[] }> = {
   weapon: {
     label: '무기 보조 재료',
-    // 위대한 불씨 (1부 야금술·용암의 숨결은 2026-12-23 거래소에서 내려감)
-    ids: ['66420013']
+    // 1부 야금술·용암의 숨결은 2026-12-23 거래소에서 내려감
+    ids: []
   },
   armor: {
     label: '방어구 보조 재료',
-    // 위대한 바늘 (1부 재봉술·빙하의 숨결은 2026-12-23 거래소에서 내려감)
-    ids: ['66420014']
+    // 1부 재봉술·빙하의 숨결은 2026-12-23 거래소에서 내려감
+    ids: []
   }
 };
 
@@ -117,7 +125,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/growth/great_ember.png',
-    iconBorderColor: '#059669' // 재련 보조 재료
+    iconBorderColor: '#4F63D2' // 블루
   },
   {
     id: '66420014',
@@ -125,7 +133,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/growth/great_needle.png',
-    iconBorderColor: '#059669' // 재련 보조 재료
+    iconBorderColor: '#4F63D2' // 블루
   },
   // 2부 생활 재료 통합. 거래소 묶음 100개 기준 가격
   {
@@ -617,9 +625,9 @@ export function getItemsBySubCategory(subCategory: RefineAdditionalSubCategory):
 // 카테고리별 아이템 필터 함수
 export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
   const categoryMap: Record<ItemCategory, string[]> = {
-    refine: ['66420011', '66420012', '66420015', '66420003', '66420001', '66150010', '6899001'],
+    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '66150010', '6899001'],
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
-    refine_additional: ['66420013', '66420014'],
+    refine_additional: [], // 2부에서는 종목 없음 — 불씨 · 바늘은 성장 재료에 둔다
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],
     jewel: ['65043070', '65043080', '65043090', '65043100', 'gem_seonghwi_11', 'gem_seonghwi_12']
   };
@@ -636,9 +644,9 @@ export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
 // 아이템 ID로 아이템과 카테고리 찾기
 export function findItemById(itemId: string): { item: TrackedItem; category: ItemCategory; subCategory?: RefineAdditionalSubCategory } | null {
   const categoryMap: Record<ItemCategory, string[]> = {
-    refine: ['66420011', '66420012', '66420015', '66420003', '66420001', '66150010', '6899001'],
+    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '66150010', '6899001'],
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
-    refine_additional: ['66420013', '66420014'],
+    refine_additional: [], // 2부에서는 종목 없음 — 불씨 · 바늘은 성장 재료에 둔다
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],
     jewel: ['65043070', '65043080', '65043090', '65043100', 'gem_seonghwi_11', 'gem_seonghwi_12']
   };

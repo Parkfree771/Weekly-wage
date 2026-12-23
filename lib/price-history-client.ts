@@ -5,6 +5,7 @@
 // 아카이브(정적) + 최근(API) 병합 구조
 
 import { decodeArchive, type HistoryData } from './price-archive-format';
+import { HISTORY_PREDECESSOR } from './items-to-track';
 
 type PriceEntry = {
   price: number;
@@ -148,7 +149,26 @@ function mergeHistory(archive: HistoryData, recent: HistoryData): HistoryData {
     ];
   }
 
+  // 이전 종목의 기록을 새 종목 앞에 잇는다 (겁화 → 광휘). 겹치는 날짜는 새 종목 값
+  for (const [itemId, prevId] of Object.entries(HISTORY_PREDECESSOR)) {
+    const own = merged[itemId] || [];
+    const ownDates = new Set(own.map(e => e.date));
+    const prev = (merged[prevId] || []).filter(e => !ownDates.has(e.date));
+    if (prev.length > 0) merged[itemId] = [...prev, ...own];
+  }
+
   return merged;
+}
+
+/**
+ * 새 종목의 오늘 값이 아직 수집되지 않았으면 이전 종목의 값으로 채운다 (겁화 → 광휘).
+ * 수집이 시작되면 새 종목 값이 그대로 쓰인다.
+ */
+function linkLatest(latest: LatestPrices): LatestPrices {
+  for (const [itemId, prevId] of Object.entries(HISTORY_PREDECESSOR)) {
+    if (latest[itemId] === undefined && latest[prevId] !== undefined) latest[itemId] = latest[prevId];
+  }
+  return latest;
 }
 
 /**
@@ -219,7 +239,7 @@ export async function fetchPriceData(): Promise<{ history: HistoryData; latest: 
 
       if (needLatest) {
         const latestIdx = promiseMap.indexOf('latest');
-        cachedLatest = results[latestIdx] as LatestPrices;
+        cachedLatest = linkLatest(results[latestIdx] as LatestPrices);
         lastLatestCacheKey = latestCacheKey;
       }
 
@@ -369,7 +389,7 @@ export async function fetchLatestPrices(): Promise<LatestPrices> {
     try {
       const res = await fetchWithTimeout('/api/price-data/latest');
       if (!res.ok) throw new Error('Failed to fetch latest prices');
-      cachedLatest = await res.json();
+      cachedLatest = linkLatest(await res.json());
       lastLatestCacheKey = latestCacheKey;
       return cachedLatest!;
     } catch (err) {

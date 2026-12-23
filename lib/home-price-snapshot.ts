@@ -9,6 +9,7 @@
 
 import { getAdminStorage } from './firebase-admin';
 import type { DashboardPrice } from '@/components/PriceDashboard';
+import { HISTORY_PREDECESSOR } from './items-to-track';
 
 type HistoryAll = Record<string, Array<{ date: string; price: number }>>;
 
@@ -41,6 +42,13 @@ export async function loadHomePriceSnapshot(itemIds: string[]): Promise<HomePric
 
     for (const id of itemIds) {
       const entries = (history[id] || []).map((e) => ({ date: e.date, price: e.price }));
+      // 이전 종목의 기록을 잇는다 (겁화 → 광휘) — 차트(price-history-client)와 같은 규칙
+      const prevId = HISTORY_PREDECESSOR[id];
+      if (prevId) {
+        for (const e of history[prevId] || []) {
+          if (!entries.some((x) => x.date === e.date)) entries.push({ date: e.date, price: e.price });
+        }
+      }
       const todayPrice = latest[id];
       if (typeof todayPrice === 'number' && !entries.some((e) => e.date === todayKey)) {
         entries.push({ date: todayKey, price: todayPrice });

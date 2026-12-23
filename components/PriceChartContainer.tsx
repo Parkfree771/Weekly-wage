@@ -21,9 +21,9 @@ import { GoldValueHover } from './GoldValueMiniChart';
 
 // 카테고리 표시 순서
 // 처음 볼 아이템을 정해 두지 않은 방문자에게 먼저 보여 줄 종목(없으면 null — 즐겨찾기 첫 아이템으로 연다)
-const LAUNCH_DEFAULT_ITEM_ID: string | null = 'gem_seonghwi_11';
+const LAUNCH_DEFAULT_ITEM_ID: string | null = null;
 
-const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'refine_additional', 'engraving', 'jewel'];
+const CATEGORY_ORDER: ItemCategory[] = ['refine', 'gem', 'engraving', 'jewel'];
 
 // TRACKED_ITEMS를 Map으로 변환 (O(1) 조회용)
 const TRACKED_ITEMS_MAP = new Map(TRACKED_ITEMS.map(item => [item.id, item]));
@@ -34,8 +34,8 @@ const getTrackedItemById = (id: string): TrackedItem | undefined => TRACKED_ITEM
 // 아이템의 실제 카테고리 — 즐겨찾기에서 고른 아이템도 차트 색·이름 색칠은 원래 카테고리를 따른다
 const realCategoryOf = (item: TrackedItem): ItemCategory => findItemById(item.id)?.category ?? 'refine';
 
-// 사이드바·탭 순서 — 즐겨찾기가 맨 위
-const SIDEBAR_ORDER: ChartCategory[] = ['favorite', ...CATEGORY_ORDER];
+// 사이드바·탭 순서 — 카테고리 4개만 (즐겨찾기 탭은 2026-12-23 에 뺐다)
+const SIDEBAR_ORDER: ChartCategory[] = CATEGORY_ORDER;
 
 // 차트 설정 localStorage 키
 const CHART_CONFIG_KEY = 'chartConfig';
@@ -202,19 +202,6 @@ export function PriceChartProvider({ children, initialQuotes }: {
       }
     }
 
-    // 즐겨찾기가 있으면 즐겨찾기 카테고리로 연다(2026-10-30). 처음 볼 아이템이 즐겨찾기 안에 있으면 그것,
-    // 아니면 즐겨찾기 첫 아이템. 처음 볼 아이템을 즐겨찾기 밖의 것으로 정해 두었으면 그 설정이 우선이다.
-    const favs = loadFavorites();
-    setFavorites(favs);
-    const favItems = favs.map((id) => TRACKED_ITEMS_MAP.get(id)).filter((i): i is TrackedItem => !!i);
-    const defaultInFavs = loaded.defaultItem ? favItems.find((i) => i.id === loaded.defaultItem) : undefined;
-    if (favItems.length > 0 && (!loaded.defaultItem || defaultInFavs)) {
-      setSelectedCategory('favorite');
-      setSelectedSubCategory(null);
-      setSelectedItem(defaultInFavs ?? favItems[0]);
-      return;
-    }
-
     // 저장된 기본 아이템이 있으면 해당 아이템으로 설정
     if (loaded.defaultItem) {
       const result = findItemById(loaded.defaultItem);
@@ -228,9 +215,9 @@ export function PriceChartProvider({ children, initialQuotes }: {
       }
     }
 
-    // 저장된 아이템이 없으면 기본값 (운명의 파괴석 결정)
+    // 저장된 아이템이 없으면 기본값 — 성장 재료의 첫 종목(생명의 파괴석)
     const defaultCategoryItems = getItemsByCategory('refine');
-    const defaultItem = defaultCategoryItems.find(item => item.id === '66102007') || defaultCategoryItems[0];
+    const defaultItem = defaultCategoryItems[0];
     setSelectedItem(defaultItem);
   }, []);
 
@@ -642,67 +629,42 @@ export function PriceChartProvider({ children, initialQuotes }: {
       <div className="price-chart-container">
         {/* 데스크톱: 사이드바 레이아웃 */}
         <div className="d-none d-lg-block">
-          {/* 카테고리 탭 — 위에서 고르고, 아래 왼쪽 목록에 그 카테고리의 아이템이 전부 나온다 (2026-12-19).
-              예전엔 카테고리가 왼쪽 세로, 아이템이 차트 위 가로 한 줄(5개쯤 보이고 화살표로 넘김)이었다 */}
-          <div className={styles.catTabs}>
-            {SIDEBAR_ORDER.map((cat) => {
-              const isSelected = selectedCategory === cat;
-              const isFav = cat === 'favorite';
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`${styles.catTab} ${isSelected ? styles.catTabActive : ''}`}
-                  style={catVars(styleOf(cat))}
-                  onClick={() => handleSelectCategory(cat)}
-                  aria-pressed={isSelected}
-                >
-                  <span className={`${styles.catIcon} ${isFav ? styles.catIconStar : ''}`}>
-                    {isFav ? <StarIcon size={20} /> : CATEGORY_ICON[cat] && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={CATEGORY_ICON[cat]} alt="" width={28} height={28} decoding="async" />
-                    )}
-                  </span>
-                  <span>{styleOf(cat).label}</span>
-                  <span className={styles.catCount}>{isFav ? favorites.length : CATEGORY_ITEM_COUNT[cat]}</span>
-                </button>
-              );
-            })}
-          </div>
-
           <div className={styles.chartRow}>
-            {/* 왼쪽 — 아이템 목록 */}
+            {/* 왼쪽 — 카테고리와 아이템 목록을 한 패널에 (2026-12-23). 위에 카테고리 타일 4개, 아래에 고른 카테고리의 아이템.
+                예전엔 카테고리 탭이 판 위에 따로 한 줄로 있었다 */}
             <div className={styles.sidebar}>
               <div className={`${styles.panel} ${styles.listPanel}`} style={catVars(categoryStyle)}>
-                <div className={styles.panelHead}>
-                  <span>{categoryStyle.label} <span className={styles.listCount}>{currentCategoryItems.length}</span></span>
-                  {selectedCategory === 'favorite' && (
-                    <button type="button" className={styles.listEdit} onClick={openFavoritePicker}>편집</button>
-                  )}
+                <div className={styles.catGrid}>
+                  {CATEGORY_ORDER.map((cat) => {
+                    const isSelected = selectedCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`${styles.catTile} ${isSelected ? styles.catTileOn : ''}`}
+                        style={catVars(CATEGORY_STYLES[cat])}
+                        onClick={() => handleSelectCategory(cat)}
+                        aria-pressed={isSelected}
+                      >
+                        <span className={styles.catIcon}>
+                          {CATEGORY_ICON[cat] && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={CATEGORY_ICON[cat]} alt="" width={40} height={40} decoding="async" />
+                          )}
+                        </span>
+                        <span className={styles.catTileName}>{CATEGORY_STYLES[cat].label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {/* 서브카테고리 (재련 추가 재료) */}
-                {selectedCategory === 'refine_additional' && (
-                  <div className={styles.subTabs}>
-                    {(Object.keys(REFINE_ADDITIONAL_SUBCATEGORIES) as RefineAdditionalSubCategory[]).map((subCat) => {
-                      const isSelected = selectedSubCategory === subCat;
-                      return (
-                        <button
-                          key={subCat}
-                          type="button"
-                          className={`${styles.segBtn} ${isSelected ? styles.segBtnActive : ''}`}
-                          onClick={() => handleSelectSubCategory(subCat)}
-                          aria-pressed={isSelected}
-                        >
-                          {REFINE_ADDITIONAL_SUBCATEGORIES[subCat].label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                <div className={styles.listHead}>
+                  <b>{categoryStyle.label}</b>
+                  <span>{currentCategoryItems.length}종</span>
+                </div>
 
                 <div className={styles.itemList}>
-                  {(selectedCategory !== 'refine_additional' || selectedSubCategory) && currentCategoryItems.map((item) => {
+                  {currentCategoryItems.map((item) => {
                     // 단일 모드: selectedItem과 일치하면 선택 / 4분할 모드: gridItems에 포함되어 있으면 선택
                     const isSelected = isGridView
                       ? gridItems.some(gi => gi?.id === item.id)
@@ -719,15 +681,8 @@ export function PriceChartProvider({ children, initialQuotes }: {
                       </button>
                     );
                   })}
-                  {selectedCategory === 'favorite' && (
-                    <button type="button" className={`${styles.itemRow} ${styles.itemRowAdd}`} onClick={openFavoritePicker}>
-                      <span className={styles.addPlus} aria-hidden="true">+</span>
-                      {favoriteItems.length === 0 ? '즐겨찾기에 아이템 추가' : '아이템 추가'}
-                    </button>
-                  )}
                 </div>
               </div>
-
             </div>
 
             {/* 오른쪽 메인 영역 — 세로 flex 라 차트 카드가 왼쪽 바 높이까지 늘어난다 (fillHeight) */}

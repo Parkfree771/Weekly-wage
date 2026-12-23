@@ -886,3 +886,10 @@
 @media (prefers-reduced-motion: reduce) {
   .page * { transition: none !important; animation: none !important; }
 }
+
+/* 장비 그림을 모르는 칸(직접 놓은 칸 · 빈 칸) — 그림 대신 칸 이름 */
+.rowIcon em,
+.stageIcon em { font-style: normal; font-size: 0.68rem; font-weight: 600; letter-spacing: -0.03em; color: #fff; opacity: 0.8; white-space: nowrap; }
+.stageIcon em { font-size: 0.85rem; }
+/* 재료 줄의 시세 환산 값 */
+.matList li > i { font-style: normal; font-family: var(--font-num), sans-serif; font-size: 0.85rem; font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }

@@ -83,7 +83,7 @@ export const TUNE_STONE: Record<PolishKind, { icon: string; name: string }> = {
   relic: { icon: 'tune_purple', name: '고대 보구 조율석' }, // 그림은 사용자 확인(2026-12-23). 정식 이름은 다른 조율석의 형식을 따른 것
 };
 // [확정] 번뜩임이 뜬 줄은 그때부터 옵션 수치가 항상 최고값만 나온다 (방송 0:56)
-// [예시] 번뜩임이 뜰 확률 — 방송에서는 "상당히 낮은 확률"이라고만 함
+// [확정] 번뜩임이 뜰 확률 5.0000% — 효과가 정해질 때마다(연마로 줄이 열릴 때 · 효과 변환) 판정한다 (공식 확률 공개 "장비, 장신구 연마")
 export const FLASH_CHANCE = 0.05;
 
 export interface PolishOptionDef { name: string; min: number; max: number; pct?: boolean; }
@@ -95,20 +95,62 @@ export const POLISH_OPTION_POOL: PolishOptionDef[] = [
   { name: '무력화 피해', min: 0.05, max: 0.5, pct: true },
 ];
 
-// 2026-12-23 인게임 · 공지 화면에 나온 효과 (재련 페이지가 쓴다). 이름과 화면에 찍힌 값은 [화면], 범위(min · max)는 [예시]
-//   장비: 기본 공격력 +600(완갑) · +200(허리띠) / 에스더 무기: 무력화 피해 +0.50%(번뜩임), 최대 마나 +15, 무기 공격력 +1.20%(번뜩임)
-//   장신구: 최대 생명력 +160, 무력화 피해 +0.08~0.11%, 기본 공격력 +240 · +400, 최대 마나 +8 · +16,
-//           힘/민첩/지능 +3900(번뜩임), 무기 공격력 +0.20%, 숙련도 +10
-export const POLISH_EFFECT_POOL: PolishOptionDef[] = [
-  { name: '기본 공격력', min: 200, max: 600 },
-  { name: '힘 / 민첩 / 지능', min: 1300, max: 3900 },
-  { name: '최대 생명력', min: 160, max: 480 },
-  { name: '최대 마나', min: 8, max: 16 },
-  { name: '무력화 피해', min: 0.08, max: 0.5, pct: true },
-  { name: '무기 공격력', min: 0.2, max: 1.2, pct: true },
-  { name: '숙련도', min: 10, max: 30 },
-];
-// 칸을 새로 놓았을 때의 효과 5줄 — [화면] 값 그대로
+// [확정] 연마 효과표 — 공식 확률 공개 "장비, 장신구 연마" (2026-12-23 08:00). 재련 페이지가 쓴다
+//   · 효과 줄은 티어 4 고대 장비 · 장신구와 티어 4 에스더 무기에만 있고, 연마할 때마다 1줄씩 열린다
+//   · 줄 위치로 풀이 갈린다: 1 · 2 · 4번째 줄(normal) / 3 · 5번째 줄(special). 5줄의 종류 · 수치는 겹칠 수 있다
+//   · chance = 그 풀 안에서의 등장 확률, min ~ max = 하급 ~ 상급 수치, flash = 번뜩임(최고) 수치
+//   · 번뜩임이 아니면 하급 ~ 상급 구간을 5분할한 경계값 중 하나가 같은 확률로 나온다
+//     (양 끝을 포함한 6개 값으로 봤다 — 화면의 +160 · +240 · +400, +0.08 · +0.09 · +0.11% 가 이 계산과 맞는다)
+//   · %수치는 소수 셋째 자리에서, 그 밖은 소수 첫째 자리에서 버린다
+//   · 서포터는 극대화 → 가호, 숙련도 → 성흔
+export interface PolishEffectDef { name: string; chance: number; min: number; max: number; flash: number; pct?: boolean; }
+export type PolishLinePool = Record<'normal' | 'special', PolishEffectDef[]>;
+export const POLISH_VALUE_STEPS = 5;
+// big = 무기 · 완갑 · 보구(성물 · 인장) / 아니면 방어구 6종 · 장신구 6종. special = 3 · 5번째 줄에만 나오는 효과 이름
+const polishLinePool = (big: boolean, special: string): PolishLinePool => (big ? {
+  normal: [
+    { name: '무기 공격력', chance: 0.05, min: 0.3, max: 0.6, flash: 0.9, pct: true },
+    { name: '기본 공격력', chance: 0.08, min: 600, max: 1200, flash: 1800 },
+    { name: '힘 / 민첩 / 지능', chance: 0.12, min: 3900, max: 7800, flash: 11700 },
+    { name: '최대 마나', chance: 0.25, min: 9, max: 24, flash: 36 },
+    { name: '최대 생명력', chance: 0.25, min: 500, max: 1000, flash: 1500 },
+    { name: '무력화 피해', chance: 0.25, min: 0.17, max: 0.33, flash: 0.5, pct: true },
+  ],
+  special: [
+    { name: special, chance: 0.05, min: 15, max: 30, flash: 45 },
+    { name: '무기 공격력', chance: 0.08, min: 0.4, max: 0.8, flash: 1.2, pct: true },
+    { name: '기본 공격력', chance: 0.12, min: 600, max: 1200, flash: 1800 },
+    { name: '최대 마나', chance: 0.25, min: 19, max: 48, flash: 72 },
+    { name: '최대 생명력', chance: 0.25, min: 1000, max: 2000, flash: 3000 },
+    { name: '무력화 피해', chance: 0.25, min: 0.33, max: 0.67, flash: 1, pct: true },
+  ],
+} : {
+  normal: [
+    { name: '무기 공격력', chance: 0.05, min: 0.1, max: 0.2, flash: 0.3, pct: true },
+    { name: '기본 공격력', chance: 0.08, min: 200, max: 400, flash: 600 },
+    { name: '힘 / 민첩 / 지능', chance: 0.12, min: 1300, max: 2600, flash: 3900 },
+    { name: '최대 마나', chance: 0.25, min: 3, max: 8, flash: 12 },
+    { name: '최대 생명력', chance: 0.25, min: 160, max: 330, flash: 500 },
+    { name: '무력화 피해', chance: 0.25, min: 0.05, max: 0.11, flash: 0.17, pct: true },
+  ],
+  special: [
+    { name: special, chance: 0.05, min: 5, max: 10, flash: 15 },
+    { name: '무기 공격력', chance: 0.08, min: 0.13, max: 0.26, flash: 0.4, pct: true },
+    { name: '기본 공격력', chance: 0.12, min: 200, max: 400, flash: 600 },
+    { name: '최대 마나', chance: 0.25, min: 6, max: 16, flash: 24 },
+    { name: '최대 생명력', chance: 0.25, min: 330, max: 660, flash: 1000 },
+    { name: '무력화 피해', chance: 0.25, min: 0.11, max: 0.22, flash: 0.33, pct: true },
+  ],
+});
+export const POLISH_EFFECTS: Record<PolishKind, PolishLinePool> = {
+  weapon: polishLinePool(true, '극대화 / 가호'),      // 티어 4 에스더 무기 / 고대 무기 · 완갑
+  armor: polishLinePool(false, '극대화 / 가호'),      // 고대 방어구 6종 (투구 · 견갑 · 상의 · 하의 · 장갑 · 허리띠)
+  relic: polishLinePool(true, '숙련도 / 성흔'),       // 고대 성물 · 인장
+  acc: polishLinePool(false, '숙련도 / 성흔'),        // 고대 장신구 6종 (목걸이 · 귀걸이 2 · 반지 2 · 팔찌)
+};
+// line = 0부터 센 줄 번호
+export const polishPoolOf = (kind: PolishKind, line: number) => POLISH_EFFECTS[kind][line === 2 || line === 4 ? 'special' : 'normal'];
+// 현재 연마 단계를 직접 고쳐 줄이 열렸을 때 보여 줄 5줄 — 각 줄의 풀 안에 있는 값만 쓴다(장신구는 화면 값)
 export const POLISH_EFFECT_DEFAULTS: Record<PolishKind, { name: string; value: number }[]> = {
   weapon: Array.from({ length: 5 }, () => ({ name: '기본 공격력', value: 600 })),
   armor: Array.from({ length: 5 }, () => ({ name: '기본 공격력', value: 200 })),
@@ -117,14 +159,14 @@ export const POLISH_EFFECT_DEFAULTS: Record<PolishKind, { name: string; value: n
     { name: '무력화 피해', value: 0.09 },
     { name: '기본 공격력', value: 400 },
     { name: '최대 마나', value: 8 },
-    { name: '숙련도', value: 10 },
+    { name: '숙련도 / 성흔', value: 10 },
   ],
   relic: [
-    { name: '최대 생명력', value: 160 },
-    { name: '무력화 피해', value: 0.09 },
-    { name: '기본 공격력', value: 400 },
-    { name: '최대 마나', value: 8 },
-    { name: '숙련도', value: 10 },
+    { name: '최대 생명력', value: 500 },
+    { name: '무력화 피해', value: 0.17 },
+    { name: '기본 공격력', value: 600 },
+    { name: '최대 마나', value: 9 },
+    { name: '숙련도 / 성흔', value: 15 },
   ],
 };
 // 화면 예시 그대로의 첫 옵션 4줄 + [예시] 5번째 줄
@@ -200,6 +242,48 @@ export const INFUSE_MAT = {
   acc: { icon: 'core_acc', name: '장신구 마력핵', controllerIcon: 'controller_acc', controllerName: '장신구 마력 제어기' },
 };
 
+// [확정] 위상표 — 공식 확률 공개 "마력 주입" (2026-12-23 08:00). 재련 페이지가 쓴다
+//   · 주입 · 변성을 시도할 때마다 정해진 양의 위상 경험치가 쌓이고, 가득 차면 위상 +1. 일정 확률로는 바로 가득 차 즉시 +1
+//   · 위상이 오르면 경험치는 0 으로 초기화. 최고 위상에서는 경험치 · 위상이 더 오르지 않지만 주입 · 변성은 계속 된다
+//   PHASE_STEPS[n - 1] = n위상 → n+1위상
+export interface PhaseStep { need: number; infuseJump: number; infuseExp: number; transmuteJump: number; transmuteExp: number; }
+export const PHASE_STEPS: PhaseStep[] = [
+  { need: 10000, infuseJump: 0.027, infuseExp: 180, transmuteJump: 0.0065, transmuteExp: 45 },
+  { need: 11000, infuseJump: 0.027, infuseExp: 180, transmuteJump: 0.0065, transmuteExp: 45 },
+  { need: 12000, infuseJump: 0.027, infuseExp: 180, transmuteJump: 0.0065, transmuteExp: 45 },
+  { need: 13000, infuseJump: 0.027, infuseExp: 180, transmuteJump: 0.0065, transmuteExp: 45 },
+  { need: 14000, infuseJump: 0.018, infuseExp: 140, transmuteJump: 0.0045, transmuteExp: 35 },
+  { need: 15000, infuseJump: 0.018, infuseExp: 140, transmuteJump: 0.0045, transmuteExp: 35 },
+  { need: 16000, infuseJump: 0.018, infuseExp: 140, transmuteJump: 0.0045, transmuteExp: 35 },
+  { need: 17000, infuseJump: 0.01, infuseExp: 100, transmuteJump: 0.0025, transmuteExp: 25 },
+  { need: 18000, infuseJump: 0.01, infuseExp: 100, transmuteJump: 0.0025, transmuteExp: 25 },
+  { need: 19000, infuseJump: 0.01, infuseExp: 100, transmuteJump: 0.0025, transmuteExp: 25 },
+];
+
+// [확정] 옵션 등급 5단계와 등급 등장 확률 — 슬롯 부위 · 줄 위치와 상관없이 같다. 변성 때도 같은 확률
+export const INFUSE_GRADES = ['최하급', '하급', '중급', '상급', '최상급'] as const;
+export const INFUSE_GRADE_COLORS = ['#8890a4', '#7ddc6a', '#4aa8ff', '#c46bff', '#ff6a3d'];
+export const INFUSE_GRADE_CHANCE = [0.32, 0.28, 0.24, 0.105, 0.055];
+// [확정] 옵션 종류 7종과 종류 등장 확률(chance). 한 슬롯의 3줄에 같은 옵션이 겹칠 수 있다
+//        서포터는 스킬 위력 → 스킬 위력 지원, 스킬 피해 → 스킬 피해 지원
+// 등급별 수치(1위상 기준, 최하급 → 최상급 순)는 공식 확률표에 없다.
+//   [화면] 인게임 · 공지 화면 값을 위상 배율로 나눠 얻은 값만 확인된 것이고, 나머지는 그 사이를 채운 [예시]다.
+//   확인된 값 — 보구: 스킬 위력 최하급 0.33 / 스킬 피해 최상급 1.5 / 기본 공격력 최하급 520 · 하급 690 · 상급 1730
+//                     힘민지 최하급 2550 · 하급 3400 / 마법 방어력 최하급 290
+//              장신구: 스킬 위력 하급 0.15 · 최상급 0.5 / 스킬 피해 최하급 0.075 · 중급 0.14 / 힘민지 중급 1410 / 최대 마나 최하급 4
+type GradeValues = [number, number, number, number, number];
+export interface InfuseEffectDef { name: string; chance: number; relic: GradeValues; acc: GradeValues; pct?: boolean; }
+export const INFUSE_EFFECTS: InfuseEffectDef[] = [
+  { name: '스킬 위력', chance: 0.045, relic: [0.33, 0.45, 0.6, 1, 1.5], acc: [0.11, 0.15, 0.2, 0.33, 0.5], pct: true },
+  { name: '스킬 피해', chance: 0.07, relic: [0.3, 0.4, 0.5, 1, 1.5], acc: [0.075, 0.1, 0.14, 0.33, 0.5], pct: true },
+  { name: '기본 공격력', chance: 0.105, relic: [520, 690, 865, 1730, 2600], acc: [173, 230, 288, 577, 867] },
+  { name: '힘 / 민첩 / 지능', chance: 0.18, relic: [2550, 3400, 4250, 8500, 12750], acc: [850, 1133, 1410, 2833, 4250] },
+  { name: '최대 마나', chance: 0.2, relic: [12, 16, 20, 40, 60], acc: [4, 5, 7, 13, 20] },
+  { name: '물리 방어력', chance: 0.2, relic: [290, 385, 480, 965, 1450], acc: [97, 128, 160, 322, 483] },
+  { name: '마법 방어력', chance: 0.2, relic: [290, 385, 480, 965, 1450], acc: [97, 128, 160, 322, 483] },
+];
+
+// ---- 아래는 옛 /growth 시뮬(GrowthSimulator)만 쓰는 [예시] 값 — 재련 페이지는 위의 공식 표를 쓴다 ----
 export const OPTION_GRADES = ['하급', '중급', '상급', '최상급'] as const;
 export const OPTION_GRADE_COLORS = ['#7ddc6a', '#4aa8ff', '#c46bff', '#ff6a3d'];
 // [예시] 등급별 출현 확률

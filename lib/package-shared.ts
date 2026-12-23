@@ -320,6 +320,16 @@ export function getChoiceBestValue(
 
 // ─── 패키지에 넣을 수 있는 아이템 목록 ───
 export const TEMPLATE_ITEMS: TemplateItem[] = [
+  // ── 2부 성장 재료 (2026-12-23) — 전부 거래소 시세, 묶음 1개 ──
+  { id: 'life-destruction', icon: '/growth/life_destruction.png', name: '생명의 파괴석', keywords: ['파괴석', '파석'], type: 'simple', itemId: '66420011' },
+  { id: 'life-guardian', icon: '/growth/life_guardian.png', name: '생명의 수호석', keywords: ['수호석', '수석'], type: 'simple', itemId: '66420012' },
+  { id: 'lumenter-fusion', icon: '/growth/fusion.png', name: '루멘테르 융화 재료', keywords: ['융화', '루멘'], type: 'simple', itemId: '66420015' },
+  { id: 'great-ember', icon: '/growth/great_ember.png', name: '위대한 불씨', keywords: ['불씨'], type: 'simple', itemId: '66420013' },
+  { id: 'great-needle', icon: '/growth/great_needle.png', name: '위대한 바늘', keywords: ['바늘'], type: 'simple', itemId: '66420014' },
+  { id: 'core-relic', icon: '/growth/core_relic.png', name: '보구 마력핵', keywords: ['마력핵'], type: 'simple', itemId: '66420003' },
+  { id: 'core-acc', icon: '/growth/core_acc.png', name: '장신구 마력핵', keywords: ['마력핵'], type: 'simple', itemId: '66420001' },
+  // 거래소 묶음 100개 — 개당 환산은 PRICE_BUNDLE_SIZE
+  { id: 'life-crystal', icon: '/life-crystal.png', name: '생명의 결정', keywords: ['생활'], type: 'simple', itemId: '6899001' },
   // ── 결정 ──
   {
     id: 'destruction-crystal',
@@ -948,7 +958,7 @@ export type CatalogSection = {
 };
 
 export const CATALOG_CATEGORY_LABEL: Record<CatalogCategory, string> = {
-  refine: '재련 재료',
+  refine: '성장 재료',
   craft: '야금술·재봉술',
   gem: '젬·유각',
   ticket: '티켓·입장권',
@@ -959,27 +969,29 @@ export const CATALOG_CATEGORY_LABEL: Record<CatalogCategory, string> = {
   etc: '기타',
 };
 
+/**
+ * 2부(2026-12-23)에서 게임에서 빠진 1부 아이템 — 등록 화면 목록에 그리지 않는다.
+ * 템플릿 자체는 남겨 둔다: 다른 계산(균열 보상 환산 등)과 예전 글이 id 로 찾는다.
+ */
+export const CATALOG_RETIRED_IDS = new Set([
+  'destruction-stone', 'guardian-stone', 'destruction-crystal', 'guardian-crystal',
+  'breakthrough-stone', 'great-breakthrough', 'lava-breath', 'glacier-breath',
+  'abidos-fusion', 'superior-abidos', 'destiny-shard',
+  'stone-choice-pouch', 'crystal-choice', 'crystal-bundle', 'breath-choice',
+  'metallurgy-karma-19-20', 'metallurgy-karma-19-20-enhanced', 'metallurgy-thrill-12-15', 'metallurgy-thrill-16-19', 'master-metallurgy-3', 'master-metallurgy-4',
+  'tailoring-karma-19-20', 'tailoring-karma-19-20-enhanced', 'tailoring-thrill-12-15', 'tailoring-thrill-16-19', 'master-tailoring-3', 'master-tailoring-4',
+  'weapon-quality', 'armor-quality', 'bracelet-reconversion',
+]);
+
 /** 직접 구성하는 상자 — 섹션 그리드가 아니라 별도 줄에 그린다 */
 export const CATALOG_CUSTOM_BOX_IDS = ['custom-choice-box', 'custom-prob-box'];
 
 const CATALOG_SECTIONS_BASE: CatalogSection[] = [
   {
-    cat: 'refine', title: '재련 재료',
+    cat: 'refine', title: '성장 재료',
     ids: [
-      'destruction-stone', 'guardian-stone', 'destruction-crystal', 'guardian-crystal',
-      'breakthrough-stone', 'great-breakthrough', 'lava-breath', 'glacier-breath',
-      'abidos-fusion', 'superior-abidos', 'destiny-shard', 'karma-stone',
-    ],
-  },
-  {
-    cat: 'refine', title: '재련 재료 — 선택 · 묶음', hint: '둘 중 하나를 고르거나, 둘을 함께 주는 주머니',
-    ids: ['stone-choice-pouch', 'crystal-choice', 'crystal-bundle', 'breath-choice'],
-  },
-  {
-    cat: 'craft', title: '야금술 · 재봉술',
-    ids: [
-      'metallurgy-karma-19-20', 'metallurgy-karma-19-20-enhanced', 'metallurgy-thrill-12-15', 'metallurgy-thrill-16-19', 'master-metallurgy-3', 'master-metallurgy-4',
-      'tailoring-karma-19-20', 'tailoring-karma-19-20-enhanced', 'tailoring-thrill-12-15', 'tailoring-thrill-16-19', 'master-tailoring-3', 'master-tailoring-4',
+      'life-destruction', 'life-guardian', 'lumenter-fusion', 'great-ember', 'great-needle',
+      'core-relic', 'core-acc', 'life-crystal', 'karma-stone',
     ],
   },
   {
@@ -999,11 +1011,11 @@ const CATALOG_SECTIONS_BASE: CatalogSection[] = [
   },
   {
     cat: 'buff', title: '축복 · 펫 · 편의',
-    ids: ['ninav-blessing', 'beatrice-blessing', 'azena-blessing', 'pet-function', 'pet-support', 'leap-essence', 'life-energy', 'battle-item-box', 'bracelet-reconversion'],
+    ids: ['ninav-blessing', 'beatrice-blessing', 'azena-blessing', 'pet-function', 'pet-support', 'leap-essence', 'life-energy', 'battle-item-box'],
   },
   {
     cat: 'quality', title: '품질 · 장비',
-    ids: ['weapon-quality', 'armor-quality', 'quality-confirm', 'relic-core'],
+    ids: ['quality-confirm', 'relic-core'],
   },
   {
     cat: 'currency', title: '재화',
@@ -1064,10 +1076,11 @@ export const CATALOG_DISPLAY_NAME: Record<string, string> = {
   'pet-support': '펫 지원 효과\n(15일)',
   // 품질 · 장비
   'relic-core': '유물 코어\n(선택)',
+  'lumenter-fusion': '루멘테르\n융화 재료',
 };
 
 export const CATALOG_SECTIONS: CatalogSection[] = (() => {
-  const placed = new Set<string>([...CATALOG_CUSTOM_BOX_IDS, ...CATALOG_SECTIONS_BASE.flatMap((s) => s.ids)]);
+  const placed = new Set<string>([...CATALOG_CUSTOM_BOX_IDS, ...CATALOG_RETIRED_IDS, ...CATALOG_SECTIONS_BASE.flatMap((s) => s.ids)]);
   // 실제 존재하는 템플릿만 남긴다 (오타·삭제된 id 가 빈 칸으로 그려지지 않게)
   const sections = CATALOG_SECTIONS_BASE
     .map((s) => ({ ...s, ids: s.ids.filter((id) => TEMPLATES_MAP[id]) }))
@@ -1223,6 +1236,8 @@ export const ICON_SIZE_CATALOG: Record<string, number> = {
   'superior-abidos': 65, 'abidos-fusion': 65,
   'gem-fear-8': 65, 'gem-radiance-7': 65, 'azena-blessing': 65,
   'resonance-energy': 65, 'rest-potion': 65,
+  'life-destruction': 65, 'life-guardian': 65, 'lumenter-fusion': 65, 'great-ember': 65, 'great-needle': 65,
+  'core-relic': 65, 'core-acc': 65, 'life-crystal': 65,
 };
 export const ICON_SIZE_BOX: Record<string, number> = {};
 

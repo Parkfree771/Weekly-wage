@@ -20,39 +20,23 @@ import { isLostArkMaintenance } from '@/lib/lostark-maintenance';
 const API_BASE = 'https://developer-lostark.game.onstove.com';
 
 // 검색 카테고리 코드 (GET /markets/options 실측)
-const CAT = { refine: 50010, refineAdd: 50020, engraving: 40000, gem: 230000, jewel: 210000 } as const;
+const CAT = { refine: 50010, engraving: 40000, gem: 230000, jewel: 210000, life: 90000 } as const;
 
 // 패키지 효율 계산 그래프(package-shared + hell-reward-calc)가 읽는 시세 키 전부.
 // searchName 은 인게임 정식 명칭 — 부분 일치 검색 후 응답의 Id 로 정확히 매칭하므로
 // 책의 "(무기)/(방어구)" 같은 사이트 표기 접미사는 붙이지 않는다.
 // grade 는 각인서만 — 이름이 "유물 원한 각인서"처럼 등급 접두라서 필터 없이는 하위 등급도 걸린다.
 const MARKET_ITEMS: { id: string; searchName: string; cat: number; grade?: string }[] = [
-  // 재련 재료
-  { id: '66102006', searchName: '운명의 파괴석', cat: CAT.refine },
-  { id: '66102106', searchName: '운명의 수호석', cat: CAT.refine },
-  { id: '66102007', searchName: '운명의 파괴석 결정', cat: CAT.refine },
-  { id: '66102107', searchName: '운명의 수호석 결정', cat: CAT.refine },
-  { id: '66110225', searchName: '운명의 돌파석', cat: CAT.refine },
-  { id: '66110226', searchName: '위대한 운명의 돌파석', cat: CAT.refine },
-  { id: '66130143', searchName: '운명의 파편 주머니(대)', cat: CAT.refine },
-  { id: '6861012', searchName: '아비도스 융화 재료', cat: CAT.refine },
-  { id: '6861013', searchName: '상급 아비도스 융화 재료', cat: CAT.refine },
-  // 숨결
-  { id: '66111131', searchName: '용암의 숨결', cat: CAT.refineAdd },
-  { id: '66111132', searchName: '빙하의 숨결', cat: CAT.refineAdd },
-  // 재련 책 (시세연동 패키지·특수재련 계산에 쓰임)
-  { id: '66112553', searchName: '야금술 : 업화 [19-20]', cat: CAT.refineAdd },
-  { id: '66112554', searchName: '재봉술 : 업화 [19-20]', cat: CAT.refineAdd },
-  { id: '66112555', searchName: '강화 야금술 : 업화 [19-20]', cat: CAT.refineAdd },
-  { id: '66112556', searchName: '강화 재봉술 : 업화 [19-20]', cat: CAT.refineAdd },
-  { id: '66112561', searchName: '야금술 : 전율 [12-15]', cat: CAT.refineAdd },
-  { id: '66112562', searchName: '야금술 : 전율 [16-19]', cat: CAT.refineAdd },
-  { id: '66112564', searchName: '재봉술 : 전율 [12-15]', cat: CAT.refineAdd },
-  { id: '66112565', searchName: '재봉술 : 전율 [16-19]', cat: CAT.refineAdd },
-  { id: '66112715', searchName: '장인의 야금술 : 3단계', cat: CAT.refineAdd },
-  { id: '66112716', searchName: '장인의 재봉술 : 3단계', cat: CAT.refineAdd },
-  { id: '66112717', searchName: '장인의 야금술 : 4단계', cat: CAT.refineAdd },
-  { id: '66112718', searchName: '장인의 재봉술 : 4단계', cat: CAT.refineAdd },
+  // 2부 성장 재료. 1부 재료·숨결·책은 2026-12-23 거래소에서 내려가 뺐다 —
+  // 검색해도 0건이라 첫 배치가 통째로 실패하고, 그러면 남은 배치까지 끊긴다
+  { id: '66420011', searchName: '생명의 파괴석', cat: CAT.refine },
+  { id: '66420012', searchName: '생명의 수호석', cat: CAT.refine },
+  { id: '66420015', searchName: '루멘테르 융화 재료', cat: CAT.refine },
+  { id: '66420013', searchName: '위대한 불씨', cat: CAT.refine },
+  { id: '66420014', searchName: '위대한 바늘', cat: CAT.refine },
+  { id: '66420003', searchName: '보구 마력핵', cat: CAT.refine },
+  { id: '66420001', searchName: '장신구 마력핵', cat: CAT.refine },
+  { id: '6899001', searchName: '생명의 결정', cat: CAT.life },
   // 유물 각인서 (지옥 티켓 → 귀속 각인서 상자 기댓값)
   { id: '65200505', searchName: '원한', cat: CAT.engraving, grade: '유물' },
   { id: '65200605', searchName: '슈퍼 차지', cat: CAT.engraving, grade: '유물' }, // 인게임 명칭은 띄어 쓴다 (사이트 표기는 "슈퍼차지")
@@ -66,6 +50,7 @@ const MARKET_ITEMS: { id: string; searchName: string; cat: number; grade?: strin
   { id: '65203705', searchName: '타격의 대가', cat: CAT.engraving, grade: '유물' },
   { id: '65203905', searchName: '아드레날린', cat: CAT.engraving, grade: '유물' },
   { id: '65204105', searchName: '전문의', cat: CAT.engraving, grade: '유물' },
+  { id: '65204005', searchName: '속전속결', cat: CAT.engraving, grade: '유물' },
   // 영웅 젬 (가공 젬 상자·지옥 젬 선택 상자)
   { id: '67400003', searchName: '질서의 젬 : 안정', cat: CAT.gem },
   { id: '67400103', searchName: '질서의 젬 : 견고', cat: CAT.gem },
