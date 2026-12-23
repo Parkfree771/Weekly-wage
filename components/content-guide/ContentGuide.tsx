@@ -8,7 +8,8 @@ import styles from './ContentGuide.module.css';
 // 본문 광고·레일 모두 넣지 않는다. 수치를 채우면 AdBanner·DesktopBannerAd·RAIL_PAGES 를 같이 붙인다.
 
 export type GuideFact = { label: string; value: string };
-export type GuideReward = { name: string; desc: string; value?: string };
+// icon = 그 항목에 드는 재료 그림(있을 때만)
+export type GuideReward = { name: string; desc: string; value?: string; icon?: string };
 export type GuideSection = { heading: string; items: string[] };
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
   rewards: GuideReward[];
   sections: GuideSection[];
   source: string;
+  children?: React.ReactNode; // 상단 요약 바로 아래에 놓는 계산 도구 등
 };
 
 export default function ContentGuide({
@@ -39,6 +41,7 @@ export default function ContentGuide({
   rewards,
   sections,
   source,
+  children,
 }: Props) {
   return (
     <div className={styles.page}>
@@ -72,11 +75,15 @@ export default function ContentGuide({
           </div>
         </section>
 
+        {children}
+
+        {rewards.length > 0 && (
         <section className={styles.card}>
           <h2 className={styles.h2}>{rewardHeading}</h2>
           <ul className={styles.rewards}>
             {rewards.map((r) => (
               <li key={r.name} className={styles.reward}>
+                {r.icon && <Image className={styles.rewardIcon} src={r.icon} alt="" width={44} height={44} />}
                 <div className={styles.rewardText}>
                   <span className={styles.rewardName}>{r.name}</span>
                   <span className={styles.rewardDesc}>{r.desc}</span>
@@ -88,6 +95,7 @@ export default function ContentGuide({
             ))}
           </ul>
         </section>
+        )}
 
         {sections.map((s) => (
           <section key={s.heading} className={styles.card}>

@@ -1,0 +1,130 @@
+/* 동료 페이지 계산 도구 — 가이드 틀(ContentGuide)의 카드와 같은 토큰을 쓴다. 숫자는 크게, 설명은 한 문단으로 */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+}
+
+.head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+.head h2 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-primary); }
+.head span { font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); }
+
+.note { margin: 0; font-size: 0.86rem; line-height: 1.6; color: var(--text-muted); }
+.empty { margin: 0; padding: 1.1rem; border-radius: 12px; background: var(--color-primary-light); font-size: 0.98rem; font-weight: 600; color: var(--text-secondary); text-align: center; }
+
+/* ── 동료 성장 — 왼쪽 레벨 고르기 | 오른쪽 필요 개수 ── */
+.grow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.8rem; }
+
+.growPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1.1rem 1rem;
+  border-radius: 14px;
+  background: var(--color-primary-light);
+}
+
+.growName { font-size: 1.05rem; font-weight: 800; color: var(--text-primary); }
+.growName em { font-style: normal; color: #d98a00; }
+
+.growLevels { display: flex; align-items: center; gap: 0.9rem; font-family: var(--font-num), var(--font-mono), monospace; font-variant-numeric: tabular-nums; }
+.growLevels label { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.growLevels label span { font-family: inherit; font-size: 0.76rem; font-weight: 700; color: var(--text-muted); }
+
+.growLevels input {
+  width: 5.2rem;
+  height: 46px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.growLevels i { font-style: normal; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.2em; color: var(--text-muted); }
+.growLevels b { font-size: 1.9rem; font-weight: 800; color: var(--color-primary); }
+
+.growBtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+
+.growBtns button,
+.modes button {
+  height: 44px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-family: var(--font-num), var(--font-mono), monospace;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.growBtns button:hover:not(:disabled), .modes button:hover { border-color: var(--color-primary); }
+.growBtns button:disabled { opacity: 0.35; cursor: default; }
+
+.growResult {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.1rem 1rem;
+  border-radius: 14px;
+  background: var(--color-primary-light);
+}
+
+.growResult img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; }
+.growResult div { display: flex; flex-direction: column; min-width: 0; }
+.growResult span { font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); }
+.growResult b { font-family: var(--font-num), var(--font-mono), monospace; font-size: clamp(1.9rem, 4.5vw, 2.6rem); font-weight: 800; line-height: 1.15; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.growResult b em { margin-left: 4px; font-family: inherit; font-style: normal; font-size: 1rem; font-weight: 700; color: var(--text-secondary); }
+.growResult small { font-size: 0.84rem; font-weight: 600; color: var(--text-muted); }
+
+/* ── 타이틀 변환 ── */
+.titleRows { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.titleRow { display: flex; flex-direction: column; gap: 4px; }
+.titleRow span { font-size: 0.84rem; font-weight: 700; color: var(--text-secondary); }
+
+.titleRow select {
+  height: 46px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.titleRow select option { color: #1d1d1f; background: #fff; }
+
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 360px; }
+.modes button { font-family: inherit; font-size: 0.95rem; }
+.modes .modeOn, .modes .modeOn:hover { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin: 0; }
+.stats div { display: flex; flex-direction: column; gap: 4px; padding: 0.85rem 1rem; border-radius: 12px; background: var(--color-primary-light); }
+.stats dt { display: flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; color: var(--text-secondary); }
+.stats dt img { width: 22px; height: 22px; object-fit: contain; }
+.stats dd { margin: 0; display: flex; align-items: baseline; gap: 4px; font-family: var(--font-num), var(--font-mono), monospace; font-size: 1.6rem; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.stats dd em { font-family: inherit; font-style: normal; font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); }
+
+/* 등급별 확률 막대 — 칸 너비가 확률 */
+.gradeBar { display: flex; border-radius: 10px; overflow: hidden; }
+.gradeBar span { min-width: 0; padding: 0.45rem 0.2rem; font-size: 0.78rem; font-weight: 800; color: #14161b; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+
+@media (max-width: 700px) {
+  .grow { grid-template-columns: 1fr; }
+  .titleRows { grid-template-columns: 1fr 1fr; }
+  .gradeBar span { font-size: 0.66rem; }
+}

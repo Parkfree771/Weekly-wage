@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { saveHistoricalPrice, generateAndUploadPriceJson } from '@/lib/firestore-admin';
-import { TRACKED_ITEMS } from '@/lib/items-to-track';
+import { COLLECTED_ITEMS } from '@/lib/items-to-track';
 
 /**
  * 누락된 거래소 가격 히스토리 수습용 API
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
   const errors: any[] = [];
 
   // 거래소 아이템만 필터링
-  const marketItems = TRACKED_ITEMS.filter(item => item.type === 'market' && !item.pending && !item.delisted);
+  const marketItems = COLLECTED_ITEMS;
 
   console.log(`[fix-missing-history] 거래소 아이템 ${marketItems.length}개 처리 시작...`);
   if (forceDateParam) {

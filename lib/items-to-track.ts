@@ -610,6 +610,10 @@ export const TRACKED_ITEMS: TrackedItem[] = [
   }
 ];
 
+// 수집 크론이 거래소에서 가격을 받아 오는 종목 — 아직 ID 가 없는 것(pending)과 거래소에서 내려간 것(delisted)은 뺀다.
+// 수집 · 자동 복구 · 누락 수습이 전부 이 목록 하나를 쓴다.
+export const COLLECTED_ITEMS: TrackedItem[] = TRACKED_ITEMS.filter((item) => item.type === 'market' && !item.pending && !item.delisted);
+
 // 재련 추가 재료 서브카테고리별 아이템 필터 함수
 export function getItemsBySubCategory(subCategory: RefineAdditionalSubCategory): TrackedItem[] {
   const ids = REFINE_ADDITIONAL_SUBCATEGORIES[subCategory]?.ids || [];

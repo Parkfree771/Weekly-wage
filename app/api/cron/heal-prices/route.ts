@@ -2,24 +2,23 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import {
   saveHistoricalPrice,
-  rolloverAuctionDays,
   generateAndUploadPriceJson,
   readHistorySnapshot,
   getLostArkDate,
   formatDateKey,
 } from '@/lib/firestore-admin';
-import { TRACKED_ITEMS } from '@/lib/items-to-track';
+import { COLLECTED_ITEMS } from '@/lib/items-to-track';
 import { purgePriceCache, PRICE_CACHE_TAG } from '@/lib/cache-purge';
 
 /**
  * 가격 데이터 자동 복구(self-heal) 크론 — 멱등
  *
  * 매일 1회(정시 회피 시간대) 실행하여 수집 누락을 자동으로 메운다.
- *   1) 경매장: rolloverAuctionDays() — _rawByDate의 과거 미확정 버킷을 history에 확정
- *      (00시 회차가 드롭/타임아웃돼도 여기서 최종적으로 메워짐)
- *   2) 거래소: 최근 N일(HEAL_DAYS) history 누락을 점검하고, LostArk markets API의
- *      Stats 배열(며칠치 확정 평균 제공)에서 해당 날짜 값을 찾아 채움.
- *      - 누락이 있는 아이템만 API 호출(건강한 날엔 호출 0)
+ *   최근 N일(HEAL_DAYS) history 누락을 점검하고, LostArk markets API의
+ *   Stats 배열(며칠치 확정 평균 제공)에서 해당 날짜 값을 찾아 채움.
+ *   - 누락이 있는 아이템만 API 호출(건강한 날엔 호출 0)
+ * 수집 크론(collect-prices)도 돌 때마다 같은 식으로 빈 날짜를 채운다 — 이건 그 위의 한 겹 더다.
+ * 경매장은 2026-12-23 폐지 — 예전의 경매장 버킷 롤오버는 뺐다.
  *
  * 멱등하므로 매일 돌려도 안전하고, 같은 날 여러 번 돌려도 결과가 같다.
  *
@@ -67,23 +66,11 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const HEAL_DAYS = Math.min(14, Math.max(1, Number(searchParams.get('days')) || 5));
 
-  const summary: any = { auction: {}, market: {} };
+  const summary: any = { market: {} };
   const errors: any[] = [];
 
   // ────────────────────────────────────────────────────────────
-  // 1) 경매장 self-heal: 과거 미확정 버킷 확정 (멱등)
-  // ────────────────────────────────────────────────────────────
-  try {
-    const committed = await rolloverAuctionDays(false);
-    summary.auction = { committed };
-    console.log(`[heal] 경매장 롤오버: ${committed}건 확정`);
-  } catch (error: any) {
-    errors.push({ stage: 'auction-rollover', error: error.message });
-    console.error('[heal] 경매장 롤오버 실패:', error);
-  }
-
-  // ────────────────────────────────────────────────────────────
-  // 2) 거래소 self-heal: 최근 N일 누락을 Stats에서 백필
+  // 1) 최근 N일 누락을 Stats에서 백필
   // ────────────────────────────────────────────────────────────
   try {
     const todayKey = formatDateKey(getLostArkDate());
@@ -97,7 +84,7 @@ export async function GET(request: Request) {
     }
 
     const history = await readHistorySnapshot();
-    const marketItems = TRACKED_ITEMS.filter(it => it.type === 'market' && !it.pending && !it.delisted);
+    const marketItems = COLLECTED_ITEMS;
 
     // 누락 날짜가 있는 아이템만 추림
     const needFetch = marketItems
@@ -170,7 +157,7 @@ export async function GET(request: Request) {
   }
 
   // ────────────────────────────────────────────────────────────
-  // 3) 변경분 업로드 (history 먼저 → latest 순서는 내부에서 보장)
+  // 2) 변경분 업로드 (history 먼저 → latest 순서는 내부에서 보장)
   // ────────────────────────────────────────────────────────────
   let uploaded = false;
   try {
