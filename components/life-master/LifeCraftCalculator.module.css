@@ -1,2139 +1,241 @@
-/* 컨테이너 */
-.container {
-  max-width: 2060px;
+/* 생활 제작 손익(/life-master).
+   제작법마다 창 하나씩, 넓은 화면에서는 세 창이 한 줄. 창 안은 가운데 정렬, 위에서 아래로: 결과물 -> 생명의 결정 | 제작 비용 -> 결과(총 제작 · 총 판매 금액 · 순익).
+   바탕 · 판 · 숫자 글꼴은 재련 페이지 성장 화면(GrowthBoard)과 같은 값이다.
+   색은 이 파일 안에서만 정한다. 손익 색만 사이트 변수(--price-up · --price-down)를 쓴다. */
+
+.page {
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --surface: #ffffff;
+  --fill: #f2f2f7;
+  --blue: #0071e3;
+  --gold: #a17400;
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+
+  max-width: 1500px;
   margin: 0 auto;
-  padding: 0 4px 20px;
+  padding: 0 0 1rem;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Pretendard Variable", Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+  letter-spacing: -0.015em;
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
 }
 
-@media (min-width: 768px) {
-  .container {
-    padding: 0 0 40px;
-  }
+[data-theme="dark"] .page {
+  --ink: #f5f5f7;
+  --ink-2: #a1a1a6;
+  --surface: #1c1c1e;
+  --fill: #2c2c2e;
+  --blue: #2997ff;
+  --gold: #f5c542;
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
 }
+
+/* PC(≥1024px)는 body 가 zoom 0.85 로 줄어 있어(globals.css) 판 전체를 한 번에 키운다 — GrowthBoard 와 같은 값 */
+@media screen and (min-width: 1024px) {
+  .page { zoom: 1.15; }
+}
+
+.page :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* number input 화살표 제거 */
-.container input[type="number"]::-webkit-outer-spin-button,
-.container input[type="number"]::-webkit-inner-spin-button {
+.page input[type="number"]::-webkit-outer-spin-button,
+.page input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-.container input[type="number"] {
+.page input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
 
-.loadingContainer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 400px;
-  gap: 16px;
-  color: var(--text-muted);
-}
+/* ---------- 시세 갱신 ---------- */
+.refresh { display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; margin-bottom: 0.75rem; }
+.refresh > span { font-size: 0.95rem; font-weight: 600; color: var(--price-down); }
+.refresh > span.basis { font-weight: 500; color: var(--ink-2); }
 
-/* 헤더 - 다른 페이지와 동일한 스타일 */
-.header {
-  text-align: center;
-  margin-bottom: 6px;
-}
-
-@media (min-width: 768px) {
-  .header {
-    margin-bottom: 20px;
-  }
-}
-
-.pageTitle {
-  font-size: 0.7rem;
+.refresh button {
+  min-width: 150px;
+  height: 46px;
+  padding: 0 1.2rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-num), var(--font-kr), sans-serif;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 0.2rem 0;
-}
-
-@media (min-width: 768px) {
-  .pageTitle {
-    font-size: clamp(1.3rem, 3vw, 1.6rem);
-    margin: 0 0 0.5rem 0;
-  }
-}
-
-.pageDesc {
-  font-size: 0.4rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-@media (min-width: 768px) {
-  .pageDesc {
-    font-size: 0.85rem;
-  }
-}
-
-/* 사이드바 시세 갱신 */
-/* 시세 갱신 - 아이템 헤더 우측 */
-.refreshBar {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-@media (max-width: 767px) {
-  .refreshBar {
-    width: 100%;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-left: 0;
-  }
-}
-
-.refreshBarBtn {
-  flex-shrink: 0;
-  padding: 9px 18px;
-  border-radius: 8px;
-  border: 2px solid #10b981;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.05) 100%);
-  color: #10b981;
-  font-size: 0.85rem;
-  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.refresh button:disabled { background: var(--fill); color: var(--ink-2); cursor: default; }
+
+/* ---------- 제작 창 ---------- */
+/* 좁으면 한 줄에 하나, 넓으면 세 창이 한 줄 */
+.windows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; max-width: 600px; margin: 0 auto; }
+
+@media (min-width: 900px) {
+  .windows { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; }
+}
+
+.window {
+  min-width: 0;
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.4rem 1rem 1rem;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+
+/* 결과물 — 큰 아이콘과 이름 X개수. 가운데 정렬 */
+.head { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; }
+
+.headIcon {
+  display: inline-flex;
+  width: 96px;
+  height: 96px;
+  padding: 9px;
+  border-radius: 22px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.headIcon img { width: 100%; height: 100%; object-fit: contain; }
+
+.head h2 { margin: 0.35rem 0 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.035em; color: var(--ink); line-height: 1.2; }
+.head h2 b { font-family: var(--font-num), sans-serif; font-weight: 700; color: var(--gold); white-space: nowrap; }
+
+/* 드는 것 두 가지 — 한 줄에 나란히. 칸마다 아이콘 · 이름 · 입력 · 금액이 위에서 아래로 */
+.costs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+
+.cost {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: all 0.2s ease;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 1.1rem 0.4rem 1rem;
+  border-radius: 18px;
+  background: var(--fill);
+  text-align: center;
 }
 
-@media (min-width: 768px) {
-  .refreshBarBtn {
-    padding: 10px 20px;
-    border-radius: 10px;
-    font-size: 0.9rem;
-  }
-}
+.costIcon { display: inline-flex; width: 64px; height: 64px; padding: 6px; border-radius: 50%; background: var(--surface); }
+.costIcon img { width: 100%; height: 100%; object-fit: contain; }
 
-.refreshBarBtn:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(16, 185, 129, 0.1) 100%);
-  border-color: #059669;
-  transform: translateY(-1px);
-}
+.cost strong { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
+/* 단가 — 결정은 개당 가격, 제작 비용은 감소 전 기본값. 두 칸의 입력 줄 높이를 맞추는 자리이기도 하다 */
+.unit { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 3px; font-size: 0.95rem; font-weight: 500; color: var(--ink-2); }
+.unit small { flex-basis: 100%; font-size: 0.82rem; }
+.unit b { margin: 0 2px; font-family: var(--font-num), sans-serif; font-size: 1.15rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cost small { font-size: 0.88rem; font-weight: 500; color: var(--ink-2); line-height: 1.3; }
+.cost .amount { font-size: 1.6rem; }
 
-.refreshBarBtn:disabled {
-  opacity: 0.8;
-  cursor: not-allowed;
-  border-color: var(--border-color);
-  background: var(--card-header-bg);
-  color: var(--text-muted);
-}
-
-.cooldownTimer {
-  font-size: 0.9rem;
+/* 금액 */
+.amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-num), sans-serif;
+  font-size: 1.5rem;
   font-weight: 700;
-  color: var(--text-primary);
-}
-
-@media (min-width: 768px) {
-  .cooldownTimer {
-    font-size: 1rem;
-  }
-}
-
-.refreshBarDate {
-  font-size: 0.7rem;
-  color: var(--text-muted);
+  letter-spacing: -0.03em;
   white-space: nowrap;
-}
-
-@media (min-width: 768px) {
-  .refreshBarDate {
-    font-size: 0.8rem;
-  }
-}
-
-/* 메인 카드 */
-.mainCard {
-  background: var(--card-bg);
-  border-radius: 16px;
-  border: 1px solid var(--border-color);
-  overflow: hidden;
-  box-shadow: var(--shadow-md);
-}
-
-/* 아이템 선택 */
-.itemSelector {
-  display: flex;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.itemBtn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 14px 16px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.itemBtn:hover {
-  background: var(--card-header-bg);
-}
-
-.itemBtn.active {
-  background: var(--card-header-bg);
-  color: var(--text-primary);
-  border-bottom: 2px solid #ea580c;
-}
-
-.itemBtn.active:last-child {
-  border-bottom-color: #78716c;
-}
-
-/* 아이템 헤더 */
-.itemHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  padding: 20px;
-  background: linear-gradient(135deg, rgba(234, 88, 12, 0.1) 0%, transparent 100%);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.itemIcon {
-  border-radius: 8px;
-  border: 2px solid #ea580c;
-  box-shadow: var(--shadow-md);
-}
-
-.itemInfo {
-  flex: 1;
-}
-
-.itemPriceRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.priceLabel {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
-.priceInputWrapper {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.priceInput {
-  width: 90px;
-  height: 32px;
-  padding: 0 8px;
-  text-align: right;
-  border-radius: 6px;
-  border: 2px solid #ea580c;
-  background: var(--card-bg);
-  color: #ea580c;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.priceInput:focus {
-  outline: none;
-  border-color: #c2410c;
-}
-
-.priceUnit {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #ea580c;
-}
-
-.resetPriceBtn {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid var(--border-color);
-  background: var(--card-header-bg);
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-}
-
-.resetPriceBtn:hover {
-  background: var(--border-color);
-  color: var(--text-primary);
-}
-
-.itemName {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 4px 0;
-}
-
-.itemPrice {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
-.itemPrice span {
-  color: #ea580c;
-  font-weight: 700;
-}
-
-/* 모드 선택 */
-.modeSelector {
-  display: flex;
-  gap: 8px;
-  padding: 16px 20px;
-  background: var(--card-header-bg);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.modeBtn {
-  flex: 1;
-  padding: 10px 16px;
-  border-radius: 8px;
-  border: 2px solid var(--border-color);
-  background: var(--card-bg);
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.modeBtn:hover {
-  border-color: var(--text-muted);
-}
-
-.modeBtn.active {
-  border-color: #10b981;
-  background: rgba(16, 185, 129, 0.1);
-  color: #10b981;
-}
-
-/* 제작 횟수 */
-.craftCountSection {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.sectionLabel {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-}
-
-.countControl {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.countBtn {
-  width: 40px;
-  height: 36px;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
-  background: var(--card-bg);
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.countBtn:hover {
-  background: var(--card-header-bg);
-  border-color: var(--text-muted);
-}
-
-.countInput {
-  width: 80px;
-  height: 36px;
-  text-align: center;
-  border-radius: 6px;
-  border: 2px solid var(--border-color);
-  background: var(--card-bg);
-  color: var(--text-primary);
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.countInput:focus {
-  outline: none;
-  border-color: #ea580c;
-}
-
-/* 보유 재료 */
-.ownedSection {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.ownedInputs {
-  display: flex;
-  gap: 12px;
-}
-
-.ownedInput {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 12px;
-  background: var(--card-header-bg);
-  border-radius: 8px;
-}
-
-.ownedInput input {
-  width: 100%;
-  height: 36px;
-  text-align: center;
-  border-radius: 6px;
-  border: 2px solid var(--border-color);
-  background: var(--card-bg);
-  color: var(--text-primary);
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.ownedInput input:focus {
-  outline: none;
-  border-color: #10b981;
-}
-
-.requiredAmount {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.maxCrafts {
-  margin-top: 12px;
-  text-align: center;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
-.maxCrafts span {
-  color: #10b981;
-  font-weight: 700;
-}
-
-/* 필요 재료 */
-.materialsSection {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.materialHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.refreshBtn {
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
-  background: var(--card-bg);
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  transition: all 0.2s ease;
-}
-
-.refreshBtn:hover {
-  background: var(--card-header-bg);
-  border-color: var(--text-muted);
-}
-
-.refreshBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.materialsList {
-  display: flex;
-  gap: 12px;
-}
-
-.materialItem {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 12px;
-  background: var(--card-header-bg);
-  border-radius: 12px;
-  position: relative;
-}
-
-.materialIcon {
-  border-radius: 6px;
-}
-
-.materialInfo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.materialName {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.materialQty {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.materialQty span {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.materialCost {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #ea580c;
-  margin-top: 4px;
   font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
 }
 
-.materialPriceInput {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-}
+.amount img { width: 0.8em; height: 0.8em; object-fit: contain; }
 
-.materialPriceInput input {
-  width: 70px;
-  height: 28px;
-  padding: 0 6px;
-  text-align: right;
-  border-radius: 4px;
-  border: 1px solid var(--border-color);
-  background: var(--card-bg);
-  color: var(--text-primary);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
+/* 입력 — 보유 개수 · 비용 감소 % */
+.field { display: inline-flex; align-items: center; gap: 7px; margin: 0; }
+.field > span { font-size: 0.95rem; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
 
-.materialPriceInput input:focus {
-  outline: none;
-  border-color: #ea580c;
-}
-
-.materialPriceInput span {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.matPriceField {
-  width: 70px;
-  height: 28px;
-  padding: 0 6px;
-  text-align: right;
-  border-radius: 4px;
-  border: 1px solid var(--border-color);
-  background: var(--card-bg);
-  color: var(--text-primary);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.matPriceField:focus {
-  outline: none;
-  border-color: #ea580c;
-}
-
-.disabledPrice {
-  background: var(--bg-secondary, #f0f0f0);
-  color: #10b981;
-  font-weight: 700;
-  cursor: not-allowed;
-  border-color: #10b981;
-}
-
-/* 가격 비교 섹션 */
-.priceComparison {
-  margin-top: 16px;
-  padding: 14px;
-  background: var(--card-header-bg);
-  border-radius: 10px;
-}
-
-.comparisonRow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-
-.comparisonItem {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.compLabel {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.compValue {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.compVs {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  padding: 0 8px;
-}
-
-.comparisonResult {
-  margin-top: 10px;
-  text-align: center;
-  font-size: 0.95rem;
-  padding: 8px;
-  border-radius: 6px;
-}
-
-.comparisonResult strong {
-  font-weight: 700;
-}
-
-.profitResult {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
-}
-
-.lossResult {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
-}
-
-.priceDate {
-  margin-top: 10px;
-  text-align: right;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-
-/* 비용 계산 섹션 - 재료 구매 모드 */
-.costCalcSection {
-  padding: 16px 20px;
-  background: var(--card-header-bg);
-  border-bottom: 1px solid var(--border-color);
-}
-
-/* 제작 결과 & 비용 계산 섹션 - 재료 보유 모드 */
-.craftResultSection {
-  display: flex;
-  gap: 16px;
-  padding: 16px 20px;
-  background: var(--card-header-bg);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.craftResultLeft {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 20px;
-  background: var(--card-bg);
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  min-width: 180px;
-}
-
-.craftResultMain {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.craftResultIcon {
-  border-radius: 8px;
-}
-
-.craftResultCount {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: #ea580c;
-  font-variant-numeric: tabular-nums;
-}
-
-.craftResultValue {
-  width: 100%;
-  padding-top: 10px;
-  border-top: 1px dashed var(--border-color);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.valueRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.valueAmount {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.netValue {
-  color: #10b981;
-  font-weight: 700;
-}
-
-.costCalcRight {
-  flex: 1;
-  padding: 12px 16px;
-  background: var(--card-bg);
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-}
-
-.costCalcHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.costCalcTitle {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.feeInputInline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.feeInputInline input {
-  width: 40px;
-  height: 24px;
-  text-align: center;
-  border-radius: 4px;
-  border: 1px solid var(--border-color);
-  background: var(--card-header-bg);
-  color: var(--text-primary);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.feeInputInline input:focus {
-  outline: none;
-  border-color: #ea580c;
-}
-
-.costCalcBody {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.costCalcRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.costCalcValue {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
-}
-
-.costCalcTotal {
-  padding-top: 6px;
-  margin-top: 4px;
-  border-top: 1px dashed var(--border-color);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.costCalcPerUnit {
-  padding: 8px 10px;
-  margin-top: 6px;
-  background: var(--card-header-bg);
-  border-radius: 6px;
-}
-
-.perUnitValue {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #ea580c;
-  font-variant-numeric: tabular-nums;
-}
-
-/* 기존 feeSection 호환성 유지 */
-.feeSection {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 20px;
-  background: var(--card-header-bg);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.feeLabel {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.feeInput {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.feeInput input {
-  width: 50px;
-  height: 28px;
-  text-align: center;
-  border-radius: 4px;
-  border: 1px solid var(--border-color);
-  background: var(--card-bg);
-  color: var(--text-primary);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.feeInput input:focus {
-  outline: none;
-  border-color: #ea580c;
-}
-
-.feeInput span {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-/* 손익 결과 - 카드형 */
-.resultSection {
-  padding: 20px;
-}
-
-.resultInfo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-bottom: 16px;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.resultInfo img {
-  margin-left: -2px;
-}
-
-.resultDivider {
-  color: var(--border-color);
-}
-
-.priceCards {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.priceCard {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 16px 12px;
-  background: var(--card-header-bg);
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-}
-
-.cardLabel {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-  text-align: center;
-}
-
-.cardValue {
+.field input {
+  width: 84px;
+  height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-num), sans-serif;
   font-size: 1.3rem;
   font-weight: 700;
-  color: var(--text-primary);
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-.cardUnit {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-
-.cardValueRow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-
-.cardSub {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  margin-top: 6px;
-  text-align: center;
-}
-
-.profitRows {
+/* 결과 칸 — 위에 총 제작 · 총 판매 금액이 나란히, 그 아래 순익 */
+.result {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
-.profitRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--card-bg);
-}
-
-.profitType {
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.profitValue {
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.profitText {
-  color: #10b981;
-}
-
-.profitText .profitRow {
-  background: rgba(16, 185, 129, 0.1);
-}
-
-.lossText {
-  color: #ef4444;
-}
-
-.lossText .profitRow {
-  background: rgba(239, 68, 68, 0.1);
-}
-
-/* 새로운 손익 카드 */
-.profitCardNew {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  padding: 16px 12px;
-  background: var(--card-header-bg);
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-}
-
-.profitItem {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 14px;
-  border-radius: 8px;
-}
-
-@media (min-width: 768px) {
-  .profitItem {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 0;
-  }
-}
-
-.profitLabel {
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-@media (min-width: 768px) {
-  .profitLabel {
-    font-size: 0.8rem;
-  }
-}
-
-.profitPercent {
-  font-size: 1rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 768px) {
-  .profitPercent {
-    font-size: 1.1rem;
-  }
-}
-
-.profitBg {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.05) 100%);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #10b981;
-}
-
-.lossBg {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(239, 68, 68, 0.05) 100%);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-}
-
-.conclusionBox {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  font-size: 0.95rem;
-}
-
-.conclusionBox strong {
-  font-weight: 700;
-}
-
-.conclusionIcon {
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-
-.conclusionTotal {
-  font-size: 0.8rem;
-  opacity: 0.8;
-}
-
-.profitConclusion {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.3);
-}
-
-.lossConclusion {
-  background: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.25);
-}
-
-/* 기존 profitCards - 미사용이지만 호환성 유지 */
-.profitCards {
-  display: flex;
-  gap: 12px;
-}
-
-.profitCard {
-  flex: 1;
-  padding: 16px;
-  border-radius: 12px;
-  text-align: center;
-  border: 2px solid transparent;
-}
-
-.profitCard.profit {
-  background: rgba(16, 185, 129, 0.1);
-  border-color: rgba(16, 185, 129, 0.3);
-}
-
-.profitCard.loss {
-  background: rgba(239, 68, 68, 0.1);
-  border-color: rgba(239, 68, 68, 0.3);
-}
-
-.profitLabel {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-
-.profitPercent {
-  font-size: 1.3rem;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-
-.profit .profitPercent {
-  color: #10b981;
-}
-
-.loss .profitPercent {
-  color: #ef4444;
-}
-
-.profitTotal {
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.profit .profitTotal {
-  color: #10b981;
-}
-
-.loss .profitTotal {
-  color: #ef4444;
-}
-
-/* 메인 레이아웃 */
-.mainLayout {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: stretch;
-}
-
-@media (min-width: 768px) {
-  .mainLayout {
-    flex-direction: row;
-    gap: 20px;
-    align-items: flex-start;
-  }
-}
-
-@media (min-width: 1500px) {
-  .mainLayout {
-    gap: 28px;
-  }
-}
-
-.mainCard {
-  flex: 1;
-  min-width: 0;
-  border-radius: 12px;
-}
-
-@media (min-width: 768px) {
-  .mainCard {
-    border-radius: 16px;
-  }
-}
-
-/* 사이드바 */
-.sidebar {
-  width: 100%;
-  flex-shrink: 0;
-}
-
-@media (min-width: 768px) {
-  .sidebar {
-    width: 340px;
-  }
-}
-
-@media (min-width: 1200px) {
-  .sidebar {
-    width: 420px;
-  }
-}
-
-@media (min-width: 1500px) {
-  .sidebar {
-    width: 440px;
-  }
-}
-
-.sidebarCard {
-  background: var(--card-bg);
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-}
-
-@media (min-width: 768px) {
-  .sidebarCard {
-    border-radius: 16px;
-    box-shadow: var(--shadow-md);
-  }
-}
-
-.sidebarHeader {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 14px 16px;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, transparent 100%);
-  border-bottom: 1px solid var(--border-color);
-  font-weight: 700;
-  font-size: 1rem;
-  color: #10b981;
+  gap: 1rem;
+  padding: 1.1rem 1rem 1.3rem;
+  border-radius: 18px;
+  background: var(--ink);
   text-align: center;
 }
 
-@media (min-width: 768px) {
-  .sidebarHeader {
-    justify-content: flex-start;
-    padding: 16px 18px;
-    font-size: 1.05rem;
-    text-align: left;
-  }
-}
+.totals { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ink-2); }
+.totals > div { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.totals dt { font-size: 0.98rem; font-weight: 600; color: var(--fill); }
 
-.sidebarHeader span {
-  display: inline;
-}
-
-.sidebarContent {
-  padding: 14px;
-}
-
-@media (min-width: 768px) {
-  .sidebarContent {
-    padding: 18px;
-  }
-}
-
-.sidebarTitle {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-  text-align: center;
-}
-
-@media (min-width: 768px) {
-  .sidebarTitle {
-    font-size: 0.9rem;
-    margin-bottom: 12px;
-    text-align: left;
-  }
-}
-
-/* 구매 모드 - 비용 비교 */
-.methodRow {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 14px;
-  background: var(--card-header-bg);
-  border-radius: 8px;
-  margin-bottom: 8px;
-}
-
-.methodRow.bestMethod {
-  background: rgba(16, 185, 129, 0.1);
-  border: 2px solid rgba(16, 185, 129, 0.3);
-}
-
-.methodInfo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.methodName {
-  display: inline;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-@media (min-width: 768px) {
-  .methodName {
-    font-size: 0.95rem;
-  }
-}
-
-.methodCost {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-@media (min-width: 768px) {
-  .methodCost {
-    font-size: 1.05rem;
-  }
-}
-
-.bestMethod .methodCost {
-  color: #10b981;
-}
-
-.savingsBox {
-  margin-top: 12px;
-  padding: 12px;
-  background: rgba(16, 185, 129, 0.1);
-  border-radius: 10px;
-  text-align: center;
-}
-
-@media (min-width: 768px) {
-  .savingsBox {
-    padding: 14px;
-  }
-}
-
-.savingsTitle {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #10b981;
-  margin-bottom: 4px;
-}
-
-@media (min-width: 768px) {
-  .savingsTitle {
-    font-size: 0.9rem;
-  }
-}
-
-.savingsPercent {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #10b981;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 768px) {
-  .savingsPercent {
-    font-size: 1.2rem;
-  }
-}
-
-.savingsDetail {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-top: 6px;
-}
-
-@media (min-width: 768px) {
-  .savingsDetail {
-    font-size: 0.8rem;
-  }
-}
-
-.directBestBox {
-  margin-top: 12px;
-  padding: 12px;
-  background: var(--card-header-bg);
-  border-radius: 10px;
-  text-align: center;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-@media (min-width: 768px) {
-  .directBestBox {
-    padding: 14px;
-    font-size: 0.85rem;
-  }
-}
-
-/* 보유 모드 - 추가 제작 */
-.extraBox {
-  padding: 12px;
-  background: rgba(16, 185, 129, 0.1);
-  border-radius: 10px;
-  text-align: center;
-  margin-bottom: 12px;
-}
-
-@media (min-width: 768px) {
-  .extraBox {
-    padding: 14px;
-  }
-}
-
-.extraTitle {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #10b981;
-}
-
-@media (min-width: 768px) {
-  .extraTitle {
-    font-size: 1.2rem;
-  }
-}
-
-.extraOutput {
-  font-size: 0.9rem;
-  color: #10b981;
-}
-
-@media (min-width: 768px) {
-  .extraOutput {
-    font-size: 0.95rem;
-  }
-}
-
-.extraBoxEmpty {
-  background: var(--card-header-bg);
-}
-
-.extraBoxEmpty .extraTitle,
-.extraBoxEmpty .extraOutput {
-  color: var(--text-muted);
-}
-
-.exchangeSteps {
-  padding: 14px;
-  background: var(--card-header-bg);
-  border-radius: 12px;
-}
-
-@media (min-width: 768px) {
-  .exchangeSteps {
-    padding: 16px;
-  }
-}
-
-.stepTitle {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 12px;
-}
-
-@media (min-width: 768px) {
-  .stepTitle {
-    font-size: 0.9rem;
-  }
-}
-
-.stepHint {
-  display: block;
-  margin-top: 3px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #10b981;
-}
-
-.stepItem {
-  padding: 10px 0;
-  border-top: 1px solid var(--border-color);
-}
-
-.stepItem:first-of-type {
-  border-top: none;
-  padding-top: 0;
-}
-
-.stepRow {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.stepUnit {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.stepTimes {
-  flex-shrink: 0;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: #10b981;
-  color: #ffffff;
-  font-size: 1rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.stepTimesIdle {
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  color: var(--text-muted);
-  font-weight: 700;
-}
-
-.stepSum {
-  margin-top: 6px;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 768px) {
-  .stepRow {
-    font-size: 1.1rem;
-    gap: 10px;
-  }
-
-  .stepUnit {
-    gap: 10px;
-  }
-
-  .stepTimes {
-    padding: 7px 14px;
-    font-size: 1.1rem;
-  }
-
-  .stepSum {
-    font-size: 0.85rem;
-  }
-}
-
-.stepEmpty {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-color);
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.stepRow .arrow {
-  color: #10b981;
-  font-weight: 700;
-}
-
-/* 적용하기 버튼 */
-.applyExtraBtn {
-  width: 100%;
-  margin-top: 10px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 2px solid #10b981;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.05) 100%);
-  color: #10b981;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-@media (min-width: 768px) {
-  .applyExtraBtn {
-    margin-top: 12px;
-    padding: 12px 16px;
-    font-size: 0.9rem;
-  }
-}
-
-.applyExtraBtn:hover {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(16, 185, 129, 0.1) 100%);
-  transform: translateY(-1px);
-}
-
-.applyExtraBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  border-color: var(--border-color);
-  background: var(--card-header-bg);
-  color: var(--text-muted);
-}
-
-.applyExtraBtn:disabled:hover {
-  background: var(--card-header-bg);
-  transform: none;
-}
-
-.applyExtraBtn.applied {
-  background: #10b981;
-  color: white;
-  border-color: #10b981;
-}
-
-.applyExtraBtn.applied:hover {
-  background: #059669;
-  border-color: #059669;
-}
-
-.appliedNotice {
-  margin-top: 8px;
-  padding: 8px 12px;
-  background: rgba(16, 185, 129, 0.1);
-  border-radius: 6px;
-  text-align: center;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #10b981;
-}
-
-@media (min-width: 768px) {
-  .appliedNotice {
-    font-size: 0.8rem;
-  }
-}
-
-/* 제작 후 남는 재료 */
-.leftoverSection {
-  margin-top: 10px;
-  padding: 10px 12px;
-  background: var(--card-header-bg);
-  border-radius: 8px;
-  border: 1px dashed var(--border-color);
-}
-
-.leftoverTitle {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-
-.leftoverItems {
+.totals dd {
+  margin: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 5px;
+  font-family: var(--font-num), sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--surface);
+  font-variant-numeric: tabular-nums;
 }
 
-.leftoverItem {
-  display: flex;
+.totals dd em { font-style: normal; font-size: 1rem; font-weight: 600; }
+.totals dd img { align-self: center; width: 0.72em; height: 0.72em; object-fit: contain; }
+.totals dd small { flex-basis: 100%; font-family: inherit; font-size: 0.85rem; font-weight: 500; letter-spacing: -0.01em; color: var(--fill); }
+
+/* 순익 — 창에서 가장 큰 숫자 */
+.profit { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+
+.profit > span { font-size: 1.15rem; font-weight: 700; color: var(--surface); }
+
+.profit b {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  background: var(--card-bg);
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
+  gap: 0.16em;
+  font-family: var(--font-num), sans-serif;
+  font-size: clamp(2.3rem, 3.4vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  color: var(--surface);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.leftoverItem span {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.noLeftover {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  font-style: italic;
-}
-
-/* 반응형 - 모바일 메인 카드만 조정 (사이드바는 아래에 전체 너비로) */
-@media (max-width: 767px) {
-  .mainCard {
-    border-radius: 10px;
-  }
-
-  .itemBtn {
-    padding: 10px 8px;
-    font-size: 0.75rem;
-    gap: 6px;
-  }
-
-  .itemHeader {
-    padding: 14px;
-    gap: 12px;
-  }
-
-  .itemName {
-    font-size: 0.95rem;
-  }
-
-  .itemPriceRow {
-    gap: 6px;
-    margin-top: 4px;
-  }
-
-  .priceLabel {
-    font-size: 0.8rem;
-  }
-
-  .priceInput {
-    width: 80px;
-    height: 28px;
-    font-size: 0.9rem;
-    padding: 0 6px;
-  }
-
-  .priceUnit {
-    font-size: 0.8rem;
-  }
-
-  .modeSelector {
-    padding: 10px 14px;
-    gap: 6px;
-  }
-
-  .modeBtn {
-    padding: 8px 10px;
-    font-size: 0.75rem;
-    border-radius: 6px;
-  }
-
-  .craftCountSection {
-    padding: 12px 14px;
-  }
-
-  .sectionLabel {
-    font-size: 0.7rem;
-    margin-bottom: 8px;
-  }
-
-  .countBtn {
-    width: 36px;
-    height: 32px;
-    font-size: 0.85rem;
-    border-radius: 5px;
-  }
-
-  .countInput {
-    width: 60px;
-    height: 32px;
-    font-size: 0.9rem;
-    border-radius: 5px;
-  }
-
-  .ownedSection {
-    padding: 12px 14px;
-  }
-
-  .ownedInputs {
-    gap: 8px;
-  }
-
-  .ownedInput {
-    padding: 10px 8px;
-    gap: 6px;
-    border-radius: 6px;
-  }
-
-  .ownedInput input {
-    height: 32px;
-    font-size: 0.85rem;
-    border-radius: 5px;
-  }
-
-  .requiredAmount {
-    font-size: 0.65rem;
-  }
-
-  .maxCrafts {
-    margin-top: 10px;
-    font-size: 0.8rem;
-  }
-
-  .materialsSection {
-    padding: 12px 14px;
-  }
-
-  .materialsList {
-    gap: 8px;
-  }
-
-  .materialItem {
-    padding: 10px 8px;
-    gap: 6px;
-    border-radius: 8px;
-  }
-
-  .materialName {
-    font-size: 0.65rem;
-  }
-
-  .materialQty {
-    font-size: 0.85rem;
-  }
-
-  .materialCost {
-    font-size: 0.7rem;
-    margin-top: 4px;
-  }
-
-  .matPriceField {
-    width: 60px;
-    height: 24px;
-    font-size: 0.75rem;
-    padding: 0 4px;
-    border-radius: 4px;
-  }
-
-  .priceComparison {
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 8px;
-  }
-
-  .compLabel {
-    font-size: 0.7rem;
-  }
-
-  .compValue {
-    font-size: 0.95rem;
-  }
-
-  .compVs {
-    font-size: 0.75rem;
-  }
-
-  .comparisonResult {
-    margin-top: 8px;
-    font-size: 0.8rem;
-    padding: 8px;
-    border-radius: 6px;
-  }
-
-  .resultSection {
-    padding: 14px;
-  }
-
-  .resultInfo {
-    font-size: 0.75rem;
-    margin-bottom: 12px;
-    gap: 4px;
-  }
-
-  .priceCards {
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .priceCard {
-    padding: 12px 10px;
-    border-radius: 10px;
-  }
-
-  .cardLabel {
-    font-size: 0.65rem;
-    margin-bottom: 6px;
-  }
-
-  .cardValue {
-    font-size: 1.1rem;
-  }
-
-  .cardSub {
-    font-size: 0.6rem;
-    margin-top: 4px;
-  }
-
-  .profitCardNew {
-    padding: 12px 10px;
-    gap: 6px;
-    border-radius: 10px;
-  }
-
-  .profitItem {
-    padding: 8px 10px;
-    border-radius: 6px;
-  }
-
-  .profitLabel {
-    font-size: 0.75rem;
-  }
-
-  .profitPercent {
-    font-size: 0.95rem;
-  }
-
-  .conclusionBox {
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    gap: 6px;
-  }
-
-  .conclusionIcon {
-    font-size: 0.95rem;
-  }
-
-  .conclusionTotal {
-    font-size: 0.7rem;
-  }
-
-  .feeSection {
-    padding: 10px 14px;
-  }
-
-  .feeLabel {
-    font-size: 0.8rem;
-  }
-
-  .feeInput input {
-    width: 45px;
-    height: 26px;
-    font-size: 0.8rem;
-    border-radius: 4px;
-  }
-
-  .feeInput span {
-    font-size: 0.8rem;
-  }
-
-  .craftResultSection {
-    padding: 12px 14px;
-    gap: 10px;
-    flex-direction: column;
-  }
-
-  .craftResultLeft {
-    padding: 12px;
-    gap: 10px;
-    min-width: auto;
-    border-radius: 10px;
-  }
-
-  .craftResultCount {
-    font-size: 1.4rem;
-  }
-
-  .craftResultValue {
-    padding-top: 8px;
-    gap: 4px;
-  }
-
-  .valueRow {
-    font-size: 0.7rem;
-  }
-
-  .valueAmount {
-    font-size: 0.7rem;
-  }
-
-  .costCalcRight {
-    padding: 12px;
-    border-radius: 10px;
-  }
-
-  .costCalcHeader {
-    margin-bottom: 10px;
-    padding-bottom: 8px;
-  }
-
-  .costCalcTitle {
-    font-size: 0.8rem;
-  }
-
-  .feeInputInline {
-    font-size: 0.7rem;
-    gap: 4px;
-  }
-
-  .feeInputInline input {
-    width: 36px;
-    height: 22px;
-    font-size: 0.7rem;
-    border-radius: 3px;
-  }
-
-  .costCalcRow {
-    font-size: 0.75rem;
-  }
-
-  .costCalcPerUnit {
-    padding: 8px 10px;
-    margin-top: 8px;
-    border-radius: 6px;
-  }
-
-  .perUnitValue {
-    font-size: 0.9rem;
-  }
-
-  .leftoverSection {
-    margin-top: 8px;
-    padding: 8px 10px;
-    border-radius: 6px;
-  }
-
-  .leftoverTitle {
-    font-size: 0.7rem;
-    margin-bottom: 6px;
-  }
-
-  .leftoverItems {
-    gap: 8px;
-  }
-
-  .leftoverItem {
-    gap: 4px;
-    padding: 4px 8px;
-    border-radius: 4px;
-  }
-
-  .leftoverItem span {
-    font-size: 0.75rem;
-  }
-
-  .noLeftover {
-    font-size: 0.75rem;
-  }
-}
-
-/* 목재 아이콘 확대 */
-.stepIcon {
-  border-radius: 6px;
-}
-
-@media (max-width: 767px) {
-  .ownedInput .materialIcon {
-    width: 44px;
-    height: 44px;
-  }
-
-  .materialItem .materialIcon {
-    width: 54px;
-    height: 54px;
-  }
-
-  .stepUnit .stepIcon {
-    width: 42px;
-    height: 42px;
-  }
-
-  .leftoverItem .materialIcon {
-    width: 32px;
-    height: 32px;
-  }
-}
-
-/* 목재 구분 - 이미지 보정 + 아이콘 배경색(등급)별 테두리 */
-.materialIcon,
-.stepIcon {
-  filter: brightness(1.12) saturate(1.25);
-}
-
-.gradeNormal,
-.gradeUncommon,
-.gradeRare {
-  outline-offset: -2px;
-}
-
-/* 목재 - 회색 배경 */
-.gradeNormal {
-  outline: 3px solid #a3abb5;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 8px rgba(163, 171, 181, 0.4);
-}
-
-/* 부드러운 목재 - 초록 배경 */
-.gradeUncommon {
-  outline: 3px solid #8ac832;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 8px rgba(138, 200, 50, 0.45);
-}
-
-/* 아비도스·튼튼한 목재 - 파랑 배경 */
-.gradeRare {
-  outline: 3px solid #35a9e8;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 8px rgba(53, 169, 232, 0.45);
-}
-
-/* 와이드 화면 - 좌우 폭 활용 */
-@media (min-width: 1500px) {
-  .itemHeader,
-  .modeSelector,
-  .ownedSection,
-  .materialsSection,
-  .costCalcSection {
-    padding-left: 28px;
-    padding-right: 28px;
-  }
-
-  .materialsList,
-  .ownedInputs {
-    gap: 18px;
-  }
-
-  .materialItem {
-    padding: 22px 16px;
-    gap: 10px;
-  }
-
-  .materialItem .materialIcon {
-    width: 76px;
-    height: 76px;
-  }
-
-  .ownedInput {
-    padding: 16px 14px;
-  }
-
-  .ownedInput .materialIcon {
-    width: 60px;
-    height: 60px;
-  }
-
-  .materialName {
-    font-size: 0.85rem;
-  }
-
-  .sidebarContent {
-    padding: 20px;
-  }
-
-  .stepUnit .stepIcon {
-    width: 56px;
-    height: 56px;
-  }
+.profit b img { width: 0.62em; height: 0.62em; object-fit: contain; }
+
+/* 이득 · 손해 */
+.up, .profit b.up { color: var(--price-up); }
+.down, .profit b.down { color: var(--price-down); }
+
+@media (max-width: 480px) {
+  .headIcon { width: 76px; height: 76px; }
+  .head h2 { font-size: 1.35rem; }
+  .cost .amount { font-size: 1.45rem; }
+  .field input { width: 80px; }
+  .field > span { font-size: 0.85rem; }
 }

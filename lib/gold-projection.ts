@@ -24,8 +24,8 @@ export type GoldSplit = { free: number; bound: number; total: number };
 //  free : 거래소에서 쓸 수 있는 유통 골드가 많은 순 (성당처럼 전액 귀속인 레이드는 밀린다)
 export type SortBasis = 'total' | 'free';
 
-// 캐릭터당 주간 골드를 받을 수 있는 레이드 수
-export const GOLD_RAID_LIMIT = 3;
+// 캐릭터당 주간 골드를 받을 수 있는 레이드 수 — 2부(2026-12-23)부터 3회 → 2회
+export const GOLD_RAID_LIMIT = 2;
 // 원정대에서 주간 골드가 인정되는 캐릭터 수
 const GOLD_CHAR_LIMIT = 6;
 
@@ -129,6 +129,8 @@ export function expeditionClearGold(
 // 코어·승급 재료는 재련 재료가 아니라 제외. 벨가르딘은 재련 재료 수량이
 // 미공개라 데이터 자체가 없어 0으로 잡힌다 (출시 후 데이터만 채우면 반영됨).
 export const REFINING_MATERIALS = [
+  '생명의 파괴석',
+  '생명의 수호석',
   '운명의 파괴석 결정',
   '운명의 수호석 결정',
   '위대한 운명의 돌파석',

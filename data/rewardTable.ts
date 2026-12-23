@@ -35,6 +35,20 @@ export const MATERIAL_IDS = {
   // 벨가르딘 고유 보상 — 완갑 승급(해방) 재료 (거래 불가라 가치 계산 제외)
   WRAITH_ECHO: 0, // 사령의 잔영 (노말 고유 보상)
   HAND_OF_DEATH: 0, // 죽음의 손 (하드·나메 고유 보상)
+  // ── 2부(2026-12-23) 재료 ──
+  // 거래소에서 가격을 추적할 수 있는 것 — 거래소 API(markets/items, 분류 코드 50000)로 확인한 아이템 id. 묶음 1개 단위.
+  // lib/items-to-track.ts 의 추적 목록에도 같은 id 로 들어 있어 latest_prices.json 에 시세가 실린다.
+  LIFE_DESTRUCTION_STONE: 66420011, // 생명의 파괴석 (묶음 1)
+  LIFE_GUARDIAN_STONE: 66420012, // 생명의 수호석 (묶음 1)
+  // 가격을 추적할 수 없는 것 — id 0 = 가격 계산 제외
+  // 운명의 성장 주화: 2026-12-23 오전 거래소에 '운명의 성장 주화 I'(id 66112802, 10골드)로 한 번 잡혔으나
+  //   같은 날 오후 조회에는 검색되지 않았다. 관문 보상의 주화와 같은 아이템인지도 확인 전이라 값을 매기지 않는다.
+  GROWTH_COIN: 0, // 운명의 성장 주화
+  // 조율석 4종: 거래소에 없다(판매 · 거래 불가)
+  TUNE_WEAPON: 0, // 고대 무기 조율석
+  TUNE_ARMOR: 0, // 고대 방어구 조율석
+  TUNE_RELIC: 0, // 고대 보구 조율석
+  TUNE_ACC: 0, // 고대 장신구 조율석
 };
 
 export const MATERIAL_NAMES = {
@@ -54,6 +68,13 @@ export const MATERIAL_NAMES = {
   GRACE_FRAGMENT: '은총의 파편',
   WRAITH_ECHO: '사령의 잔영',
   HAND_OF_DEATH: '죽음의 손',
+  LIFE_DESTRUCTION_STONE: '생명의 파괴석',
+  LIFE_GUARDIAN_STONE: '생명의 수호석',
+  GROWTH_COIN: '운명의 성장 주화',
+  TUNE_WEAPON: '고대 무기 조율석',
+  TUNE_ARMOR: '고대 방어구 조율석',
+  TUNE_RELIC: '고대 보구 조율석',
+  TUNE_ACC: '고대 장신구 조율석',
 };
 
 // 묶음 단위 - 개당 가격 계산을 위한 나눗수
@@ -89,8 +110,10 @@ export type RaidTableEntry = {
   name: string;      // 소비처 공통 명칭 ('세르카 하드' 등)
   group: string;     // 레이드 그룹 ('세르카' 등)
   excelName: string; // 엑셀·앱 표기 레이드명 ('지평의 성당' 등)
-  difficulty: string;// 엑셀·앱 표기 난이도 ('나이트메어' 등)
+  difficulty: string;// 엑셀·앱 표기 난이도 ('나이트메어' 등). 같은 난이도에 두 모드가 있으면 동료 쪽은 '동료 마스터'
+  mode: '파티' | '동료' | '파티·동료'; // 입장 모드 — 동료 모드는 전액 캐릭터 귀속 골드
   level: number;
+  power?: number;    // 최소 전투력
   image: string;
   moreDataIncomplete?: boolean; // 더보기 재련 재료 미공개 → raidRewards 파생 제외
   gates: RaidTableGate[];
@@ -103,581 +126,66 @@ const m = (key: MatKey, amount: number): MaterialReward => ({
   amount,
 });
 
+// ── 2부(2026-12-23) 엔드 콘텐츠 3종 ──
+// 출처: 2026-12-23 인게임 "관문 정보" 창(레이드 · 모드 · 난이도별 캡쳐 17장) — 관문별 골드 · 더보기 비용 · 재료.
+//       입장 레벨 · 최소 전투력 · 파티 모드의 귀속 골드 비율은 같은 날 정리된 보상표 기준(인게임 창에는 귀속 비율이 안 나온다).
+// · 한 레이드가 동료 모드(노말 · 하드 · 마스터)와 파티 모드(하드 · 마스터 · 나이트메어)로 나뉜다. 성당은 나이트메어가 없다.
+// · 하드 · 마스터는 두 모드의 골드 · 재료가 같고 귀속 여부만 다르다. 동료 모드와 지평의 성당은 전액 캐릭터 귀속 골드.
+// · 군단장 · 카제로스 레이드(종막 ~ 서막)는 2부에서 골드 · 더보기 · 재련 재료가 빠져 표에서 내렸다. 베히모스는 보상 미확인이라 같이 내렸다.
+// · 클리어 보상의 성장 주화는 더보기에 없다. 조율석은 클리어와 더보기가 같은 수량.
+// · 코어 · 고통의 가시 · 은총의 파편 · 사령의 잔영 · 죽음의 손은 2부 관문 보상 창에 더 이상 없다.
+type GateSpec = Omit<RaidTableGate, 'boundGold'>;
+// 한 관문 — clear = [생명의 파괴석, 생명의 수호석, 운명의 성장 주화] / more = [생명의 파괴석, 생명의 수호석] / extra = 클리어 · 더보기 공통(조율석)
+const g = (gate: number, gold: number, moreGold: number, clear: [number, number, number], more: [number, number], extra: MaterialReward[] = []): GateSpec => ({
+  gate, gold, moreGold,
+  clear: [m('LIFE_DESTRUCTION_STONE', clear[0]), m('LIFE_GUARDIAN_STONE', clear[1]), m('GROWTH_COIN', clear[2]), ...extra],
+  more: [m('LIFE_DESTRUCTION_STONE', more[0]), m('LIFE_GUARDIAN_STONE', more[1]), ...extra],
+});
+// bound = 총 골드 중 귀속 비율 (동료 모드 · 성당 = 1)
+const raid = (e: Omit<RaidTableEntry, 'gates'> & { bound: number; gates: GateSpec[] }): RaidTableEntry => {
+  const { bound, gates, ...rest } = e;
+  return { ...rest, gates: gates.map((gt) => ({ ...gt, boundGold: Math.round(gt.gold * bound) })) };
+};
+
+const BEL = { group: '벨가르딘', excelName: '벨가르딘', image: '/raids/belgardin.webp' };
+const BEL_NIGHTMARE = [g(1, 30000, 9600, [45, 135, 1700], [70, 210]), g(2, 45000, 14400, [70, 210, 2700], [110, 330], [m('TUNE_WEAPON', 2), m('TUNE_ARMOR', 6)])];
+// 마스터 2관문의 무기 조율석은 창에 개수가 안 찍혀 있어 1개로 읽었다
+const BEL_MASTER = [g(1, 24800, 7940, [40, 120, 1700], [65, 195]), g(2, 37200, 11900, [60, 180, 2700], [90, 270], [m('TUNE_WEAPON', 1), m('TUNE_ARMOR', 3)])];
+const BEL_HARD = [g(1, 20000, 6400, [35, 105, 1700], [60, 180]), g(2, 30000, 9600, [50, 150, 2700], [80, 240])];
+const BEL_NORMAL = [g(1, 16000, 5120, [20, 60, 1700], [30, 90]), g(2, 24000, 7680, [30, 90, 2700], [50, 150])];
+
+const CERKA = { group: '세르카', excelName: '세르카', image: '/raids/cerka.webp' };
+// 나이트메어 2관문 클리어 보상에는 장비 1종이 더 있다(이름 미확인 — 표에는 넣지 않았다)
+const CERKA_NIGHTMARE = [g(1, 25600, 8190, [40, 120, 1300], [70, 210]), g(2, 38400, 12290, [60, 180, 2100], [90, 270], [m('TUNE_RELIC', 2), m('TUNE_ACC', 6)])];
+const CERKA_MASTER = [g(1, 20000, 6400, [35, 105, 1300], [60, 180]), g(2, 30000, 9600, [50, 150, 2100], [80, 240])];
+const CERKA_HARD = [g(1, 16500, 5280, [20, 60, 1300], [35, 105]), g(2, 25500, 8160, [30, 90, 2100], [50, 150])];
+const CERKA_NORMAL = [g(1, 13500, 4320, [15, 45, 1300], [30, 90]), g(2, 16500, 5280, [25, 75, 2100], [40, 120])];
+
+const CATH = { group: '성당', excelName: '지평의 성당', image: '/raids/cathedral-2.webp' };
+const CATH_MASTER = [g(1, 20000, 6400, [35, 105, 1300], [60, 180]), g(2, 30000, 9600, [50, 150, 2100], [80, 240])];
+const CATH_HARD = [g(1, 16000, 5120, [20, 60, 1300], [35, 105]), g(2, 24000, 7680, [30, 90, 2100], [50, 150])];
+const CATH_NORMAL = [g(1, 13500, 4320, [15, 45, 1300], [30, 90]), g(2, 16500, 5280, [25, 75, 2100], [40, 120])];
+
+// 같은 그룹 · 같은 레벨에서는 파티 모드가 먼저 온다 — 자동 선택(lib/raid-gold.ts)이 유통 골드가 있는 쪽을 먼저 집는다
 export const RAID_TABLE: RaidTableEntry[] = [
-  {
-    name: '벨가르딘 나메', group: '벨가르딘', level: 1780, image: '/raids/belgardin.webp',
-    excelName: '벨가르딘', difficulty: '나이트메어',
-    gates: [
-      { gate: 1, gold: 30000, boundGold: 0, moreGold: 9600,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 565), m('FATE_GUARDIAN_STONE_CRYSTAL', 1130),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 12), m('FATE_FRAGMENT', 12550),
-          m('HAND_OF_DEATH', 12), m('CERKA_CORE', 4),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 1300), m('FATE_GUARDIAN_STONE_CRYSTAL', 2600),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 49), m('FATE_FRAGMENT', 26220),
-          m('HAND_OF_DEATH', 12), m('CERKA_CORE', 4),
-        ] },
-      { gate: 2, gold: 45000, boundGold: 0, moreGold: 14400,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 690), m('FATE_GUARDIAN_STONE_CRYSTAL', 1380),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 18), m('FATE_FRAGMENT', 15180),
-          m('HAND_OF_DEATH', 18), m('CERKA_CORE', 4),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 1980), m('FATE_GUARDIAN_STONE_CRYSTAL', 3960),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 83), m('FATE_FRAGMENT', 44440),
-          m('HAND_OF_DEATH', 18), m('CERKA_CORE', 4),
-        ] },
-    ],
-  },
-  {
-    name: '벨가르딘 하드', group: '벨가르딘', level: 1770, image: '/raids/belgardin.webp',
-    excelName: '벨가르딘', difficulty: '하드',
-    gates: [
-      { gate: 1, gold: 25000, boundGold: 0, moreGold: 8000,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 490), m('FATE_GUARDIAN_STONE_CRYSTAL', 980),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 10), m('FATE_FRAGMENT', 10920),
-          m('HAND_OF_DEATH', 12), m('CERKA_CORE', 3),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 1130), m('FATE_GUARDIAN_STONE_CRYSTAL', 2260),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 43), m('FATE_FRAGMENT', 22800),
-          m('HAND_OF_DEATH', 12), m('CERKA_CORE', 3),
-        ] },
-      { gate: 2, gold: 37000, boundGold: 0, moreGold: 11840,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 600), m('FATE_GUARDIAN_STONE_CRYSTAL', 1200),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 15), m('FATE_FRAGMENT', 13200),
-          m('HAND_OF_DEATH', 18), m('CERKA_CORE', 3),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 1720), m('FATE_GUARDIAN_STONE_CRYSTAL', 3440),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 72), m('FATE_FRAGMENT', 38640),
-          m('HAND_OF_DEATH', 18), m('CERKA_CORE', 3),
-        ] },
-    ],
-  },
-  {
-    name: '벨가르딘 노말', group: '벨가르딘', level: 1750, image: '/raids/belgardin.webp',
-    excelName: '벨가르딘', difficulty: '노말',
-    gates: [
-      { gate: 1, gold: 20000, boundGold: 0, moreGold: 6400,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 405), m('FATE_GUARDIAN_STONE_CRYSTAL', 810),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 8), m('FATE_FRAGMENT', 9100),
-          m('WRAITH_ECHO', 12), m('CERKA_CORE', 3),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 860), m('FATE_GUARDIAN_STONE_CRYSTAL', 1720),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 36), m('FATE_FRAGMENT', 19000),
-          m('WRAITH_ECHO', 12), m('CERKA_CORE', 3),
-        ] },
-      { gate: 2, gold: 30000, boundGold: 0, moreGold: 9600,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 500), m('FATE_GUARDIAN_STONE_CRYSTAL', 1000),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 12), m('FATE_FRAGMENT', 11000),
-          m('WRAITH_ECHO', 18), m('CERKA_CORE', 3),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 1430), m('FATE_GUARDIAN_STONE_CRYSTAL', 2860),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 60), m('FATE_FRAGMENT', 32200),
-          m('WRAITH_ECHO', 18), m('CERKA_CORE', 3),
-        ] },
-    ],
-  },
-  {
-    name: '성당 3단계', group: '성당', level: 1750, image: '/raids/cathedral-2.webp',
-    excelName: '지평의 성당', difficulty: '3단계',
-    gates: [
-      { gate: 1, gold: 20000, boundGold: 20000, moreGold: 6400,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 405), m('FATE_GUARDIAN_STONE_CRYSTAL', 810),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 8), m('FATE_FRAGMENT', 9100),
-          m('GRACE_FRAGMENT', 24), m('CERKA_CORE', 3),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 860), m('FATE_GUARDIAN_STONE_CRYSTAL', 1720),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 36), m('FATE_FRAGMENT', 19000),
-          m('GRACE_FRAGMENT', 24), m('CERKA_CORE', 3),
-        ] },
-      { gate: 2, gold: 30000, boundGold: 30000, moreGold: 9600,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 500), m('FATE_GUARDIAN_STONE_CRYSTAL', 1000),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 12), m('FATE_FRAGMENT', 11000),
-          m('GRACE_FRAGMENT', 36), m('CERKA_CORE', 3),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 1430), m('FATE_GUARDIAN_STONE_CRYSTAL', 2860),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 60), m('FATE_FRAGMENT', 32200),
-          m('GRACE_FRAGMENT', 36), m('CERKA_CORE', 3),
-        ] },
-    ],
-  },
-  {
-    name: '성당 2단계', group: '성당', level: 1720, image: '/raids/cathedral-2.webp',
-    excelName: '지평의 성당', difficulty: '2단계',
-    gates: [
-      { gate: 1, gold: 16000, boundGold: 16000, moreGold: 5120,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 980), m('FATE_GUARDIAN_STONE', 1960),
-          m('FATE_BREAKTHROUGH_STONE', 11), m('FATE_FRAGMENT', 6800),
-          m('GRACE_FRAGMENT', 12), m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 1680), m('FATE_GUARDIAN_STONE', 3360),
-          m('FATE_BREAKTHROUGH_STONE', 53), m('FATE_FRAGMENT', 14250),
-          m('GRACE_FRAGMENT', 12), m('CERKA_CORE', 2),
-        ] },
-      { gate: 2, gold: 24000, boundGold: 24000, moreGold: 7680,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 1150), m('FATE_GUARDIAN_STONE', 2300),
-          m('FATE_BREAKTHROUGH_STONE', 16), m('FATE_FRAGMENT', 8600),
-          m('GRACE_FRAGMENT', 18), m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 2880), m('FATE_GUARDIAN_STONE', 5760),
-          m('FATE_BREAKTHROUGH_STONE', 94), m('FATE_FRAGMENT', 24200),
-          m('GRACE_FRAGMENT', 18), m('CERKA_CORE', 2),
-        ] },
-    ],
-  },
-  {
-    name: '성당 1단계', group: '성당', level: 1700, image: '/raids/cathedral-2.webp',
-    excelName: '지평의 성당', difficulty: '1단계',
-    gates: [
-      { gate: 1, gold: 13500, boundGold: 13500, moreGold: 4320,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 820), m('FATE_GUARDIAN_STONE', 1640),
-          m('FATE_BREAKTHROUGH_STONE', 9), m('FATE_FRAGMENT', 5400),
-          m('GRACE_FRAGMENT', 4), m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 1400), m('FATE_GUARDIAN_STONE', 2800),
-          m('FATE_BREAKTHROUGH_STONE', 44), m('FATE_FRAGMENT', 11880),
-          m('GRACE_FRAGMENT', 4), m('CERKA_CORE', 2),
-        ] },
-      { gate: 2, gold: 16500, boundGold: 16500, moreGold: 5280,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 960), m('FATE_GUARDIAN_STONE', 1920),
-          m('FATE_BREAKTHROUGH_STONE', 12), m('FATE_FRAGMENT', 6800),
-          m('GRACE_FRAGMENT', 6), m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 2400), m('FATE_GUARDIAN_STONE', 4800),
-          m('FATE_BREAKTHROUGH_STONE', 78), m('FATE_FRAGMENT', 20160),
-          m('GRACE_FRAGMENT', 6), m('CERKA_CORE', 2),
-        ] },
-    ],
-  },
-  {
-    name: '세르카 나메', group: '세르카', level: 1740, image: '/raids/cerka.webp',
-    excelName: '세르카', difficulty: '나이트메어',
-    gates: [
-      { gate: 1, gold: 21000, boundGold: 0, moreGold: 6720,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 405), m('FATE_GUARDIAN_STONE_CRYSTAL', 810),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 8), m('FATE_FRAGMENT', 9100),
-          m('PULSATING_THORN', 10), m('CERKA_CORE', 3),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 860), m('FATE_GUARDIAN_STONE_CRYSTAL', 1720),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 36), m('FATE_FRAGMENT', 19000),
-          m('PULSATING_THORN', 10), m('CERKA_CORE', 3),
-        ] },
-      { gate: 2, gold: 33000, boundGold: 0, moreGold: 10560,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 500), m('FATE_GUARDIAN_STONE_CRYSTAL', 1000),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 12), m('FATE_FRAGMENT', 11000),
-          m('PULSATING_THORN', 15), m('CERKA_CORE', 3),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 1430), m('FATE_GUARDIAN_STONE_CRYSTAL', 2860),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 60), m('FATE_FRAGMENT', 32200),
-          m('PULSATING_THORN', 15), m('CERKA_CORE', 3),
-        ] },
-    ],
-  },
-  {
-    name: '세르카 하드', group: '세르카', level: 1730, image: '/raids/cerka.webp',
-    excelName: '세르카', difficulty: '하드',
-    gates: [
-      { gate: 1, gold: 17500, boundGold: 0, moreGold: 5600,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 385), m('FATE_GUARDIAN_STONE_CRYSTAL', 770),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 7), m('FATE_FRAGMENT', 8300),
-          m('PULSATING_THORN', 10), m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 750), m('FATE_GUARDIAN_STONE_CRYSTAL', 1500),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 30), m('FATE_FRAGMENT', 17500),
-          m('PULSATING_THORN', 10), m('CERKA_CORE', 2),
-        ] },
-      { gate: 2, gold: 26500, boundGold: 0, moreGold: 8480,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 475), m('FATE_GUARDIAN_STONE_CRYSTAL', 950),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 10), m('FATE_FRAGMENT', 10100),
-          m('PULSATING_THORN', 15), m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 1130), m('FATE_GUARDIAN_STONE_CRYSTAL', 2260),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 45), m('FATE_FRAGMENT', 26820),
-          m('PULSATING_THORN', 15), m('CERKA_CORE', 2),
-        ] },
-    ],
-  },
-  {
-    name: '세르카 노말', group: '세르카', level: 1710, image: '/raids/cerka.webp',
-    excelName: '세르카', difficulty: '노말',
-    gates: [
-      { gate: 1, gold: 13000, boundGold: 6500, moreGold: 4160,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 880), m('FATE_GUARDIAN_STONE', 1760),
-          m('FATE_BREAKTHROUGH_STONE', 12), m('FATE_FRAGMENT', 6200),
-          m('PULSATING_THORN', 4), m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 1500), m('FATE_GUARDIAN_STONE', 3000),
-          m('FATE_BREAKTHROUGH_STONE', 47), m('FATE_FRAGMENT', 12680),
-          m('PULSATING_THORN', 4), m('CERKA_CORE', 2),
-        ] },
-      { gate: 2, gold: 19000, boundGold: 9500, moreGold: 6080,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 1100), m('FATE_GUARDIAN_STONE', 2200),
-          m('FATE_BREAKTHROUGH_STONE', 15), m('FATE_FRAGMENT', 7900),
-          m('PULSATING_THORN', 6), m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 2250), m('FATE_GUARDIAN_STONE', 4500),
-          m('FATE_BREAKTHROUGH_STONE', 75), m('FATE_FRAGMENT', 18900),
-          m('PULSATING_THORN', 6), m('CERKA_CORE', 2),
-        ] },
-    ],
-  },
-  {
-    name: '종막 하드', group: '종막', level: 1730, image: '/raids/abrelshud.webp',
-    excelName: '종막', difficulty: '하드',
-    gates: [
-      { gate: 1, gold: 16000, boundGold: 0, moreGold: 5120,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 385), m('FATE_GUARDIAN_STONE_CRYSTAL', 770),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 7), m('FATE_FRAGMENT', 8300),
-          m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 710), m('FATE_GUARDIAN_STONE_CRYSTAL', 1420),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 29), m('FATE_FRAGMENT', 16480),
-          m('CERKA_CORE', 2),
-        ] },
-      { gate: 2, gold: 32000, boundGold: 0, moreGold: 10240,
-        clear: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 475), m('FATE_GUARDIAN_STONE_CRYSTAL', 950),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 10), m('FATE_FRAGMENT', 10100),
-          m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE_CRYSTAL', 1210), m('FATE_GUARDIAN_STONE_CRYSTAL', 2420),
-          m('GREAT_FATE_BREAKTHROUGH_STONE', 46), m('FATE_FRAGMENT', 27250),
-          m('CERKA_CORE', 2),
-        ] },
-    ],
-  },
-  {
-    name: '종막 노말', group: '종막', level: 1710, image: '/raids/abrelshud.webp',
-    excelName: '종막', difficulty: '노말',
-    gates: [
-      { gate: 1, gold: 11000, boundGold: 5500, moreGold: 3520,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 880), m('FATE_GUARDIAN_STONE', 1760),
-          m('FATE_BREAKTHROUGH_STONE', 12), m('FATE_FRAGMENT', 6200),
-          m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 1270), m('FATE_GUARDIAN_STONE', 2540),
-          m('FATE_BREAKTHROUGH_STONE', 40), m('FATE_FRAGMENT', 10730),
-          m('CERKA_CORE', 2),
-        ] },
-      { gate: 2, gold: 21000, boundGold: 10500, moreGold: 6720,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 1100), m('FATE_GUARDIAN_STONE', 2200),
-          m('FATE_BREAKTHROUGH_STONE', 15), m('FATE_FRAGMENT', 7900),
-          m('CERKA_CORE', 2),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 2230), m('FATE_GUARDIAN_STONE', 4460),
-          m('FATE_BREAKTHROUGH_STONE', 73), m('FATE_FRAGMENT', 18740),
-          m('CERKA_CORE', 2),
-        ] },
-    ],
-  },
-  {
-    name: '4막 하드', group: '4막', level: 1720, image: '/raids/illiakan.webp',
-    excelName: '4막', difficulty: '하드',
-    gates: [
-      { gate: 1, gold: 13500, boundGold: 0, moreGold: 4320,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 980), m('FATE_GUARDIAN_STONE', 1960),
-          m('FATE_BREAKTHROUGH_STONE', 11), m('FATE_FRAGMENT', 6800),
-          m('CERKA_CORE', 1),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 1520), m('FATE_GUARDIAN_STONE', 3040),
-          m('FATE_BREAKTHROUGH_STONE', 48), m('FATE_FRAGMENT', 12830),
-          m('CERKA_CORE', 1),
-        ] },
-      { gate: 2, gold: 24500, boundGold: 0, moreGold: 7840,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 1150), m('FATE_GUARDIAN_STONE', 2300),
-          m('FATE_BREAKTHROUGH_STONE', 16), m('FATE_FRAGMENT', 8600),
-          m('CERKA_CORE', 1),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 2620), m('FATE_GUARDIAN_STONE', 5240),
-          m('FATE_BREAKTHROUGH_STONE', 86), m('FATE_FRAGMENT', 21960),
-          m('CERKA_CORE', 1),
-        ] },
-    ],
-  },
-  {
-    name: '4막 노말', group: '4막', level: 1700, image: '/raids/illiakan.webp',
-    excelName: '4막', difficulty: '노말',
-    gates: [
-      { gate: 1, gold: 10000, boundGold: 5000, moreGold: 3200,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 820), m('FATE_GUARDIAN_STONE', 1640),
-          m('FATE_BREAKTHROUGH_STONE', 9), m('FATE_FRAGMENT', 5400),
-          m('CERKA_CORE', 1),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 1120), m('FATE_GUARDIAN_STONE', 2240),
-          m('FATE_BREAKTHROUGH_STONE', 36), m('FATE_FRAGMENT', 9510),
-          m('CERKA_CORE', 1),
-        ] },
-      { gate: 2, gold: 17000, boundGold: 8500, moreGold: 5440,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 960), m('FATE_GUARDIAN_STONE', 1920),
-          m('FATE_BREAKTHROUGH_STONE', 12), m('FATE_FRAGMENT', 6800),
-          m('CERKA_CORE', 1),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 2000), m('FATE_GUARDIAN_STONE', 4000),
-          m('FATE_BREAKTHROUGH_STONE', 65), m('FATE_FRAGMENT', 16720),
-          m('CERKA_CORE', 1),
-        ] },
-    ],
-  },
-  {
-    name: '3막 하드', group: '3막', level: 1700, image: '/raids/ivory-tower.webp',
-    excelName: '3막', difficulty: '하드',
-    gates: [
-      { gate: 1, gold: 5000, boundGold: 2500, moreGold: 1650,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 440), m('FATE_GUARDIAN_STONE', 880),
-          m('FATE_BREAKTHROUGH_STONE', 6), m('FATE_FRAGMENT', 3400),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 600), m('FATE_GUARDIAN_STONE', 1200),
-          m('FATE_BREAKTHROUGH_STONE', 23), m('FATE_FRAGMENT', 5000),
-        ] },
-      { gate: 2, gold: 8000, boundGold: 4000, moreGold: 2640,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 520), m('FATE_GUARDIAN_STONE', 1040),
-          m('FATE_BREAKTHROUGH_STONE', 6), m('FATE_FRAGMENT', 4000),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 830), m('FATE_GUARDIAN_STONE', 1660),
-          m('FATE_BREAKTHROUGH_STONE', 27), m('FATE_FRAGMENT', 7200),
-        ] },
-      { gate: 3, gold: 14000, boundGold: 7000, moreGold: 4060,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 640), m('FATE_GUARDIAN_STONE', 1280),
-          m('FATE_BREAKTHROUGH_STONE', 8), m('FATE_FRAGMENT', 5600),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 1460), m('FATE_GUARDIAN_STONE', 2920),
-          m('FATE_BREAKTHROUGH_STONE', 45), m('FATE_FRAGMENT', 11760),
-        ] },
-    ],
-  },
-  {
-    name: '3막 노말', group: '3막', level: 1680, image: '/raids/ivory-tower.webp',
-    excelName: '3막', difficulty: '노말',
-    gates: [
-      { gate: 1, gold: 4000, boundGold: 2000, moreGold: 1300,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 320), m('FATE_GUARDIAN_STONE', 640),
-          m('FATE_BREAKTHROUGH_STONE', 4), m('FATE_FRAGMENT', 2600),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 390), m('FATE_GUARDIAN_STONE', 780),
-          m('FATE_BREAKTHROUGH_STONE', 12), m('FATE_FRAGMENT', 3680),
-        ] },
-      { gate: 2, gold: 7000, boundGold: 3500, moreGold: 2350,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 400), m('FATE_GUARDIAN_STONE', 800),
-          m('FATE_BREAKTHROUGH_STONE', 4), m('FATE_FRAGMENT', 3000),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 530), m('FATE_GUARDIAN_STONE', 1060),
-          m('FATE_BREAKTHROUGH_STONE', 15), m('FATE_FRAGMENT', 4750),
-        ] },
-      { gate: 3, gold: 10000, boundGold: 5000, moreGold: 3360,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 520), m('FATE_GUARDIAN_STONE', 1040),
-          m('FATE_BREAKTHROUGH_STONE', 6), m('FATE_FRAGMENT', 4200),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 780), m('FATE_GUARDIAN_STONE', 1560),
-          m('FATE_BREAKTHROUGH_STONE', 21), m('FATE_FRAGMENT', 6810),
-        ] },
-    ],
-  },
-  {
-    name: '2막 하드', group: '2막', level: 1690, image: '/raids/kazeros.webp',
-    excelName: '2막', difficulty: '하드',
-    gates: [
-      { gate: 1, gold: 7500, boundGold: 3750, moreGold: 2400,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 640), m('FATE_GUARDIAN_STONE', 1280),
-          m('FATE_BREAKTHROUGH_STONE', 7), m('FATE_FRAGMENT', 4600),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 720), m('FATE_GUARDIAN_STONE', 1440),
-          m('FATE_BREAKTHROUGH_STONE', 30), m('FATE_FRAGMENT', 6000),
-        ] },
-      { gate: 2, gold: 15500, boundGold: 7750, moreGold: 5100,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 700), m('FATE_GUARDIAN_STONE', 1400),
-          m('FATE_BREAKTHROUGH_STONE', 8), m('FATE_FRAGMENT', 6000),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 1320), m('FATE_GUARDIAN_STONE', 2640),
-          m('FATE_BREAKTHROUGH_STONE', 50), m('FATE_FRAGMENT', 10590),
-        ] },
-    ],
-  },
-  {
-    name: '2막 노말', group: '2막', level: 1670, image: '/raids/kazeros.webp',
-    excelName: '2막', difficulty: '노말',
-    gates: [
-      { gate: 1, gold: 5500, boundGold: 2750, moreGold: 1820,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 540), m('FATE_GUARDIAN_STONE', 1080),
-          m('FATE_BREAKTHROUGH_STONE', 5), m('FATE_FRAGMENT', 4000),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 610), m('FATE_GUARDIAN_STONE', 1220),
-          m('FATE_BREAKTHROUGH_STONE', 13), m('FATE_FRAGMENT', 5220),
-        ] },
-      { gate: 2, gold: 11000, boundGold: 5500, moreGold: 3720,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 640), m('FATE_GUARDIAN_STONE', 1280),
-          m('FATE_BREAKTHROUGH_STONE', 6), m('FATE_FRAGMENT', 4600),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 810), m('FATE_GUARDIAN_STONE', 1620),
-          m('FATE_BREAKTHROUGH_STONE', 21), m('FATE_FRAGMENT', 8060),
-        ] },
-    ],
-  },
-  {
-    name: '1막 하드', group: '1막', level: 1680, image: '/raids/aegir.webp',
-    excelName: '1막', difficulty: '하드',
-    gates: [
-      { gate: 1, gold: 5500, boundGold: 2750, moreGold: 1820,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 580), m('FATE_GUARDIAN_STONE', 1160),
-          m('FATE_BREAKTHROUGH_STONE', 6), m('FATE_FRAGMENT', 4200),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 610), m('FATE_GUARDIAN_STONE', 1220),
-          m('FATE_BREAKTHROUGH_STONE', 18), m('FATE_FRAGMENT', 5280),
-        ] },
-      { gate: 2, gold: 12500, boundGold: 6250, moreGold: 4150,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 660), m('FATE_GUARDIAN_STONE', 1320),
-          m('FATE_BREAKTHROUGH_STONE', 7), m('FATE_FRAGMENT', 5400),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 940), m('FATE_GUARDIAN_STONE', 1880),
-          m('FATE_BREAKTHROUGH_STONE', 31), m('FATE_FRAGMENT', 8930),
-        ] },
-    ],
-  },
-  {
-    name: '1막 노말', group: '1막', level: 1660, image: '/raids/aegir.webp',
-    excelName: '1막', difficulty: '노말',
-    gates: [
-      { gate: 1, gold: 3500, boundGold: 1750, moreGold: 750,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 480), m('FATE_GUARDIAN_STONE', 960),
-          m('FATE_BREAKTHROUGH_STONE', 4), m('FATE_FRAGMENT', 3600),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 310), m('FATE_GUARDIAN_STONE', 620),
-          m('FATE_BREAKTHROUGH_STONE', 8), m('FATE_FRAGMENT', 2800),
-        ] },
-      { gate: 2, gold: 8000, boundGold: 4000, moreGold: 1780,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 580), m('FATE_GUARDIAN_STONE', 1160),
-          m('FATE_BREAKTHROUGH_STONE', 5), m('FATE_FRAGMENT', 4400),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 460), m('FATE_GUARDIAN_STONE', 920),
-          m('FATE_BREAKTHROUGH_STONE', 15), m('FATE_FRAGMENT', 4480),
-        ] },
-    ],
-  },
-  {
-    name: '서막', group: '서막', level: 1640, image: '/raids/echidna.webp',
-    excelName: '에키드나', difficulty: '하드',
-    gates: [
-      { gate: 1, gold: 2200, boundGold: 1100, moreGold: 720,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 200), m('FATE_GUARDIAN_STONE', 400),
-          m('FATE_BREAKTHROUGH_STONE', 2), m('FATE_FRAGMENT', 2700),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 240), m('FATE_GUARDIAN_STONE', 480),
-          m('FATE_BREAKTHROUGH_STONE', 7), m('FATE_FRAGMENT', 1620),
-        ] },
-      { gate: 2, gold: 5000, boundGold: 2500, moreGold: 1630,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 260), m('FATE_GUARDIAN_STONE', 520),
-          m('FATE_BREAKTHROUGH_STONE', 3), m('FATE_FRAGMENT', 3800),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 460), m('FATE_GUARDIAN_STONE', 920),
-          m('FATE_BREAKTHROUGH_STONE', 20), m('FATE_FRAGMENT', 2990),
-        ] },
-    ],
-  },
-  {
-    name: '베히모스', group: '베히모스', level: 1640, image: '/raids/behemoth.webp',
-    excelName: '베히모스', difficulty: '-',
-    gates: [
-      { gate: 1, gold: 2200, boundGold: 1100, moreGold: 720,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 210), m('FATE_GUARDIAN_STONE', 420),
-          m('FATE_BREAKTHROUGH_STONE', 2), m('FATE_FRAGMENT', 3000),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 240), m('FATE_GUARDIAN_STONE', 480),
-          m('FATE_BREAKTHROUGH_STONE', 7), m('FATE_FRAGMENT', 1620),
-        ] },
-      { gate: 2, gold: 5000, boundGold: 2500, moreGold: 1630,
-        clear: [
-          m('FATE_DESTRUCTION_STONE', 270), m('FATE_GUARDIAN_STONE', 540),
-          m('FATE_BREAKTHROUGH_STONE', 3), m('FATE_FRAGMENT', 4000),
-        ],
-        more: [
-          m('FATE_DESTRUCTION_STONE', 460), m('FATE_GUARDIAN_STONE', 920),
-          m('FATE_BREAKTHROUGH_STONE', 20), m('FATE_FRAGMENT', 2990),
-        ] },
-    ],
-  },
+  raid({ ...BEL, name: '벨가르딘 나메', difficulty: '나이트메어', mode: '파티', level: 1790, power: 8800, bound: 0, gates: BEL_NIGHTMARE }),
+  raid({ ...BEL, name: '벨가르딘 마스터', difficulty: '마스터', mode: '파티', level: 1765, power: 5700, bound: 0.25, gates: BEL_MASTER }),
+  raid({ ...BEL, name: '벨가르딘 동료 마스터', difficulty: '동료 마스터', mode: '동료', level: 1765, power: 5700, bound: 1, gates: BEL_MASTER }),
+  raid({ ...BEL, name: '벨가르딘 하드', difficulty: '하드', mode: '파티', level: 1740, power: 3400, bound: 0.5, gates: BEL_HARD }),
+  raid({ ...BEL, name: '벨가르딘 동료 하드', difficulty: '동료 하드', mode: '동료', level: 1740, power: 3400, bound: 1, gates: BEL_HARD }),
+  raid({ ...BEL, name: '벨가르딘 노말', difficulty: '노말', mode: '동료', level: 1715, power: 2000, bound: 1, gates: BEL_NORMAL }),
+
+  raid({ ...CERKA, name: '세르카 나메', difficulty: '나이트메어', mode: '파티', level: 1765, power: 6900, bound: 0.25, gates: CERKA_NIGHTMARE }),
+  raid({ ...CERKA, name: '세르카 마스터', difficulty: '마스터', mode: '파티', level: 1740, power: 4400, bound: 0.5, gates: CERKA_MASTER }),
+  raid({ ...CERKA, name: '세르카 동료 마스터', difficulty: '동료 마스터', mode: '동료', level: 1740, power: 4400, bound: 1, gates: CERKA_MASTER }),
+  raid({ ...CERKA, name: '세르카 하드', difficulty: '하드', mode: '파티', level: 1715, power: 2650, bound: 0.75, gates: CERKA_HARD }),
+  raid({ ...CERKA, name: '세르카 동료 하드', difficulty: '동료 하드', mode: '동료', level: 1715, power: 2650, bound: 1, gates: CERKA_HARD }),
+  raid({ ...CERKA, name: '세르카 노말', difficulty: '노말', mode: '동료', level: 1700, power: 1250, bound: 1, gates: CERKA_NORMAL }),
+
+  // 지평의 성당 — 파티 · 동료 어느 쪽으로 가도 전액 귀속이고 보상이 같아 난이도당 한 줄
+  raid({ ...CATH, name: '성당 마스터', difficulty: '마스터', mode: '파티·동료', level: 1740, power: 3900, bound: 1, gates: CATH_MASTER }),
+  raid({ ...CATH, name: '성당 하드', difficulty: '하드', mode: '파티·동료', level: 1715, power: 2350, bound: 1, gates: CATH_HARD }),
+  raid({ ...CATH, name: '성당 노말', difficulty: '노말', mode: '동료', level: 1700, power: 1000, bound: 1, gates: CATH_NORMAL }),
 ];
 
 // ─── 파생 헬퍼 ───

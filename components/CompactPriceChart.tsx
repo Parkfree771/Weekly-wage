@@ -313,6 +313,11 @@ function buildYAxisConfig(stats: YAxisStats, comparisonRange: YAxisRange) {
   };
 }
 
+// 데스크톱 Y축 폭 — 고정. 예전엔 가격 자릿수에 따라 48~92px 로 바뀌어서, 가격대가 다른 종목으로 넘어갈 때마다
+// (특히 카테고리를 바꿀 때: 성장 재료 수십 골드 ↔ 보석 수백만 골드) 그래프 전체가 좌우로 밀렸다.
+// 가장 넓은 값(백만 단위)에 맞춘다 — 눈금 글자는 축 쪽으로 붙어서 그려지므로 짧은 값도 어색하지 않다.
+const DESKTOP_Y_AXIS_WIDTH = 92;
+
 export default function CompactPriceChart({ selectedItem, history, loading, categoryStyle, hidePeriodButtons = false, fillHeight = false }: CompactPriceChartProps) {
   const { theme } = useTheme();
   const { selectedPeriod, setSelectedPeriod, eventRangeActive, filteredHistory, comparisonData, activeReferenceLines, showEventDots, toggleEventDots, showWednesdayDots, toggleWednesdayDots, showRegularDots, toggleRegularDots, showComparisonLine, toggleComparisonLine, wonMode, toggleWonMode, openChartSettings } = useContext(PriceContext);
@@ -1551,7 +1556,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                   <defs><linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColor} stopOpacity={0.22}/><stop offset="100%" stopColor={chartColor} stopOpacity={0}/></linearGradient></defs>
                   <CartesianGrid strokeDasharray="3 5" stroke="var(--border-color)" strokeWidth={1} vertical={false} horizontal={true} />
                   <XAxis dataKey="날짜" ticks={effectiveXTicks} tick={(props) => { const { x, y, payload } = props; if (effectiveData.findIndex(d => d.날짜 === payload.value) < 0) return null; return (<text x={x} y={y} dy={14} textAnchor="middle" fill="var(--text-muted)" fontSize={12} fontWeight={600} fontFamily="var(--font-num), var(--font-kr), sans-serif">{toAxisLabel(payload.value)}</text>); }} height={34} tickLine={false} axisLine={{ stroke: 'var(--border-color)', strokeWidth: 1 }} />
-                  <YAxis tick={(props) => { const { x, y, payload } = props; const isAverage = effectiveYAxisConfig.avgValue && Math.abs(payload.value - effectiveYAxisConfig.avgValue) < 0.01; return (<text x={x} y={y} textAnchor="end" dominantBaseline="central" fill={isAverage ? chartColor : 'var(--text-muted)'} fontSize={stats && stats.max >= 1000000 ? 12 : 13} fontWeight={isAverage ? 800 : 600} fontFamily="var(--font-num), var(--font-kr), sans-serif" dx={-8}>{formatPrice(payload.value)}</text>); }} tickFormatter={formatPrice} width={stats && stats.max >= 1000000 ? 92 : stats && stats.max >= 100000 ? 80 : stats && stats.max >= 10000 ? 70 : stats && stats.max >= 1000 ? 62 : stats && stats.max >= 100 ? 52 : 48} domain={effectiveYAxisConfig.domain} ticks={effectiveYAxisConfig.ticks} interval={0} tickLine={false} axisLine={false} />
+                  <YAxis tick={(props) => { const { x, y, payload } = props; const isAverage = effectiveYAxisConfig.avgValue && Math.abs(payload.value - effectiveYAxisConfig.avgValue) < 0.01; return (<text x={x} y={y} textAnchor="end" dominantBaseline="central" fill={isAverage ? chartColor : 'var(--text-muted)'} fontSize={stats && stats.max >= 1000000 ? 12 : 13} fontWeight={isAverage ? 800 : 600} fontFamily="var(--font-num), var(--font-kr), sans-serif" dx={-8}>{formatPrice(payload.value)}</text>); }} tickFormatter={formatPrice} width={DESKTOP_Y_AXIS_WIDTH} domain={effectiveYAxisConfig.domain} ticks={effectiveYAxisConfig.ticks} interval={0} tickLine={false} axisLine={false} />
                   <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--text-muted)', strokeWidth: 1, strokeDasharray: '4 4' }} />
                   <ReferenceLine y={effectiveAvg} stroke={chartColor} strokeOpacity={0.6} strokeDasharray="6 4" strokeWidth={1.5} />
                   {/* 사용자 선택 참조선 */}

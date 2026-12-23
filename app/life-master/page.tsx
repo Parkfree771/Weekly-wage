@@ -5,7 +5,7 @@ import LifeCraftCalculator from '@/components/life-master/LifeCraftCalculator';
 import AdBanner from '@/components/ads/AdBanner';
 import DesktopBannerAd from '@/components/ads/DesktopBannerAd';
 
-// 2부 생활 변경 — 11/25 공식 공지 9장 + 11/20 방송(100레벨 · 포인트 두 종류). 2부 수치가 나오면 계산기를 생명의 결정 기준으로 바꾼다.
+// 2부 생활 변경 — 11/25 공식 공지 9장 + 11/20 방송(100레벨 · 포인트 두 종류).
 const PART2_LIFE: string[] = [
   '6종 생활 레벨이 하나로 통합 (경험치 합산, 100레벨까지)',
   "모든 생활 재료가 '생명의 결정'으로 통합 (거래소 환산 기준, 원정대 귀속 · 거래 가능 두 종류)",
@@ -35,7 +35,7 @@ export default function LifeMasterPage() {
                 생활 제작
               </h1>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-                아비도스 융화재료 제작 손익 계산
+                루멘테르 융화 재료 제작 손익 계산
               </p>
 
             </div>

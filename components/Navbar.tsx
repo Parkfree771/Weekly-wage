@@ -55,7 +55,7 @@ const NAV_GROUPS: NavGroup[] = [
     colorClass: 'nav-weekly',
     items: [
       { href: '/raid-gold', label: '레이드 클골 정리', icon: '/nav/gold.webp' },
-      { href: '/life-master', label: '생활 제작', icon: '/nav/life.webp' },
+      { href: '/life-master', label: '생활 제작', icon: '/nav/life-crystal.webp' },
       { href: '/hell-reward', label: '지옥 보상', icon: '/nav/hell.webp' },
       { href: '/world-boss', label: '월드보스', icon: '/nav/world-boss.webp', badge: 'NEW' },
       { href: '/guardian-frontier', label: '가디언 프론티어', icon: '/nav/guardian-frontier.webp', badge: 'NEW' },

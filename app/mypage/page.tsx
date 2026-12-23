@@ -1652,6 +1652,8 @@ export default function MyPage() {
     [MATERIAL_IDS.FATE_GUARDIAN_STONE]: { name: '운명의 수호석', image: '/destiny-guardian-stone5.webp' },
     [MATERIAL_IDS.FATE_BREAKTHROUGH_STONE]: { name: '운명의 돌파석', image: '/destiny-breakthrough-stone5.webp' },
     [MATERIAL_IDS.FATE_FRAGMENT]: { name: '운명의 파편', image: '/destiny-shard-bag-large5.webp' },
+    [MATERIAL_IDS.LIFE_DESTRUCTION_STONE]: { name: '생명의 파괴석', image: '/growth/life_destruction.png' },
+    [MATERIAL_IDS.LIFE_GUARDIAN_STONE]: { name: '생명의 수호석', image: '/growth/life_guardian.png' },
   };
 
 

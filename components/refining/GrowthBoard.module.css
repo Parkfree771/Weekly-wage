@@ -986,11 +986,15 @@
 .gRoundOff, .gRoundOff:hover:not(:disabled) { opacity: 0.35; box-shadow: none; }
 .gRound:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
 
-.gSide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45rem; padding: 1rem 0.75rem; border-radius: 16px; background: var(--fill); text-align: center; }
-.gSideTitle { font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
-.gSide img { width: 52px; height: 52px; object-fit: contain; }
-.gSide span { font-size: 0.82rem; font-weight: 500; color: var(--ink-2); }
-.gSide b { font-size: 1rem; font-weight: 600; color: var(--ink); }
+.gBlock { display: flex; flex-direction: column; gap: 8px; }
+.gSolo { grid-template-columns: minmax(0, 1fr); }
+.gSide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 1rem 0.75rem; border-radius: 14px; background: var(--fill); text-align: center; }
+.gSideTitle { margin-bottom: 0.35rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
+.gSide img { width: 56px; height: 56px; object-fit: contain; }
+.gSide b { font-size: 0.92rem; font-weight: 600; line-height: 1.3; color: var(--ink); }
+.gSide span { font-size: 0.85rem; font-weight: 500; color: var(--ink-2); }
+.gSideLine { width: 100%; height: 1px; margin: 0.5rem 0 0.4rem; background: var(--line); }
+.gSide .gold { font-size: 1.2rem; }
 
 /* 재련 — 성공률 */
 .gRateBox { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: min(100%, 360px); padding: 1.25rem 1.75rem 1.2rem; border-radius: 20px; background: var(--fill); }

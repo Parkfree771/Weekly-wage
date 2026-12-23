@@ -73,6 +73,13 @@ const RELIC_CORE_COMPONENTS = [
 
 // 재료 이미지 매핑
 const MATERIAL_IMAGES: { [key: string]: string } = {
+  '생명의 파괴석': '/growth/life_destruction.png',
+  '생명의 수호석': '/growth/life_guardian.png',
+  '운명의 성장 주화': '/destiny-growth-coin.png',
+  '고대 무기 조율석': '/growth/tune_weapon.png',
+  '고대 방어구 조율석': '/growth/tune_blue.png',
+  '고대 보구 조율석': '/growth/tune_purple.png',
+  '고대 장신구 조율석': '/growth/tune_acc.png',
   '운명의 파괴석 결정': '/destiny-destruction-stone2.webp',
   '운명의 수호석 결정': '/destiny-guardian-stone2.webp',
   '위대한 운명의 돌파석': '/destiny-breakthrough-stone2.webp',
@@ -111,9 +118,9 @@ type Gate = {
 
 // 성당 단계별 보상 — 수치는 단일 원본 테이블(data/raidTable.ts)에서 가져온다.
 const STAGE_IMAGES: { [name: string]: string } = {
-  '성당 3단계': '/raids/cathedral-3.webp',
-  '성당 2단계': '/raids/cathedral-2.webp',
-  '성당 1단계': '/raids/cathedral-2.webp',
+  '성당 마스터': '/raids/cathedral-3.webp',
+  '성당 하드': '/raids/cathedral-2.webp',
+  '성당 노말': '/raids/cathedral-2.webp',
 };
 
 const toPageMats = (mats: { itemId: number; itemName: string; amount: number }[]): Material[] =>
@@ -124,7 +131,7 @@ const STAGES: {
   level: number;
   image: string;
   gates: Gate[];
-}[] = ['성당 3단계', '성당 2단계', '성당 1단계'].map((name) => {
+}[] = ['성당 마스터', '성당 하드', '성당 노말'].map((name) => {
   const entry = RAID_TABLE.find((e) => e.name === name)!;
   return {
     name: entry.name,

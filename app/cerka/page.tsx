@@ -13,6 +13,13 @@ import { RAID_TABLE } from '@/data/rewardTable';
 // ─────────────────────────────────────────────────────────────────────────
 
 const MATERIAL_IMAGES: { [key: string]: string } = {
+  '생명의 파괴석': '/growth/life_destruction.png',
+  '생명의 수호석': '/growth/life_guardian.png',
+  '운명의 성장 주화': '/destiny-growth-coin.png',
+  '고대 무기 조율석': '/growth/tune_weapon.png',
+  '고대 방어구 조율석': '/growth/tune_blue.png',
+  '고대 보구 조율석': '/growth/tune_purple.png',
+  '고대 장신구 조율석': '/growth/tune_acc.png',
   '운명의 파괴석 결정': '/destiny-destruction-stone2.webp',
   '운명의 수호석 결정': '/destiny-guardian-stone2.webp',
   '위대한 운명의 돌파석': '/destiny-breakthrough-stone2.webp',

@@ -14,6 +14,13 @@ import tableStyles from './reward-table.module.css';
 
 // 재료 아이콘 (패키지 효율과 동일한 최신 아이콘 사용)
 const MATERIAL_ICONS: Record<string, string> = {
+  '생명의 파괴석': '/growth/life_destruction.png',
+  '생명의 수호석': '/growth/life_guardian.png',
+  '운명의 성장 주화': '/destiny-growth-coin.png',
+  '고대 무기 조율석': '/growth/tune_weapon.png',
+  '고대 방어구 조율석': '/growth/tune_blue.png',
+  '고대 보구 조율석': '/growth/tune_purple.png',
+  '고대 장신구 조율석': '/growth/tune_acc.png',
   '운명의 파괴석': '/destruction-stone.webp',
   '운명의 수호석': '/guardian-stone.webp',
   '운명의 돌파석': '/breakthrough-stone.webp',
@@ -80,11 +87,14 @@ const diffLabel = (entry: RaidTableEntry) => (entry.difficulty === '-' ? '기본
 // 목록 칸에 쓰는 축약 표기 ('벨가 나메 1780')
 const SHORT_RAID_NAMES: Record<string, string> = { '벨가르딘': '벨가', '베히모스': '베히' };
 const SHORT_DIFFICULTIES: Record<string, string> = { '나이트메어': '나메' };
+// 동료 모드 난이도('동료 마스터')는 같은 난이도의 색을 쓴다
+const baseDiff = (d: string) => d.replace(/^동료 /, '');
 
 // 난이도 색 — 사이트 공통(주간 레이드·익스트림: 노말 노랑 · 하드 주황 · 나메 보라). 성당 단계도 낮은 순으로 맞춘다
 const DIFF_COLORS: Record<string, string> = {
   '나이트메어': '#7e22ce',
   '3단계': '#7e22ce',
+  '마스터': '#dc2626',
   '하드': 'var(--color-accent)',
   '2단계': 'var(--color-accent)',
   '노말': '#eab308',
@@ -94,6 +104,7 @@ const DIFF_COLORS: Record<string, string> = {
 const DIFF_GLASS_COLORS: Record<string, string> = {
   '나이트메어': '#d8b4fe',
   '3단계': '#d8b4fe',
+  '마스터': '#fca5a5',
   '하드': '#fdba74',
   '2단계': '#fdba74',
   '노말': '#fde047',
@@ -101,10 +112,10 @@ const DIFF_GLASS_COLORS: Record<string, string> = {
 };
 // 밝은 카드 위 글자용 — 노랑은 흰 바탕에서 안 보여 진한 황토색을 쓴다
 const diffTextColor = (entry: RaidTableEntry) =>
-  (DIFF_COLORS[entry.difficulty] === '#eab308' ? '#a16207' : DIFF_COLORS[entry.difficulty] ?? 'var(--text-primary)');
+  (DIFF_COLORS[baseDiff(entry.difficulty)] === '#eab308' ? '#a16207' : DIFF_COLORS[baseDiff(entry.difficulty)] ?? 'var(--text-primary)');
 const diffStyle = (entry: RaidTableEntry) => ({
-  '--diff': DIFF_COLORS[entry.difficulty] ?? 'var(--color-primary)',
-  '--diff-glass': DIFF_GLASS_COLORS[entry.difficulty] ?? '#fff',
+  '--diff': DIFF_COLORS[baseDiff(entry.difficulty)] ?? 'var(--color-primary)',
+  '--diff-glass': DIFF_GLASS_COLORS[baseDiff(entry.difficulty)] ?? '#fff',
   '--diff-text': diffTextColor(entry),
 }) as CSSProperties;
 

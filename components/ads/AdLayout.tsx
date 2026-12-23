@@ -30,8 +30,9 @@ function getPageConfig(pathname: string): PageConfig {
   if (pathname === '/refining') return { contentWidth: 1600, adTop: 200, appPromoTop: 0 };
   // contentWidth 1240 = 페이지 컨테이너 최대 폭. adTop 250 = 제목·검색창을 지나 첫 구역 상단 부근.
   if (pathname === '/raid-gold') return { contentWidth: 1240, adTop: 250 };
-  // adTop 200 = "메인 카드"(아이템 선택+가격 입력) 상자 상단과 나란히(기존 110에서 크게 내림).
-  if (pathname === '/life-master') return { contentWidth: 1200, adTop: 200 };
+  // contentWidth 1600 = 제작 창 3개가 한 줄에 여유 있게 놓이는 폭(2026-12-23, 1200 에서 넓힘 — /refining 과 같은 값).
+  // adTop 200 = 제작 창 상단과 나란히.
+  if (pathname === '/life-master') return { contentWidth: 1600, adTop: 200 };
   // adTop 300 = 원정대 탭·주간 수급 요약을 지나 첫 번째 캐릭터 카드 상단과 나란히(기존 130에서 크게 내림).
   // appPromoTop 110 = 도킹형에서 광고 상단을 기존 adTop(300)에 그대로 유지시키는 값.
   // 도킹되면 광고 세로 위치는 adTop 이 아니라 appPromoTop + 프로모높이(≈166) + PROMO_AD_GAP(24)

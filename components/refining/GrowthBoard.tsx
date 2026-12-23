@@ -260,6 +260,18 @@ function polishGoalChance(kind: PolishKind, line: number, goal: PolishGoal, flas
   return def.chance * value;
 }
 
+// 옵션 목표 기댓값 — 판 아래 카드가 읽는 모양
+interface GoalCost {
+  chance: number | null;       // 주입 1회 성공 확률 (마력 주입만)
+  tries: number;               // 평균 주입 횟수 / 평균 효과 변환 횟수
+  polishes: number;            // 잠긴 줄을 여는 데 필요한 연마 횟수 (연마만)
+  gold: number;                // 누르는 골드
+  matGold: number;             // 재료의 거래소 시세 환산
+  mats: { icon: string | null; name: string; count: number; gold: number }[];
+  // 연마: 줄별 풀이. done = 지금 효과가 이미 목표를 채움 / open = 열린 줄
+  lines?: { line: number; chance: number; tries: number; done: boolean; open: boolean }[];
+}
+
 // 마력 주입: 옵션 한 줄은 종류와 등급을 따로 뽑는다(종류 7종 확률 · 등급 5단계 확률, 서로 무관).
 // 목표도 게임 화면처럼 줄 단위로 잡는다 — "이 종류가 이 등급 이상". type -1 = 목표 없음. 어느 줄에 뜨든 상관없다
 interface InfuseWant { type: number; grade: number; }
@@ -606,19 +618,39 @@ export default function GrowthBoard() {
   const [polishGoals, setPolishGoals] = useState<Record<string, PolishGoal[]>>({});
   const [infuseGoals, setInfuseGoals] = useState<Record<string, InfuseGoal>>({});
   // chance = 1회 확률(마력 주입만 — 연마는 줄마다 달라 줄 옆에 따로 적는다), tries = 평균 횟수, mats = 드는 재료 개수
-  const goalCost = useMemo(() => {
+  const goalCost = useMemo((): GoalCost | null => {
     const s = curKey ? SLOT[curKey] : null;
     const v = curKey ? board[curKey] : null;
     if (!s || !v || !curKey) return null;
     if (tab === 'polish' && hasLines(v)) {
       const kind = kindOf(s);
-      let tries = 0;
+      const lines: NonNullable<GoalCost['lines']> = [];
+      let reach = v.polish;
       (polishGoals[curKey] ?? []).forEach((g, i) => {
-        const chance = g.name ? polishGoalChance(kind, i, g, !!v.options[i].flash && i < v.polish) : 0;
-        if (chance > 0) tries += 1 / chance;
+        const def = g.name ? polishPoolOf(kind, i).find(d => d.name === g.name) : undefined;
+        if (!def) return;
+        const open = i < v.polish;
+        const o = v.options[i];
+        const chance = polishGoalChance(kind, i, g, open && !!o.flash);
+        // 지금 붙어 있는 효과가 이미 목표를 채웠는지
+        const done = open && o.name === g.name && (g.tier === 0 || (g.tier === 1 ? o.value >= def.max : !!o.flash));
+        // 열린 줄: 이미 맞으면 0회, 아니면 평균 1/p 회.
+        // 잠긴 줄: 연마로 열릴 때 효과가 한 번 정해지므로(공짜 1회), 그게 빗나갔을 때만 변환한다 → 평균 (1-p)/p 회
+        const tries = done ? 0 : open ? 1 / chance : (1 - chance) / chance;
+        if (!open) reach = Math.max(reach, i + 1);
+        lines.push({ line: i, chance, tries, done, open });
       });
-      if (tries <= 0) return null;
-      return { chance: null as number | null, tries, gold: tries * convertGoldOf(kind), matGold: 0, mats: [{ icon: TUNE_STONE[kind].icon, name: TUNE_STONE[kind].name, count: tries * CONVERT_MAT_COUNT, gold: 0 }] };
+      if (lines.length === 0) return null;
+      const tries = lines.reduce((a, l) => a + l.tries, 0);
+      const polishes = reach - v.polish;
+      return {
+        chance: null, tries, polishes, matGold: 0, lines,
+        gold: tries * convertGoldOf(kind) + polishes * polishGold(s, v),
+        mats: [
+          { icon: TUNE_STONE[kind].icon, name: TUNE_STONE[kind].name, count: tries * CONVERT_MAT_COUNT, gold: 0 },
+          ...(polishes > 0 ? [{ icon: null, name: '재료 장비 (같은 장비)', count: polishes * POLISH_MAT_COUNT, gold: 0 }] : []),
+        ],
+      };
     }
     if (tab === 'infuse' && s.side === 'right') {
       const { chance, controllers } = infuseGoalOdds(infuseGoals[curKey] ?? []);
@@ -627,7 +659,7 @@ export default function GrowthBoard() {
       const m = infuseMatOf(s);
       const core = tries * INFUSE_MAT_COUNT;
       return {
-        chance: chance as number | null, tries, gold: tries * infuseGoldOf(curKey), matGold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0),
+        chance, tries, polishes: 0, gold: tries * infuseGoldOf(curKey), matGold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0),
         mats: [
           { icon: m.icon, name: m.name, count: core, gold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0) },
           { icon: m.controllerIcon, name: m.controllerName, count: tries * controllers * TRANSMUTE_MAT_COUNT, gold: 0 },
@@ -794,6 +826,12 @@ export default function GrowthBoard() {
     );
     const toast = msg && <span className={`${styles.gMsg} ${msg.ok ? styles.gMsgOk : styles.gMsgBad}`} role="status">{msg.text}</span>;
     const arrows = <i aria-hidden="true">&rsaquo;&rsaquo;&rsaquo;</i>;
+    // 효과 변환 · 변성 버튼 — 게임과 같은 새로고침(돌리기) 모양
+    const refresh = (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" />
+      </svg>
+    );
     const lock = (
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v2z" fill="currentColor" /></svg>
     );
@@ -820,9 +858,10 @@ export default function GrowthBoard() {
             )}
             {toast}
           </div>
-          <div className={styles.gPolish}>
+          <div className={styles.gBlock}>
+          <div className={styles.gLabel}>개방</div>
+          <div className={`${styles.gPolish} ${hasLines(st) ? '' : styles.gSolo}`}>
             <div className={styles.gSlabs}>
-              <div className={styles.gLabel}>개방</div>
               {hasLines(st) ? Array.from({ length: MAX_POLISH }).map((_, i) => {
                 const open = i < st.polish;
                 const o = st.options[i];
@@ -833,20 +872,25 @@ export default function GrowthBoard() {
                       <>
                         {o.flash && <span className={styles.gStar} title="번뜩임">★</span>}
                         <span className={styles.gSlabText}>{o.name}<b style={{ color: valueColor(o, i) }}>{polishText(o, kind, i)}</b></span>
-                        <button type="button" className={styles.gRound} aria-label={`${i + 1}번째 줄 효과 변환`} onClick={() => doConvert(i)}>변환</button>
+                        <button type="button" className={styles.gRound} aria-label={`${i + 1}번째 줄 효과 변환`} title="효과 변환" onClick={() => doConvert(i)}>{refresh}</button>
                       </>
                     ) : lock}
                   </div>
                 );
               }) : <p className={styles.gNote}>유물 이하 등급은 효과 줄 없이 아이템 레벨만 오릅니다</p>}
             </div>
-            <aside className={styles.gSide}>
-              <div className={styles.gSideTitle}>효과 변환 정보</div>
-              <img src={ICON(TUNE_STONE[kind].icon)} alt="" />
-              <span>{TUNE_STONE[kind].name} {CONVERT_MAT_COUNT}</span>
-              <div className={styles.gSideTitle}>변환 비용</div>
-              <Gold value={convertGoldOf(kind)} />
-            </aside>
+            {/* 효과 변환 1회 — 조율석 1개 + 골드. 효과 줄 묶음과 위아래 높이가 같다 */}
+            {hasLines(st) && (
+              <aside className={styles.gSide}>
+                <div className={styles.gSideTitle}>효과 변환 1회</div>
+                <img src={ICON(TUNE_STONE[kind].icon)} alt="" />
+                <b>{TUNE_STONE[kind].name}</b>
+                <span>{CONVERT_MAT_COUNT}개</span>
+                <i className={styles.gSideLine} aria-hidden="true" />
+                <Gold value={convertGoldOf(kind)} />
+              </aside>
+            )}
+          </div>
           </div>
           {/* 옵션 목표 — 효과 줄 바로 아래에서 정한다 */}
           <div className={styles.gGoal}>{goalPanel()}</div>
@@ -931,12 +975,6 @@ export default function GrowthBoard() {
       if (canTransmute) doTransmute(line, what);
       else setMsg({ ok: false, text: st.cand ? '변성 3회를 다 썼습니다 · 마력 주입을 다시 누르세요' : '마력 주입을 먼저 누르세요' });
     };
-    // 변성 버튼 — 게임과 같은 새로고침(돌리기) 모양
-    const refresh = (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" />
-      </svg>
-    );
     return (
       <>
         <div className={styles.gHead}>
@@ -1044,7 +1082,7 @@ export default function GrowthBoard() {
                 list[i] = { ...list[i], ...p };
                 return { ...m, [key]: list };
               });
-              const p = g.name ? polishGoalChance(kind, i, g, !!st.options[i].flash && i < st.polish) : 0;
+              const r = goalCost?.lines?.find(l => l.line === i);
               return (
                 <div key={i} className={styles.goalRow}>
                   <span className={styles.goalNo}>{i + 1}번째 줄</span>
@@ -1055,7 +1093,9 @@ export default function GrowthBoard() {
                   <select className={styles.goalSelect} value={g.tier} aria-label={`${i + 1}번째 줄 목표 수치`} onChange={e => set({ tier: Number(e.target.value) as PolishGoal['tier'] })}>
                     {TIER_LABEL.map((t, k) => <option key={t} value={k}>{t}</option>)}
                   </select>
-                  <span className={styles.goalOdds}>{p > 0 ? <>변환 1회 <b>{pct4(p)}</b> · 평균 <b>{fmt(1 / p)}</b>회</> : ''}</span>
+                  <span className={styles.goalOdds}>
+                    {!r ? '' : r.done ? <b>이미 달성</b> : <>변환 1회 <b>{pct4(r.chance)}</b> · {r.open ? '평균' : '연마로 연 뒤 평균'} <b>{r.tries.toFixed(1)}</b>회</>}
+                  </span>
                 </div>
               );
             })}
@@ -1099,15 +1139,6 @@ export default function GrowthBoard() {
           <span>{tab === 'polish' ? '원하는 효과가 나올 때까지 효과 변환' : '원하는 옵션이 나올 때까지 주입 (변성 3회는 가장 유리하게)'}</span>
         </div>
         {editor}
-        {goalCost && tab === 'polish' && (
-          <dl className={styles.stats}>
-            {goalCost.chance != null && <div><dt>주입 1회 확률</dt><dd>{pct4(goalCost.chance)}</dd></div>}
-            <div><dt>{tab === 'polish' ? '평균 변환' : '평균 주입'}</dt><dd>{goalCost.tries.toFixed(1)}<em>회</em></dd></div>
-            <div><dt>골드</dt><dd>{fmt(goalCost.gold)}</dd></div>
-            {goalCost.mats.map(m => <div key={m.name}><dt>{m.name}</dt><dd>{fmt(m.count)}<em>개</em></dd></div>)}
-            {goalCost.matGold > 0 && <div><dt>재료 시세 포함</dt><dd>{fmt(goalCost.gold + goalCost.matGold)}<em>골드</em></dd></div>}
-          </dl>
-        )}
       </>
     );
   };
@@ -1116,16 +1147,18 @@ export default function GrowthBoard() {
   const goalResult = () => (
     <>
       <div className={styles.probHead}>
-        <h2>옵션 목표 기댓값</h2>
-        {goalCost?.chance != null && <span>주입 1회 확률 {pct4(goalCost.chance)} · 평균 {goalCost.tries.toFixed(1)}회 주입</span>}
+        <h2>{tab === 'polish' ? '효과 목표 기댓값' : '옵션 목표 기댓값'}</h2>
+        {goalCost && (goalCost.chance != null
+          ? <span>주입 1회 확률 {pct4(goalCost.chance)} · 평균 {goalCost.tries.toFixed(1)}회 주입</span>
+          : <span>평균 효과 변환 {goalCost.tries.toFixed(1)}회{goalCost.polishes > 0 ? ` · 잠긴 줄을 여는 연마 ${goalCost.polishes}회 포함` : ''}</span>)}
       </div>
       {!goalCost ? (
-        <p className={styles.planEmpty}>위에서 원하는 옵션을 정하면, 그 옵션이 나올 때까지 드는 평균 골드와 재료 개수가 나옵니다</p>
+        <p className={styles.planEmpty}>{tab === 'polish' ? '위에서 줄마다 원하는 효과를 정하면, 그 효과가 나올 때까지 드는 평균 골드와 조율석 개수가 나옵니다' : '위에서 원하는 옵션을 정하면, 그 옵션이 나올 때까지 드는 평균 골드와 재료 개수가 나옵니다'}</p>
       ) : (
         <Row className="g-3 justify-content-center">
           {goalCost.mats.map(m => (
             <Col key={m.name} xs={6} md={3} style={{ minWidth: 0 }}>
-              <MaterialCard icon={ICON(m.icon)} name={m.name} amount={Math.round(m.count)} color="#818cf8" cost={m.gold > 0 ? m.gold : undefined} reserveCostSpace />
+              <MaterialCard icon={m.icon ? ICON(m.icon) : '장비'} name={m.name} amount={Math.round(m.count)} color="#818cf8" cost={m.gold > 0 ? m.gold : undefined} reserveCostSpace />
             </Col>
           ))}
           <Col xs={6} md={3} style={{ minWidth: 0 }}>
@@ -1354,11 +1387,11 @@ export default function GrowthBoard() {
         </div>
 
         {/* 판 아래 — 탭마다 다르다. 연마 · 재련 = 목표 단계까지 평균 / 마력 주입 = 옵션 목표 기댓값 */}
-        {tab === 'infuse' && <div className={styles.plan}>{goalResult()}</div>}
+        {tab !== 'refine' && <div className={styles.plan}>{goalResult()}</div>}
         {tab !== 'infuse' && (
         <div className={styles.plan}>
           <div className={styles.resultHead}>
-            <h2>목표까지 평균</h2>
+            <h2>{tab === 'polish' ? '연마 단계 목표까지 (전체 칸)' : '목표까지 평균'}</h2>
             {filled && (
               <div className={styles.chips}>
                 {quick.map(n => <button key={n} type="button" className={styles.chip} onClick={() => setAllTargets(n)}>전체 {n}{unit}</button>)}

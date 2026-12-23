@@ -703,6 +703,13 @@ html, body {
      가로 넘침은 위 overflow-x: clip 으로 이미 차단되므로 vw 캡 불필요. */
 }
 
+/* 페이지 스크롤바 자리를 항상 비워 둔다.
+   화면이 큰 모니터에서는 홈이 한 화면에 다 들어갔다가, 아래 카드(이벤트 대비 등)가 나타나면 넘치면서
+   세로 스크롤바가 생긴다 — 그때마다 본문 전체가 스크롤바 폭의 절반만큼 좌우로 밀렸다(시세 카테고리를 바꿀 때 실측 8.5px). */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* Navbar Brand */
 .navbar-brand-text {
   font-size: 1.1rem;
