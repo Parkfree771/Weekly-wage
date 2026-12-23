@@ -24,6 +24,8 @@ import {
   AZENA_EVENT,
   calcAzenaBreakdown,
   calcAzenaBenefit,
+  AZENA_VALUE_PENDING,
+  AZENA_PENDING_TEXT,
 } from '@/lib/azena-blessing';
 import { useAzenaEventActive } from '@/components/package/useAzenaEvent';
 import { isSaleEnded } from '@/lib/package-sale';
@@ -399,8 +401,9 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
     mo.observe(document.body, { childList: true, subtree: true });
     return () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
   }, []);
-  const azenaBenefitText = `${azenaBenefit >= 0 ? '+' : ''}${azenaBenefit.toFixed(1)}%`;
-  const azenaBenefitClass = azenaBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown;
+  // 2부 구성으로 다시 계산하기 전까지는 효율 숫자 대신 안내 문구 (색 없이)
+  const azenaBenefitText = AZENA_VALUE_PENDING ? AZENA_PENDING_TEXT : `${azenaBenefit >= 0 ? '+' : ''}${azenaBenefit.toFixed(1)}%`;
+  const azenaBenefitClass = AZENA_VALUE_PENDING ? '' : azenaBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown;
   const azenaName = azenaEventOn ? AZENA_EVENT.title : AZENA_SHORT_TITLE;
   // 1+1 표시 — 칩·플로팅 버튼의 숫자 앞에 붙는 작은 꼬리표
   const azenaEventMark = azenaEventOn ? <span className={styles.azenaMiniTag}>{AZENA_EVENT.tag}</span> : null;
