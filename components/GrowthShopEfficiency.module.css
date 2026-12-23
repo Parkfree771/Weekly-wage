@@ -49,19 +49,19 @@
 .name { font-size: 1rem; font-weight: 800; line-height: 1.3; color: var(--text-primary); word-break: keep-all; }
 .amount { font-family: var(--font-num), var(--font-mono), monospace; font-size: 0.95rem; font-weight: 700; color: var(--text-secondary); }
 
-/* 주화 1개 = 골드 얼마 */
-.eff { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; width: 100%; margin-top: 0.5rem; padding: 0.55rem 0.3rem; border-radius: 12px; background: var(--card-bg); }
-.eff .coin { width: 36px; height: 36px; object-fit: contain; }
-.eff .gold { width: 26px; height: 26px; object-fit: contain; }
-.eff i { font-style: normal; font-size: 0.92rem; font-weight: 800; color: var(--text-secondary); white-space: nowrap; }
-.eff b { font-family: var(--font-num), var(--font-mono), monospace; font-size: 1.9rem; font-weight: 800; line-height: 1.1; color: var(--gold-text); font-variant-numeric: tabular-nums; }
+/* 주화 1개 = 골드 얼마 — 한 줄에 다 들어가야 한다. 값이 두 자리(40.8)여도 줄이 넘어가지 않는 크기로 맞췄다 */
+.eff { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: nowrap; width: 100%; margin-top: 0.5rem; padding: 0.55rem 0.2rem; border-radius: 12px; background: var(--card-bg); white-space: nowrap; }
+.eff .coin { flex-shrink: 0; width: 28px; height: 28px; object-fit: contain; }
+.eff .gold { flex-shrink: 0; width: 22px; height: 22px; object-fit: contain; }
+.eff i { font-style: normal; font-size: 0.85rem; font-weight: 800; color: var(--text-secondary); white-space: nowrap; }
+.eff b { font-family: var(--font-num), var(--font-mono), monospace; font-size: 1.55rem; font-weight: 800; line-height: 1.1; color: var(--gold-text); font-variant-numeric: tabular-nums; }
 .eff em { font-style: normal; font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
 
 .rel { font-size: 0.86rem; font-weight: 800; color: var(--text-secondary); }
 .itemBest .rel { color: var(--color-primary); }
 
-.cost { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; font-family: var(--font-num), var(--font-mono), monospace; font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.cost img { width: 18px; height: 18px; object-fit: contain; }
+.cost { display: flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: nowrap; white-space: nowrap; font-family: var(--font-num), var(--font-mono), monospace; font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cost img { flex-shrink: 0; width: 16px; height: 16px; object-fit: contain; }
 
 @media (max-width: 992px) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -69,5 +69,7 @@
 
 @media (max-width: 480px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-  .eff b { font-size: 1.6rem; }
+  .eff b { font-size: 1.35rem; }
+  .eff .coin { width: 24px; height: 24px; }
+  .eff .gold { width: 19px; height: 19px; }
 }
