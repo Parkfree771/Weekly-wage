@@ -111,6 +111,10 @@
 .head h2 { margin: 0.35rem 0 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.035em; color: var(--ink); line-height: 1.2; }
 .head h2 b { font-family: var(--font-num), sans-serif; font-weight: 700; color: var(--gold); white-space: nowrap; }
 
+/* 결과물의 거래소 개당 가격 */
+.headPrice { margin: 0; font-size: 1.05rem; font-weight: 500; color: var(--ink-2); }
+.headPrice b { margin: 0 3px; font-family: var(--font-num), sans-serif; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+
 /* 드는 것 두 가지 — 한 줄에 나란히. 칸마다 아이콘 · 이름 · 입력 · 금액이 위에서 아래로 */
 .costs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 

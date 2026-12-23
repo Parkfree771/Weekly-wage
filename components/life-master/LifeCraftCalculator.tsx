@@ -71,6 +71,7 @@ function CraftWindow({ recipe, price, crystalPrice, loaded, feeReduction, onFeeR
       <header className={styles.head}>
         <span className={styles.headIcon}><img src={recipe.icon} alt="" /></span>
         <h2>{recipe.name} <b>X{recipe.output}</b></h2>
+        <p className={styles.headPrice}>개당 <b>{price.toLocaleString()}</b>골드</p>
       </header>
 
       {/* 드는 것 두 가지 - 생명의 결정 | 제작 비용 */}
