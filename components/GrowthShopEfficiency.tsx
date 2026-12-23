@@ -10,18 +10,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchLatestPrices } from '@/lib/price-history-client';
 import type { ItemQuote } from './ItemSelector';
+import { GROWTH_SHOP } from '@/lib/growth-shop';
 import styles from './GrowthShopEfficiency.module.css';
 
 const COIN_ICON = '/destiny-growth-coin.png';
-// id = 거래소 아이템 id (없으면 시세 없음)
-const SHOP: { name: string; icon: string; id: string | null; amount: number; cost: number }[] = [
-  { name: '생명의 파괴석', icon: '/growth/life_destruction.png', id: '66420011', amount: 3, cost: 10 },
-  { name: '생명의 수호석', icon: '/growth/life_guardian.png', id: '66420012', amount: 30, cost: 10 },
-  { name: '루멘테르 융화 재료', icon: '/growth/fusion.png', id: '66420015', amount: 1, cost: 20 },
-  { name: '실링 (고대의 백금화)', icon: '/shilling.webp', id: null, amount: 1, cost: 20 },
-  { name: '장신구 마력핵', icon: '/growth/core_acc.png', id: '66420001', amount: 1, cost: 125 },
-  { name: '보구 마력핵', icon: '/growth/core_relic.png', id: '66420003', amount: 1, cost: 375 },
-];
+// 품목 목록은 lib/growth-shop.ts — 레이드 클골 정리의 주화 가치도 같은 목록의 1위 값을 쓴다
+const SHOP = GROWTH_SHOP;
 
 const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
 

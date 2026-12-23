@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { Container, Form } from 'react-bootstrap';
 import CharacterSearch from '@/components/CharacterSearch';
 import type { MaterialReward, RaidTableEntry } from '@/data/rewardTable';
+import { MATERIAL_NAMES } from '@/data/rewardTable';
+import { growthCoinValue } from '@/lib/growth-shop';
 import { PriceProvider, usePriceData } from '@/contexts/PriceContext';
 import { GOLD_RAID_LIMIT, LEVEL_BREAKPOINTS, ZERO_GOLD, addGold, expeditionClearGold, type ExpeditionRow, type GoldSplit, type SortBasis } from '@/lib/gold-projection';
 import { RAID_ENTRIES, autoPick, raidGold, settleMoreCost, type RankedGroup } from '@/lib/raid-gold';
@@ -235,7 +237,9 @@ function RaidGoldInner() {
 
   // 은총의 파편·고통의 가시·사령의 잔영·죽음의 손은 거래소 미상장이지만 교환 상자
   // 구성품 시세로 환산한 값이 있다. 코어는 환산 기준이 없어 0으로 둔다.
+  // 운명의 성장 주화는 성장 이관 상점에서 가장 비싸게 바꾸는 품목(홈 교환 효율 1위) 값으로 친다 — 시세가 바뀌면 같이 바뀐다.
   const convertedUnitPrices: Record<string, number> = {
+    [MATERIAL_NAMES.GROWTH_COIN]: growthCoinValue(unitPrices as Record<string, number>),
     '은총의 파편': graceUnitPrice,
     '고통의 가시': thornUnitPrice,
     '사령의 잔영': wraithEchoUnitPrice,
@@ -834,7 +838,7 @@ function RaidGoldInner() {
         </section>
 
         <p className={styles.priceNote}>
-          {priceDate && `${priceDate} 평균 거래가 | `}코어는 환산 기준이 없어 재료 가치에서 뺍니다
+          {priceDate && `${priceDate} 평균 거래가 | `}성장 주화는 성장 이관 상점 교환 효율 1위 값 · 조율석은 시세가 없어 재료 가치에서 뺍니다
         </p>
       </div>
     </Container>
