@@ -1027,7 +1027,6 @@
 /* 옵션 한 줄 = 두 칸(종류 | 수치 · 등급). 칸마다 변성 버튼이 바깥쪽에 붙는다 */
 .gOpt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .gCell { display: flex; align-items: center; gap: 6px; min-height: 54px; padding: 0 8px; border-radius: 14px; background: var(--fill); }
-.gOptBest .gCell { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .gOptName, .gOptValue { flex: 1; min-width: 0; text-align: center; font-size: 0.98rem; font-weight: 600; line-height: 1.25; }
 .gOptName { color: var(--ink); }
 .gOptValue { font-variant-numeric: tabular-nums; }

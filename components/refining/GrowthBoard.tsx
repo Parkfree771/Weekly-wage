@@ -664,13 +664,15 @@ export default function GrowthBoard() {
   };
   const doTransmute = (line: number, what: 'kind' | 'grade') => {
     if (!st || !curKey || !st.cand || st.tries <= 0) return;
-    patch(curKey, {
-      cand: st.cand.map((c, i) => (i !== line ? c : what === 'kind' ? { ...c, idx: pickIndex(INFUSE_EFFECT_CHANCE) } : { ...c, grade: pickIndex(INFUSE_GRADE_CHANCE) })),
-      tries: st.tries - 1,
-    });
+    const before = st.cand[line];
+    const after: InfuseOpt = what === 'kind' ? { ...before, idx: pickIndex(INFUSE_EFFECT_CHANCE) } : { ...before, grade: pickIndex(INFUSE_GRADE_CHANCE) };
+    patch(curKey, { cand: st.cand.map((c, i) => (i === line ? after : c)), tries: st.tries - 1 });
     // 변성은 마력 제어기만 든다 (인게임 화면에 골드 표시 없음)
     spend('infuse', 0, { stone: { controller: TRANSMUTE_MAT_COUNT }, tries: 0 });
-    setMsg(null);
+    // 무엇이 무엇으로 바뀌었는지 알려 준다 — 같은 결과가 다시 나오면 화면이 그대로라 안 눌린 것처럼 보인다
+    const from = what === 'kind' ? INFUSE_EFFECTS[before.idx].name : INFUSE_GRADES[before.grade];
+    const to = what === 'kind' ? INFUSE_EFFECTS[after.idx].name : INFUSE_GRADES[after.grade];
+    setMsg({ ok: from !== to, text: from === to ? `${line + 1}번째 줄 ${what === 'kind' ? '종류' : '등급'} · 같은 결과 (${to})` : `${line + 1}번째 줄 ${from} → ${to}` });
   };
   const doSave = () => {
     if (!st || !curKey || !st.cand) return;
@@ -922,7 +924,6 @@ export default function GrowthBoard() {
 
     // 마력 주입 — 눌러 보는 화면. 주입 결과가 있으면 그 3줄(변성 가능), 없으면 지금 저장된 3줄을 보여 준다
     const shown = st.cand ?? st.saved;
-    const bestGrade = shown ? Math.max(...shown.map(o => o.grade)) : -1;
     const canTransmute = !!st.cand && st.tries > 0;
     const mat = infuseMatOf(slot);
     // 변성은 마력 주입을 한 뒤에만, 주입 1회당 3번까지 된다. 잠긴 버튼을 눌러도 아무 반응이 없으면 고장처럼 보여서 이유를 알려 준다
@@ -948,7 +949,7 @@ export default function GrowthBoard() {
           {Array.from({ length: INFUSE_LINES }).map((_, i) => {
             const o = shown?.[i];
             return (
-              <div key={i} className={`${styles.gOpt} ${o && o.grade === bestGrade ? styles.gOptBest : ''}`}>
+              <div key={i} className={`${styles.gOpt}`}>
                 {o ? (
                   <>
                     {/* 게임 화면처럼 한 줄을 두 칸으로 나눈다 — 왼쪽 칸 = 종류(+ 종류 변성), 오른쪽 칸 = 수치 · 등급(+ 등급 변성) */}
