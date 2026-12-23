@@ -21,7 +21,7 @@
   --gold: #a17400;
   --lift: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
 
-  max-width: 1320px;
+  max-width: 1500px;
   margin: 0 auto;
   padding: 1.25rem clamp(0.75rem, 2vw, 1.5rem) 4rem;
   color: var(--ink);
@@ -48,6 +48,12 @@
   --red: #ff453a;
   --gold: #f5c542;
   --lift: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* PC(≥1024px)는 body 가 zoom 0.85 로 줄어 있어(globals.css) 이 판의 글자 · 칸이 전부 작게 보였다.
+   판 전체를 한 번에 키운다 — 0.85 × 1.15 ≒ 0.98, 거의 원래 크기. 모바일은 body zoom 이 없어 그대로 둔다 */
+@media screen and (min-width: 1024px) {
+  .page { zoom: 1.15; }
 }
 
 .page button { font-family: inherit; letter-spacing: inherit; }
@@ -257,7 +263,7 @@
 /* ---------- 본판 ---------- */
 .body {
   display: grid;
-  grid-template-columns: 288px minmax(0, 1fr) 288px;
+  grid-template-columns: 300px minmax(0, 1fr) 300px;
   gap: clamp(0.6rem, 1.2vw, 0.9rem);
   align-items: stretch;
 }
@@ -327,11 +333,13 @@
   display: grid;
   place-items: center;
   border-radius: 11px;
-  background: linear-gradient(155deg, #2a2d36, color-mix(in srgb, var(--grade, #2a2d36) 62%, #16181d));
+  overflow: hidden;
+  /* 게임 아이콘 칸처럼 등급 색으로 칸 전체를 채운다 — 그림도 칸에 꽉 차게 */
+  background: linear-gradient(135deg, color-mix(in srgb, var(--grade, #6b7080) 30%, #14161b), color-mix(in srgb, var(--grade, #6b7080) 80%, #14161b));
 }
 
 .rowIcon { width: 40px; height: 40px; }
-.rowIcon img { width: 80%; height: 80%; object-fit: contain; }
+.rowIcon img { width: 100%; height: 100%; object-fit: contain; }
 
 .rowName { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .rowName b { font-size: 0.95rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
@@ -376,7 +384,7 @@
 
 /* 빈 칸 */
 .rowEmpty .rowIcon { background: var(--fill); }
-.rowEmpty .rowIcon img { opacity: 0.28; filter: grayscale(1); }
+.rowEmpty .rowIcon em { color: var(--ink-3); opacity: 1; }
 .rowEmpty .rowName b { color: var(--ink-3); font-weight: 500; }
 
 .rowAdd {
@@ -491,7 +499,7 @@
 
 .stageHead { display: flex; align-items: center; gap: 0.85rem; min-height: 56px; }
 .stageIcon { width: 56px; height: 56px; border-radius: 15px; }
-.stageIcon img { width: 80%; height: 80%; object-fit: contain; }
+.stageIcon img { width: 100%; height: 100%; object-fit: contain; }
 .stageTitle { flex: 1; min-width: 0; }
 .stageTitle h2 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; color: var(--ink); }
 .stageTitle p { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; font-size: 0.88rem; font-weight: 500; color: var(--ink-2); }
@@ -803,6 +811,8 @@
   box-shadow: var(--lift);
 }
 
+.planEmpty { margin: 0; font-size: 1rem; font-weight: 500; color: var(--ink-2); }
+.planNote { margin: 0; font-size: 0.98rem; font-weight: 500; color: var(--ink-2); }
 .planBar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .planTitle { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.03em; }
 .chips { display: flex; gap: 0.35rem; flex-wrap: wrap; }
@@ -893,3 +903,224 @@
 .stageIcon em { font-size: 0.85rem; }
 /* 재료 줄의 시세 환산 값 */
 .matList li > i { font-style: normal; font-family: var(--font-num), sans-serif; font-size: 0.85rem; font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* ---------- 가운데 작업 화면 ----------
+   배치는 게임 성장 관리 창을 따르되(위 칸 그림 · 이름 · 단계 / 가운데 효과 줄 · 성공률 · 옵션 / 아래 재료 · 비용 · 버튼),
+   모양은 이 페이지의 나머지와 같다 — 흰 판, 회색 칸, 검정 버튼. 테두리 · 빛 장식은 쓰지 않는다 */
+.game { gap: 1.1rem; }
+.game .used { padding-top: 0.85rem; border-top: 1px solid var(--line); }
+
+.gHead { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; text-align: center; }
+
+.gIcon {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--grade, #6b7080) 30%, #14161b), color-mix(in srgb, var(--grade, #6b7080) 80%, #14161b));
+}
+
+.gIcon img { width: 100%; height: 100%; object-fit: contain; }
+.gIcon em { font-style: normal; font-size: 0.95rem; font-weight: 700; color: #fff; }
+
+.gName { display: flex; align-items: baseline; gap: 0.5rem; margin: 0.4rem 0 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.035em; color: var(--ink); }
+.gName small { font-size: 0.88rem; font-weight: 500; color: var(--ink-2); }
+
+.gStep { display: flex; align-items: center; gap: 0.65rem; margin: 0; font-family: var(--font-num), sans-serif; font-size: 1.2rem; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.gStep i { font-style: normal; letter-spacing: -0.2em; color: var(--ink-3); }
+.gStep b { font-weight: 700; color: var(--ink); }
+.gSub { margin: 0; font-size: 0.95rem; font-weight: 500; color: var(--ink-2); }
+.gSub em { margin-left: 0.35rem; font-style: normal; font-weight: 600; color: var(--green); }
+
+.gMsg { position: absolute; top: 0; right: 0; padding: 0.4rem 0.95rem; border-radius: 999px; font-size: 0.9rem; font-weight: 600; color: #fff; white-space: nowrap; animation: pop 0.22s ease; }
+.gMsgOk { background: var(--green); }
+.gMsgBad { background: var(--red); }
+.gNote { margin: 0; font-size: 0.95rem; font-weight: 500; color: var(--ink-2); text-align: center; }
+
+/* 연마 — 효과 5줄 + 오른쪽 효과 변환 상자 */
+.gPolish, .gInfuse { display: grid; grid-template-columns: minmax(0, 1fr) 172px; gap: 0.6rem; align-items: stretch; }
+.gSlabs, .gCyl { display: flex; flex-direction: column; gap: 6px; }
+.gLabel, .gMatTitle { font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
+
+.gSlab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 56px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+
+/* 3 · 5번째 줄(특수 효과 줄) — 왼쪽 마름모 하나로만 구분한다 */
+.gSlabSpecial::before { content: '◆'; position: absolute; left: 16px; font-size: 0.7rem; color: var(--ink-3); }
+.gSlabFlash { box-shadow: inset 0 0 0 1.5px var(--orange); }
+.gSlabLocked { color: var(--ink-3); }
+.gSlabText { font-size: 1.05rem; font-weight: 600; color: var(--ink); }
+.gSlabText b { margin-left: 0.45rem; font-family: var(--font-num), sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gStar { position: absolute; left: 34px; font-size: 0.95rem; color: var(--orange); }
+.gSlab .gRound { position: absolute; right: 8px; }
+
+.gRound {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  transition: opacity 0.15s ease;
+}
+
+.gRound:hover:not(:disabled) { opacity: 0.7; }
+.gRoundOff, .gRoundOff:hover:not(:disabled) { opacity: 0.35; box-shadow: none; }
+.gRound:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+
+.gSide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45rem; padding: 1rem 0.75rem; border-radius: 16px; background: var(--fill); text-align: center; }
+.gSideTitle { font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
+.gSide img { width: 52px; height: 52px; object-fit: contain; }
+.gSide span { font-size: 0.82rem; font-weight: 500; color: var(--ink-2); }
+.gSide b { font-size: 1rem; font-weight: 600; color: var(--ink); }
+
+/* 재련 — 성공률 */
+.gRateBox { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: min(100%, 360px); padding: 1.25rem 1.75rem 1.2rem; border-radius: 20px; background: var(--fill); }
+.gRateBox span { font-size: 0.9rem; font-weight: 500; color: var(--ink-2); }
+.gRateBox b { font-family: var(--font-num), sans-serif; font-size: clamp(2.8rem, 6vw, 4rem); font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+.gRateBox .gBar { width: 100%; margin-top: 0.5rem; }
+
+.gBar { height: 8px; border-radius: 999px; background: var(--fill-2); overflow: hidden; }
+.gBar i { display: block; height: 100%; border-radius: inherit; background: var(--orange); transition: width 0.3s ease; }
+.gBarInfuse i { background: var(--blue); }
+
+/* 재료 — 그림 아래 개수 */
+.gMats { display: flex; align-items: flex-start; justify-content: center; gap: 2.5rem; flex-wrap: wrap; }
+.gMatGroup { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.gMatRow { display: flex; gap: 1.25rem; }
+.gMat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0; border: 0; background: none; color: var(--ink); }
+.gMat img { width: 56px; height: 56px; padding: 8px; border-radius: 50%; background: var(--fill); object-fit: contain; }
+.gMat b { font-family: var(--font-num), sans-serif; font-size: 1.1rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.gMat small { font-size: 0.78rem; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.gMatPick { cursor: pointer; }
+.gMatPick img { opacity: 0.4; filter: grayscale(0.8); }
+.gMatPickOn img { opacity: 1; filter: none; box-shadow: inset 0 0 0 1.5px var(--orange); }
+.gCheck { position: absolute; top: 0; left: -10px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: var(--fill-2); font-style: normal; font-size: 0.8rem; font-weight: 700; line-height: 1; color: var(--on-accent); }
+.gMatPickOn .gCheck { background: var(--accent); }
+
+/* 마력 주입 — 위상 막대 + 옵션 3줄 */
+.gPhase { display: flex; align-items: center; gap: 0.9rem; }
+.gPhase span { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
+.gPhase .gBar { flex: 1; }
+.gPhase b { font-family: var(--font-num), sans-serif; font-size: 0.95rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.gCyl .gLabel { text-align: center; }
+
+/* 옵션 한 줄 = 두 칸(종류 | 수치 · 등급). 칸마다 변성 버튼이 바깥쪽에 붙는다 */
+.gOpt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.gCell { display: flex; align-items: center; gap: 6px; min-height: 54px; padding: 0 8px; border-radius: 14px; background: var(--fill); }
+.gOptBest .gCell { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.gOptName, .gOptValue { flex: 1; min-width: 0; text-align: center; font-size: 0.98rem; font-weight: 600; line-height: 1.25; }
+.gOptName { color: var(--ink); }
+.gOptValue { font-variant-numeric: tabular-nums; }
+.gOptEmpty { grid-column: 1 / -1; display: grid; place-items: center; min-height: 54px; border-radius: 14px; background: var(--fill); font-size: 0.95rem; font-weight: 500; color: var(--ink-3); }
+.gCell .gRound { width: 36px; height: 36px; font-size: 0.72rem; }
+
+/* 남은 변성 횟수 — 점 3개 */
+.gLeft { display: flex; align-items: center; gap: 8px; height: 56px; }
+.gLeft i { width: 14px; height: 14px; border-radius: 50%; background: var(--fill-2); }
+.gLeft .gLeftOn { background: var(--accent); }
+.gLeftText { font-size: 0.78rem; font-weight: 500; color: var(--ink-2); }
+
+/* 누적 — 그림 + 숫자 */
+.gUsed { display: flex; align-items: center; gap: 0.5rem 1.25rem; flex-wrap: wrap; padding: 0.7rem 1rem; border-radius: 14px; background: var(--fill); font-size: 0.92rem; font-weight: 500; color: var(--ink-2); }
+.gUsed > span { display: inline-flex; align-items: center; gap: 6px; }
+.gUsed img { width: 26px; height: 26px; object-fit: contain; }
+.gUsed b { font-family: var(--font-num), sans-serif; font-size: 1.1rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.gUsedTitle { font-weight: 600; color: var(--ink); }
+.gUsed .clear { margin-left: auto; }
+
+/* 아래 — 비용 줄 · 버튼 */
+.gRows { display: flex; flex-direction: column; gap: 0.5rem; margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--line); }
+.gRows div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.95rem; font-weight: 500; color: var(--ink-2); }
+.gRows b { display: inline-flex; align-items: center; gap: 1.1rem; font-size: 1rem; font-weight: 600; color: var(--ink); }
+.gActions { display: flex; gap: 0.5rem; }
+
+.gBtn {
+  flex: 1;
+  height: 52px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.gBtnSub { flex: 0 0 auto; min-width: 140px; background: var(--fill); color: var(--ink); }
+.gBtn:hover:not(:disabled) { opacity: 0.85; }
+.gBtn:disabled { opacity: 0.3; cursor: default; }
+
+/* ---------- 판 아래: 옵션 목표 비용 · 확률 정보 ---------- */
+.probHead { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+.probHead h2 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.035em; color: var(--ink); }
+.probHead span { font-size: 0.92rem; font-weight: 500; color: var(--ink-2); }
+.probRules { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.95rem; font-weight: 500; line-height: 1.5; color: var(--ink-2); }
+.probTable th, .probTable td { text-align: center; padding: 0.65rem 0.5rem; font-size: 0.98rem; }
+.probTable th { padding-top: 0; font-size: 0.85rem; font-weight: 600; }
+.probTable th:first-child, .probTable td:first-child { text-align: left; }
+.probGroup td { border-top: 2px solid var(--ink-3); }
+.probNow td { background: var(--fill-2); font-weight: 700; }
+.probPair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; }
+.probDot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
+
+/* 작업 화면 안의 옵션 목표 — 효과 줄 아래 */
+.gGoal { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.gGoal .probHead h2 { font-size: 1.05rem; }
+/* 기댓값 목록 — 이름 · 개수 · 골드 */
+.matList b em { margin-left: 3px; font-family: inherit; font-style: normal; font-size: 0.85rem; font-weight: 500; color: var(--ink-2); }
+.matList li > .evGold { min-width: 170px; display: flex; justify-content: flex-end; font-size: 0.9rem; }
+.matList .evGold .gold { font-size: 1.3rem; }
+.gGoal .probHead, .gGoal .goalRow, .gGoal .chips { justify-content: center; text-align: center; }
+.gUsed { justify-content: center; }
+.gUsed .clear { margin-left: 0; }
+/* 목표 결과 — 큰 숫자 한 줄 */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin: 0; }
+.stats div { display: flex; flex-direction: column; gap: 4px; padding: 0.85rem 1rem; border-radius: 14px; background: var(--fill); }
+.stats dt { font-size: 0.82rem; font-weight: 500; color: var(--ink-2); }
+.stats dd { margin: 0; display: flex; align-items: baseline; gap: 4px; font-family: var(--font-num), sans-serif; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stats dd em { font-family: inherit; font-style: normal; font-size: 0.85rem; font-weight: 500; color: var(--ink-2); }
+/* 접어 두는 표 */
+.fold > summary { font-size: 0.95rem; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.fold[open] > summary { margin-bottom: 0.9rem; }
+.fold[open] { display: flex; flex-direction: column; gap: 1rem; }
+.goalList { display: flex; flex-direction: column; gap: 0.5rem; }
+.goalHelp { margin: 0; font-size: 0.95rem; font-weight: 500; line-height: 1.55; color: var(--ink-2); }
+.goalHelp b { font-weight: 700; color: var(--ink); }
+.goalRow { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.goalNo { min-width: 5.2rem; font-size: 0.98rem; font-weight: 600; color: var(--ink); }
+.goalSelect { height: 40px; padding: 0 0.75rem; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font: inherit; font-size: 0.98rem; font-weight: 600; cursor: pointer; }
+.goalSelect option { color: #1d1d1f; background: #fff; }
+.goalOdds { font-size: 0.95rem; font-weight: 500; color: var(--ink-2); }
+.goalOdds b { font-family: var(--font-num), sans-serif; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.chipOn, .chipOn:hover { background: var(--accent); color: var(--on-accent); }
+
+@media (max-width: 720px) {
+  .gPolish, .gInfuse, .probPair { grid-template-columns: 1fr; }
+  .gMsg { position: static; }
+  .gBtnSub { min-width: 0; }
+  .gOpt { gap: 4px; }
+  .gCell { padding: 0 5px; gap: 4px; }
+  .gOptName, .gOptValue { font-size: 0.88rem; }
+}

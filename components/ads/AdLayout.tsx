@@ -27,7 +27,7 @@ function getPageConfig(pathname: string): PageConfig {
   // 2026-11-03: 띠에서 배경 그림을 걷어내고 카드 한 줄 높이(min-height 176)로 줄였다 — 줄어든 92 만큼 올린다(300 → 208).
   if (pathname === '/') return { contentWidth: 1400, adTop: 208 };
   // adTop 200 = "검색창" 상자 상단과 나란히. appPromoTop 0 = 도킹 모드(레일 위 자리 채움 아래로 광고).
-  if (pathname === '/refining') return { contentWidth: 1400, adTop: 200, appPromoTop: 0 };
+  if (pathname === '/refining') return { contentWidth: 1600, adTop: 200, appPromoTop: 0 };
   // contentWidth 1240 = 페이지 컨테이너 최대 폭. adTop 250 = 제목·검색창을 지나 첫 구역 상단 부근.
   if (pathname === '/raid-gold') return { contentWidth: 1240, adTop: 250 };
   // adTop 200 = "메인 카드"(아이템 선택+가격 입력) 상자 상단과 나란히(기존 110에서 크게 내림).

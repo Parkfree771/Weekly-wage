@@ -8,7 +8,7 @@ import { SUCCESSION_BASE_PROBABILITY, JANGIN_ACCUMULATE_DIVIDER } from '@/lib/re
 // 재련 재료 3종은 사이트에 있던 깨끗한 원본(webp), 나머지는 방송 캡쳐에서 잘라낸 것(png)
 // 사이트가 png·webp 를 1년 고정 캐시(immutable)로 내보내서, 같은 이름으로 그림을 바꾸면 브라우저가 옛 그림을 계속 쓴다.
 // 그림을 교체할 때마다 이 숫자를 올린다.
-const ICON_VER = 4;
+const ICON_VER = 5;
 export const ICON = (name: string) => `/growth/${name}${name.startsWith("stone_") ? ".webp" : ".png"}?v=${ICON_VER}`;
 
 // ---------- 공통 슬롯 ----------
@@ -268,14 +268,15 @@ export const INFUSE_GRADE_CHANCE = [0.32, 0.28, 0.24, 0.105, 0.055];
 //        서포터는 스킬 위력 → 스킬 위력 지원, 스킬 피해 → 스킬 피해 지원
 // 등급별 수치(1위상 기준, 최하급 → 최상급 순)는 공식 확률표에 없다.
 //   [화면] 인게임 · 공지 화면 값을 위상 배율로 나눠 얻은 값만 확인된 것이고, 나머지는 그 사이를 채운 [예시]다.
+//   2026-12-23 API(캐릭터 툴팁의 마력 주입 효과, 글자색 = 등급)로 더 확인: 보구 스킬 위력 중급 0.56 · 최상급 1.5 / 장신구 스킬 위력 상급 0.37, 스킬 피해 최하급 0.08
 //   확인된 값 — 보구: 스킬 위력 최하급 0.33 / 스킬 피해 최상급 1.5 / 기본 공격력 최하급 520 · 하급 690 · 상급 1730
 //                     힘민지 최하급 2550 · 하급 3400 / 마법 방어력 최하급 290
-//              장신구: 스킬 위력 하급 0.15 · 최상급 0.5 / 스킬 피해 최하급 0.075 · 중급 0.14 / 힘민지 중급 1410 / 최대 마나 최하급 4
+//              장신구: 스킬 위력 하급 0.15 · 최상급 0.5 / 스킬 피해 중급 0.14 / 힘민지 중급 1410 / 최대 마나 최하급 4
 type GradeValues = [number, number, number, number, number];
 export interface InfuseEffectDef { name: string; chance: number; relic: GradeValues; acc: GradeValues; pct?: boolean; }
 export const INFUSE_EFFECTS: InfuseEffectDef[] = [
-  { name: '스킬 위력', chance: 0.045, relic: [0.33, 0.45, 0.6, 1, 1.5], acc: [0.11, 0.15, 0.2, 0.33, 0.5], pct: true },
-  { name: '스킬 피해', chance: 0.07, relic: [0.3, 0.4, 0.5, 1, 1.5], acc: [0.075, 0.1, 0.14, 0.33, 0.5], pct: true },
+  { name: '스킬 위력', chance: 0.045, relic: [0.33, 0.45, 0.56, 1.11, 1.5], acc: [0.11, 0.15, 0.19, 0.37, 0.5], pct: true },
+  { name: '스킬 피해', chance: 0.07, relic: [0.3, 0.4, 0.5, 1, 1.5], acc: [0.08, 0.1, 0.14, 0.33, 0.5], pct: true },
   { name: '기본 공격력', chance: 0.105, relic: [520, 690, 865, 1730, 2600], acc: [173, 230, 288, 577, 867] },
   { name: '힘 / 민첩 / 지능', chance: 0.18, relic: [2550, 3400, 4250, 8500, 12750], acc: [850, 1133, 1410, 2833, 4250] },
   { name: '최대 마나', chance: 0.2, relic: [12, 16, 20, 40, 60], acc: [4, 5, 7, 13, 20] },
