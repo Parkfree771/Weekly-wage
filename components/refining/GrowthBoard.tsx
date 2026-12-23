@@ -271,6 +271,8 @@ interface GoalCost {
   // 마력 주입: 이 목표에서 마력 제어기 1개가 아껴 주는 값. mult = 주입 몇 회분인지, gold = 그 골드(마력핵 시세 포함)
   //   (변성 없이 드는 평균 주입 횟수 − 변성을 쓸 때의 평균 주입 횟수) ÷ 그동안 쓴 제어기 수
   controller?: { mult: number; gold: number; plainTries: number };
+  // 마력 주입: 변성을 n회까지 쓸 때 주입 1회에 목표가 다 맞을 확률 (steps[0] = 변성 없이 … steps[3] = chance)
+  steps?: number[];
   // 연마: 줄별 풀이. done = 지금 효과가 이미 목표를 채움 / open = 열린 줄
   lines?: { line: number; chance: number; tries: number; done: boolean; open: boolean }[];
 }
@@ -669,12 +671,14 @@ export default function GrowthBoard() {
       const m = infuseMatOf(s);
       const core = tries * INFUSE_MAT_COUNT;
       // 제어기 1개의 값 — 변성 없이 주입만 할 때와 비교해 아낀 주입 횟수를 쓴 제어기 수로 나눈다
-      const plain = infuseGoalOdds(infuseGoals[curKey] ?? [], 0).chance;
+      const steps = Array.from({ length: TRANSMUTE_TRIES + 1 }, (_, n) => infuseGoalOdds(infuseGoals[curKey] ?? [], n).chance);
+      const plain = steps[0];
       const used = tries * controllers;
       const mult = plain > 0 && used > 0 ? (1 / plain - tries) / used : 0;
       const infuseOnce = infuseGoldOf(curKey) + INFUSE_MAT_COUNT * (prices[MAT_PRICE_ID[m.icon]] ?? 0);
       return {
         controller: mult > 0 ? { mult, gold: mult * infuseOnce, plainTries: 1 / plain } : undefined,
+        steps,
         chance, tries, polishes: 0, gold: tries * infuseGoldOf(curKey), matGold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0),
         mats: [
           { icon: m.icon, name: m.name, count: core, gold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0) },
@@ -1203,7 +1207,27 @@ export default function GrowthBoard() {
                 </li>
               );
             })}
-            <li>주입 1회에 3줄을 새로 뽑고, 변성 3회로 한 줄의 종류나 등급 하나씩을 다시 뽑습니다. 변성을 매번 가장 유리한 칸에 쓴다고 보면 주입 1회에 목표가 다 맞을 확률은 {pct4(goalCost.chance)} 입니다.</li>
+            {goalCost.steps && (() => {
+              // 변성 없이 주입만 할 때 — 목표가 한 줄이면 식을 그대로 적고, 여러 줄이면 값만 적는다(줄 배치 경우의 수가 섞인다)
+              const wants = infuseWants(infuseGoals[curKey] ?? []);
+              const one = wants.length === 1 ? (wants[0].type === ANY_INFUSE_TYPE ? 1 : INFUSE_EFFECTS[wants[0].type].chance) * gradeChance(wants[0].grade) : null;
+              const plain = goalCost.steps[0];
+              return (
+                <>
+                  <li>
+                    변성 없이 주입만 하면 — {one != null
+                      ? <>3줄 중 한 줄에만 뜨면 되므로 1 − (1 − {pct4(one)})³</>
+                      : <>위 {wants.length}개 조건이 서로 다른 줄에 하나씩 모두 떠야 하므로 주입 1회에 다 맞을 확률</>}
+                    {' '}= {pct4(plain)}, 평균 {(1 / plain).toFixed(1)}회에 한 번입니다.
+                  </li>
+                  <li>
+                    변성은 빗나간 칸 하나만 다시 뽑습니다. 종류 칸을 다시 뽑으면 위의 종류 확률로, 등급 칸을 다시 뽑으면 위의 등급 확률로 맞습니다.
+                    변성을 매번 가장 유리한 칸에 쓰면 주입 1회에 목표가 다 맞을 확률은
+                    {goalCost.steps.slice(1).map((p, k) => ` ${k > 0 ? '→ ' : ''}변성 ${k + 1}회까지 ${pct4(p)} (평균 ${(1 / p).toFixed(1)}회)`).join('')} 입니다.
+                  </li>
+                </>
+              );
+            })()}
             <li>평균 주입 횟수 = 1 ÷ {pct4(goalCost.chance)} = {goalCost.tries.toFixed(1)}회. 목표는 어느 줄에 뜨든 인정하고, 고른 등급보다 높은 등급이 떠도 성공으로 칩니다.</li>
             <li>총 소모 골드 = 누르는 골드 + 마력핵 거래소 시세. 마력 제어기는 거래소에 없어 개수만 셉니다.</li>
             {goalCost.controller && (
