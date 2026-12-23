@@ -4630,44 +4630,50 @@
   box-shadow: 0 0 0 2px #4da3f0;
 }
 
-/* ── 마력 제어기 가치 기준 고르기 (상세 · 계산 결과 카드) ── */
+/* ── 마력 제어기 가치 기준 고르기 (상세 · 계산 결과 카드) ──
+   버튼 세 개와 고른 기준의 목표 한 줄만 보이고, 계산 근거는 접어 둔다 */
 .ctrlBasis {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.5rem;
   margin: 0.75rem 0;
-  padding: 0.85rem 0.9rem;
+  padding: 0.8rem 0.85rem;
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  background: var(--bg-secondary);
+  background: var(--card-bg);
 }
 
 .ctrlBasisHead { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .ctrlBasisHead strong { font-size: 0.98rem; font-weight: 800; color: var(--text-primary); }
-.ctrlBasisHead span { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); }
+.ctrlBasisHead span { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
 
-.ctrlBasisBtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+/* 세 칸이 붙은 한 덩어리 */
+.ctrlBasisBtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 11px; background: var(--bg-secondary); }
 
 .ctrlBasisBtn {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
   min-width: 0;
-  padding: 0.55rem 0.3rem;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  background: var(--card-bg);
-  color: var(--text-secondary);
+  min-height: 40px;
+  padding: 0 0.3rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
-.ctrlBasisBtn b { font-family: var(--font-num), sans-serif; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
-.ctrlBasisBtn span { font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.ctrlBasisBtn b { font-family: var(--font-num), sans-serif; font-size: 1.02rem; font-weight: 800; color: var(--text-secondary); white-space: nowrap; }
+.ctrlBasisBtn span { font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
 
 .ctrlBasisBtnOn,
-.ctrlBasisBtnOn:hover { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+.ctrlBasisBtnOn:hover { background: var(--color-primary); color: #fff; }
 .ctrlBasisBtnOn b { color: #fff; }
 
-.ctrlBasisNote { margin: 0; font-size: 0.84rem; font-weight: 500; line-height: 1.55; color: var(--text-secondary); word-break: keep-all; }
-.ctrlBasisNote strong { display: block; margin-bottom: 2px; font-weight: 800; color: var(--text-primary); }
+.ctrlBasisGoal { margin: 0; font-size: 0.9rem; font-weight: 700; color: var(--text-primary); text-align: center; word-break: keep-all; }
+
+.ctrlBasisWhy { font-size: 0.82rem; color: var(--text-secondary); }
+.ctrlBasisWhy summary { width: fit-content; margin: 0 auto; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+.ctrlBasisWhy p { margin: 0.4rem 0 0; font-weight: 500; line-height: 1.55; word-break: keep-all; }

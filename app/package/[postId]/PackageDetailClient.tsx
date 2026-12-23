@@ -452,8 +452,8 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
   const controllerBasisBox = hasController ? (
     <div className={styles.ctrlBasis}>
       <div className={styles.ctrlBasisHead}>
-        <strong>마력 제어기 가치 기준</strong>
-        <span>제어기 1개 = 마력 주입 몇 회분</span>
+        <strong>마력 제어기 1개의 값</strong>
+        <span>마력 주입 몇 회분으로 볼지</span>
       </div>
       <div className={styles.ctrlBasisBtns} role="group" aria-label="마력 제어기 가치 기준">
         {CONTROLLER_BASES.map((b) => (
@@ -464,18 +464,21 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
             aria-pressed={b.mult === controllerMult}
             onClick={() => setControllerMult(b.mult)}
           >
-            <b>{b.mult}회분</b>
+            <b>{b.mult}회</b>
             <span>{b.label}</span>
           </button>
         ))}
       </div>
       {controllerBasis && (
-        <p className={styles.ctrlBasisNote}>
-          <strong>{controllerBasis.goal}</strong>
-          {controllerBasis.reason}
-        </p>
+        <>
+          <p className={styles.ctrlBasisGoal}>{controllerBasis.goal}</p>
+          <details className={styles.ctrlBasisWhy}>
+            <summary>계산 근거</summary>
+            <p>{controllerBasis.reason}</p>
+            <p>거래소에 없는 재료라, 변성을 쓸 때 아끼는 평균 주입 횟수로 값을 매깁니다. 목표가 어려울수록 1개의 값이 커집니다.</p>
+          </details>
+        </>
       )}
-      <p className={styles.ctrlBasisNote}>거래소에 없는 재료라, 변성을 쓸 때 아끼는 평균 주입 횟수로 값을 매깁니다. 목표가 어렵거나 아껴 쓸수록 1개의 값이 커집니다.</p>
     </div>
   ) : null;
 
