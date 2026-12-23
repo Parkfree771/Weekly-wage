@@ -1,29 +1,14 @@
 /* 홈 맨 위 띠 — 판매 중인 최신 패키지 카드(일반·아바타).
- * 2026-11-03: 띠 자체의 상자·바탕은 없다(페이지 위에 제목 줄과 카드만). 카드는 뉴모피즘으로 튀어나와 보이게 —
- * 반투명 볼록 면 + 사방으로 고르게 퍼지는 그림자(한쪽으로 치우치지 않게) + 위 가장자리 하이라이트·아래 안쪽 그늘로 둥글게 부푼 느낌.
- * 구성품 아이콘 칸·대표 이미지 칸은 반대로 눌려 들어간 홈이라 카드가 더 도드라진다.
+ * 2026-11-03: 띠 자체의 상자·바탕은 없다(페이지 위에 제목 줄과 카드만).
+ * 2026-12-23: 카드를 평평하게 — 볼록 면·그림자·흐림을 전부 걷어내고 흰 판 + 또렷한 테두리만 남겼다.
+ * 구성품 아이콘 칸은 한 톤 어두운 칸 + 가는 테두리.
  * 카드 폭 380 · 안쪽 여백 16/18. 띠 높이 안에서 카드는 세로 가운데.
  * 높이를 바꾸면 components/ads/AdLayout.tsx 홈 adTop 도 같은 만큼 옮긴다(지금 176 ↔ adTop 208). */
 
 .hero {
-  /* 볼록 카드 — 라이트 */
-  --neu-face: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(236, 240, 246, 0.72) 100%);
-  --neu-raised:
-    0 1px 2px rgba(120, 136, 160, 0.18),
-    0 6px 14px rgba(140, 155, 180, 0.22),
-    0 14px 30px rgba(150, 165, 190, 0.22),
-    inset 0 2px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -4px 8px rgba(163, 177, 198, 0.22);
-  --neu-raised-hover:
-    0 1px 2px rgba(120, 136, 160, 0.18),
-    0 4px 10px rgba(140, 155, 180, 0.2),
-    0 9px 20px rgba(150, 165, 190, 0.2),
-    inset 0 2px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -4px 8px rgba(163, 177, 198, 0.22);
-  --neu-pressed:
-    inset 4px 4px 8px rgba(163, 177, 198, 0.55),
-    inset -4px -4px 8px rgba(255, 255, 255, 0.9);
-  --neu-well: rgba(236, 240, 246, 0.6);
+  --hero-face: var(--card-bg);
+  --hero-line: rgba(var(--brand-rgb), 0.45);
+  --hero-well: var(--bg-secondary);
 
   /* 띠 상자는 없다 — 바탕·테두리·그림자 없이 제목 줄과 카드만.
      높이(min-height 176)·위아래 여백은 그대로 둔다: 홈 사이드 광고 위치(AdLayout adTop 208)가 여기에 맞춰져 있다 */
@@ -36,27 +21,6 @@
   /* 카드 높이 153 + 위아래 10/13 = 176 */
   padding: 10px 0 13px;
   color: var(--text-primary);
-}
-
-/* 다크 — 같은 볼록·그림자 구조를 어두운 면으로 */
-:global([data-theme="dark"]) .hero {
-  --neu-face: linear-gradient(145deg, rgba(42, 54, 76, 0.75) 0%, rgba(18, 26, 40, 0.65) 100%);
-  --neu-raised:
-    0 1px 2px rgba(0, 0, 0, 0.4),
-    0 6px 14px rgba(0, 0, 0, 0.35),
-    0 14px 30px rgba(0, 0, 0, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.12),
-    inset 0 -4px 8px rgba(0, 0, 0, 0.25);
-  --neu-raised-hover:
-    0 1px 2px rgba(0, 0, 0, 0.4),
-    0 4px 10px rgba(0, 0, 0, 0.32),
-    0 9px 20px rgba(0, 0, 0, 0.32),
-    inset 0 1px 1px rgba(255, 255, 255, 0.12),
-    inset 0 -4px 8px rgba(0, 0, 0, 0.25);
-  --neu-pressed:
-    inset 4px 4px 8px rgba(0, 0, 0, 0.55),
-    inset -4px -4px 8px rgba(255, 255, 255, 0.05);
-  --neu-well: rgba(0, 0, 0, 0.18);
 }
 
 /* 판매 중인 게 없을 때 */
@@ -77,12 +41,12 @@
 }
 
 /* 카드 줄 — 폭 고정 카드가 왼쪽부터 나란히, 넘치면 가로로 넘긴다.
-   그림자(10px 이동 + 22px 번짐 = 사방 최대 32px)가 가로 넘김에 잘리지 않게 줄 사방에 여백을 두고 그만큼 바깥으로 뺀다 */
+   포커스 테두리가 가로 넘김에 잘리지 않게 줄 사방에 여백을 조금 두고 그만큼 바깥으로 뺀다 */
 .pkgRow {
   display: flex;
-  gap: 18px;
-  margin: -24px -32px -36px;
-  padding: 24px 32px 36px;
+  gap: 14px;
+  margin: -4px;
+  padding: 4px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
@@ -97,7 +61,7 @@
   position: relative;
 }
 
-/* 넘칠 때만 나오는 좌우 화살표 — 카드와 같은 볼록 면 */
+/* 넘칠 때만 나오는 좌우 화살표 — 카드와 같은 면 · 테두리 */
 .arrow {
   position: absolute;
   top: 50%;
@@ -109,24 +73,16 @@
   height: 38px;
   margin-top: -19px;
   padding: 0;
-  border: 0;
+  border: 1.5px solid var(--hero-line);
   border-radius: 999px;
-  background: var(--neu-face);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: var(--neu-raised);
+  background: var(--hero-face);
   color: var(--text-primary);
   cursor: pointer;
-  transition: box-shadow 0.2s ease;
 }
 
 .arrow:hover {
-  box-shadow: var(--neu-raised-hover);
-  color: var(--color-accent);
-}
-
-.arrow:active {
-  box-shadow: var(--neu-pressed);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .arrowLeft {
@@ -148,25 +104,18 @@
   height: 153px;
   max-width: 100%;
   scroll-snap-align: start;
-  padding: 16px 18px;
-  border-radius: 22px;
-  background: var(--neu-face);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: var(--neu-raised);
+  padding: 14px 16px;
+  border: 1.5px solid var(--hero-line);
+  border-radius: 14px;
+  background: var(--hero-face);
   color: var(--text-primary);
   text-decoration: none;
-  transition: box-shadow 0.2s ease;
 }
 
-/* 올리면 살짝 내려앉고, 누르면 눌려 들어간다 */
+/* 올리면 테두리만 대표색으로 */
 .pkg:hover {
   color: var(--text-primary);
-  box-shadow: var(--neu-raised-hover);
-}
-
-.pkg:active {
-  box-shadow: var(--neu-pressed);
+  border-color: var(--color-primary);
 }
 
 .pkg:focus-visible {
@@ -227,8 +176,8 @@
   border-radius: 11px;
   object-fit: cover;
   padding: 3px;
-  background: var(--neu-well);
-  box-shadow: var(--neu-pressed);
+  border: 1px solid var(--border-color);
+  background: var(--hero-well);
 }
 
 .pkgQty {
@@ -286,7 +235,6 @@
   top: 10px;
   left: 12px;
   z-index: 1;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .avatarCard {
@@ -306,10 +254,9 @@
   object-position: center top;
 }
 
+/* 그림 위 그라데이션은 뺐다 — 그림은 가리지 않고, 제목 · 가격을 그림 위에 바로 쓴다 */
 .avatarShade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(10, 14, 22, 0.82) 0%, rgba(10, 14, 22, 0.4) 34%, rgba(10, 14, 22, 0) 58%);
+  display: none;
 }
 
 .avatarOverlay {
@@ -318,7 +265,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px 16px;
+  padding: 10px 12px;
 }
 
 .avatarInfo {
@@ -335,7 +282,9 @@
   white-space: nowrap;
   font-size: 0.92rem;
   font-weight: 800;
-  color: #f8fafc;
+  color: #fff;
+  /* 그림 위에 바로 쓴다 — 판이나 그라데이션 없이 글자 둘레에만 어두운 윤곽 */
+  text-shadow: 0 1px 2px rgba(10, 14, 22, 0.55);
 }
 
 .avatarNumbers {
@@ -349,7 +298,8 @@
   font-size: 1.2rem;
   font-weight: 900;
   line-height: 1.05;
-  color: #f8fafc;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(10, 14, 22, 0.55);
 }
 
 .avatarDday {
@@ -371,7 +321,6 @@
   top: 10px;
   right: 12px;
   z-index: 1;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 /* 모바일(태블릿 세로 포함) — 사이드 광고가 없어 높이 고정을 풀고, 카드를 같은 비율(약 2.5:1)로 줄여
@@ -385,8 +334,8 @@
 
   .pkgRow {
     gap: 12px;
-    margin: -12px -12px -20px;
-    padding: 12px 12px 20px;
+    margin: -4px -12px;
+    padding: 4px 12px;
     scroll-padding-left: 12px;
   }
 
@@ -400,8 +349,8 @@
     max-width: none;
     height: 124px;
     gap: 6px;
-    padding: 10px;
-    border-radius: 18px;
+    padding: 9px;
+    border-radius: 12px;
   }
 
   .avatarCard {
@@ -451,15 +400,15 @@
     padding: 2px;
   }
 
-  /* 넘칠 때 4번째 칸 — 아이콘 칸과 같은 눌린 홈에 "+N" */
+  /* 넘칠 때 4번째 칸 — 아이콘 칸과 같은 칸에 "+N" */
   .pkgMoreMobile {
     display: flex;
     align-items: center;
     justify-content: center;
     aspect-ratio: 1;
     border-radius: 8px;
-    background: var(--neu-well);
-    box-shadow: var(--neu-pressed);
+    border: 1px solid var(--border-color);
+    background: var(--hero-well);
     font-size: clamp(0.7rem, 3.1vw, 0.82rem);
     font-weight: 800;
     color: var(--text-secondary);
@@ -510,7 +459,7 @@
   .avatarOverlay {
     align-items: center;
     gap: 6px;
-    padding: 8px 10px 9px;
+    padding: 7px 8px;
   }
 
   /* 제목 · 가격 한 줄 — 제목은 한 줄, 넘치면 … */

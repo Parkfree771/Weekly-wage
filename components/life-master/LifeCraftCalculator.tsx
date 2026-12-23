@@ -229,7 +229,12 @@ export default function LifeCraftCalculator() {
 
   return (
     <div className={styles.page}>
+      {/* 머리줄 — 왼쪽 제목, 오른쪽 시세 기준 · 갱신 */}
       <div className={styles.refresh}>
+        <div className={styles.title}>
+          <h1>생활 제작</h1>
+          <p>루멘테르 융화 재료 제작 손익 계산</p>
+        </div>
         {refreshFailed
           ? <span role="alert">시세를 가져오지 못했습니다</span>
           : <span className={styles.basis}>{minPrice ? '거래소 현재 최저가 기준' : '오늘 거래 평균가 기준'}</span>}

@@ -67,7 +67,8 @@
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-@media (max-width: 480px) {
+/* 모바일은 화면이 0.8 배로 줄어 그려져 390px 폰의 레이아웃 폭이 487px 이다 — 480 기준은 걸리지 않아 3칸으로 남고 값이 칸 밖으로 넘쳤다 */
+@media (max-width: 600px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
   .eff b { font-size: 1.35rem; }
   .eff .coin { width: 24px; height: 24px; }

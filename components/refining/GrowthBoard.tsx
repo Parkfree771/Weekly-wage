@@ -277,9 +277,15 @@ interface GoalCost {
 
 // 마력 주입: 옵션 한 줄은 종류와 등급을 따로 뽑는다(종류 7종 확률 · 등급 5단계 확률, 서로 무관).
 // 목표도 게임 화면처럼 줄 단위로 잡는다 — "이 종류가 이 등급 이상". type -1 = 목표 없음. 어느 줄에 뜨든 상관없다
+// type -2 = 옵션 상관 없음(어떤 종류든 등급만 맞으면 된다) / grade -1 = 수치 상관 없음(종류만 맞으면 된다)
 interface InfuseWant { type: number; grade: number; }
 type InfuseGoal = InfuseWant[];
+const ANY_INFUSE_TYPE = -2;
+const ANY_INFUSE_GRADE = -1;
 const NO_INFUSE_WANT: InfuseWant = { type: -1, grade: INFUSE_GRADES.length - 1 };
+// 계산에 쓰는 목표만 — 수치 상관 없음은 최저 등급 이상(= 전부)으로 바꾸고, 종류도 수치도 상관없는 줄은 조건이 없으니 뺀다
+const infuseWants = (goal: InfuseGoal): InfuseWant[] =>
+  goal.filter(w => w.type !== -1).map(w => ({ type: w.type, grade: Math.max(0, w.grade) })).filter(w => w.type >= 0 || w.grade > 0);
 const gradeChance = (grade: number) => INFUSE_GRADE_CHANCE.slice(grade).reduce((a, x) => a + x, 0);
 const LINE_ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
 const oddsCache = new Map<string, { chance: number; controllers: number }>();
@@ -287,20 +293,20 @@ const oddsCache = new Map<string, { chance: number; controllers: number }>();
 // 변성은 한 줄의 종류 또는 등급 하나만 다시 뽑으므로, 매번 성공 확률이 가장 높아지는 줄 · 항목을 고른다고 본다(목표를 채우면 멈춘다).
 // tries = 주입 1회에 쓸 수 있는 변성 횟수. 0 을 주면 변성 없이 주입만 할 때의 확률이 나온다(제어기 값을 매길 때 쓴다)
 function infuseGoalOdds(goal: InfuseGoal, tries: number = TRANSMUTE_TRIES): { chance: number; controllers: number } {
-  const want = goal.filter(w => w.type >= 0);
+  const want = infuseWants(goal);
   if (want.length === 0) return { chance: 0, controllers: 0 };
   const cacheKey = `${want.map(w => `${w.type}.${w.grade}`).sort().join('|')}#${tries}`;
   const cached = oddsCache.get(cacheKey);
   if (cached) return cached;
   // 계산을 가볍게 — 목표에 없는 종류는 '그 밖' 하나로, 등급은 목표 등급 경계로만 나눈다
-  const types = [...new Set(want.map(w => w.type))];
+  const types = [...new Set(want.map(w => w.type).filter(t => t >= 0))];
   const cuts = [...new Set(want.map(w => w.grade))].filter(g => g > 0).sort((x, y) => x - y);
   const pType = [...types.map(t => INFUSE_EFFECTS[t].chance), 1 - types.reduce((a, t) => a + INFUSE_EFFECTS[t].chance, 0)];
   const pGrade = Array.from({ length: cuts.length + 1 }, (_, k) => gradeChance(k === 0 ? 0 : cuts[k - 1]) - (k < cuts.length ? gradeChance(cuts[k]) : 0));
   const NT = pType.length, NG = pGrade.length, N = NT * NG;
   // 줄 하나 = 종류 묶음 × NG + 등급 구간
   const fits = (code: number, w: InfuseWant) =>
-    Math.floor(code / NG) === types.indexOf(w.type) && code % NG >= (w.grade > 0 ? cuts.indexOf(w.grade) + 1 : 0);
+    (w.type === ANY_INFUSE_TYPE || Math.floor(code / NG) === types.indexOf(w.type)) && code % NG >= (w.grade > 0 ? cuts.indexOf(w.grade) + 1 : 0);
   // 목표들을 서로 다른 줄에 하나씩 맞출 수 있으면 성공
   const done = (l: number[]) => LINE_ORDERS.some(o => want.every((w, k) => fits(l[o[k]], w)));
   const memo = new Map<number, [number, number]>();
@@ -1127,10 +1133,12 @@ export default function GrowthBoard() {
                   <span className={styles.goalNo}>원하는 줄 {i + 1}</span>
                   <select className={styles.goalSelect} value={w.type} aria-label={`원하는 줄 ${i + 1} 종류`} onChange={e => set({ type: Number(e.target.value) })}>
                     <option value={-1}>목표 없음</option>
+                    <option value={ANY_INFUSE_TYPE}>옵션 상관 없음</option>
                     {INFUSE_EFFECTS.map((d, k) => <option key={d.name} value={k}>{d.name} ({pct2(d.chance)})</option>)}
                   </select>
                   <select className={styles.goalSelect} value={w.grade} aria-label={`원하는 줄 ${i + 1} 등급`} onChange={e => set({ grade: Number(e.target.value) })}>
                     {/* 등급마다 자기 확률(합 100%)을 보여 준다. 목표는 '고른 등급 이상' — 더 높은 등급이 떠도 성공이다 */}
+                    <option value={ANY_INFUSE_GRADE}>수치 상관 없음</option>
                     {INFUSE_GRADES.map((n, k) => (
                       <option key={n} value={k}>{n}{w.type >= 0 ? ` ${infuseText({ idx: w.type, grade: k }, st.phase, !!slot.relic)}` : ''} ({pct2(INFUSE_GRADE_CHANCE[k])})</option>
                     ))}
@@ -1183,13 +1191,18 @@ export default function GrowthBoard() {
         <details className={styles.fold}>
           <summary>계산 자세히</summary>
           <ul className={styles.probRules}>
-            {(infuseGoals[curKey] ?? []).filter(w => w.type >= 0).map((w, i) => (
-              <li key={i}>
-                {INFUSE_EFFECTS[w.type].name} {INFUSE_GRADES[w.grade]}{w.grade < INFUSE_GRADES.length - 1 ? ' 이상' : ''} — 종류 {pct2(INFUSE_EFFECTS[w.type].chance)} × 등급 {pct2(gradeChance(w.grade))}
-                {w.grade < INFUSE_GRADES.length - 1 && ` (${INFUSE_GRADES.slice(w.grade).map((n, k) => `${n} ${pct2(INFUSE_GRADE_CHANCE[w.grade + k])}`).join(' + ')})`}
-                {' '}= 한 줄에 뜰 확률 {pct4(INFUSE_EFFECTS[w.type].chance * gradeChance(w.grade))}
-              </li>
-            ))}
+            {infuseWants(infuseGoals[curKey] ?? []).map((w, i) => {
+              // 상관없는 쪽은 확률 100% 로 곱한다
+              const anyType = w.type === ANY_INFUSE_TYPE, anyGrade = w.grade === 0;
+              const pT = anyType ? 1 : INFUSE_EFFECTS[w.type].chance;
+              return (
+                <li key={i}>
+                  {anyType ? '옵션 상관 없음' : INFUSE_EFFECTS[w.type].name} {anyGrade ? '수치 상관 없음' : <>{INFUSE_GRADES[w.grade]}{w.grade < INFUSE_GRADES.length - 1 ? ' 이상' : ''}</>} — 종류 {pct2(pT)} × 등급 {pct2(gradeChance(w.grade))}
+                  {!anyGrade && w.grade < INFUSE_GRADES.length - 1 && ` (${INFUSE_GRADES.slice(w.grade).map((n, k) => `${n} ${pct2(INFUSE_GRADE_CHANCE[w.grade + k])}`).join(' + ')})`}
+                  {' '}= 한 줄에 뜰 확률 {pct4(pT * gradeChance(w.grade))}
+                </li>
+              );
+            })}
             <li>주입 1회에 3줄을 새로 뽑고, 변성 3회로 한 줄의 종류나 등급 하나씩을 다시 뽑습니다. 변성을 매번 가장 유리한 칸에 쓴다고 보면 주입 1회에 목표가 다 맞을 확률은 {pct4(goalCost.chance)} 입니다.</li>
             <li>평균 주입 횟수 = 1 ÷ {pct4(goalCost.chance)} = {goalCost.tries.toFixed(1)}회. 목표는 어느 줄에 뜨든 인정하고, 고른 등급보다 높은 등급이 떠도 성공으로 칩니다.</li>
             <li>총 소모 골드 = 누르는 골드 + 마력핵 거래소 시세. 마력 제어기는 거래소에 없어 개수만 셉니다.</li>

@@ -21,27 +21,7 @@ export default function LifeMasterPage() {
       <Container fluid className="mt-3 mt-md-4" style={{ maxWidth: '2100px', margin: '0 auto', padding: '0 1rem' }}>
         <Row className="justify-content-center">
           <Col xl={12} lg={12} md={12}>
-            {/* 헤더 - 재련 페이지와 동일한 구조 */}
-            <div className="text-center mb-3" style={{ marginTop: 0 }}>
-              <h1
-                style={{
-                  fontSize: 'clamp(1.3rem, 3vw, 1.6rem)',
-                  fontWeight: 700,
-                  color: 'var(--text-primary)',
-                  marginTop: 0,
-                  marginBottom: '0.5rem'
-                }}
-              >
-                생활 제작
-              </h1>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-                루멘테르 융화 재료 제작 손익 계산
-              </p>
-
-            </div>
-
-
-            {/* 컨텐츠 */}
+            {/* 제목(h1)은 계산기 머리줄 안에 있다 — 시세 갱신 버튼과 한 줄 */}
             <LifeCraftCalculator />
 
             <section

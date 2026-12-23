@@ -62,12 +62,8 @@ export default function HomeClient({ initialQuotes, packages }: {
             <PriceComparisonStats />
           </div>
 
-          {/* 모바일 인-콘텐츠 광고 — 앱 홈(통계 바 아래)과 동일 위치.
-              데스크톱은 이 자리에 큰 가로(높이 250) 시험 광고가 있었는데 2026-12-19 뺐다 —
-              좌우 레일에 본문 2개까지 겹쳐 차트 구역이 광고에 묻혔다. 데스크톱 본문 광고는 아래 한 줄만 */}
-          <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-block d-lg-none`}>
-            <AdBanner />
-          </div>
+          {/* 통계 바 아래 모바일 광고는 2026-12-23 뺐다 — 이벤트 대비 카드가 안 나오는 아이템(2부 재료 전부)에서는
+              아래 광고와 맞붙어 광고 두 칸이 연달아 서고, 그 사이에 본문이 하나도 없었다. 모바일 본문 광고는 아래 한 줄만 */}
 
           {/* 특별 이벤트 대비 현재가 — 위 차트가 보고 있는 아이템을 그대로 따라간다 */}
           <div className={styles.homeBlock}>

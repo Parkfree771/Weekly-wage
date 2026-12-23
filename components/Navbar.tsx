@@ -18,6 +18,7 @@ type NavItem = {
   badge?: string;
   badgeClass?: string; // 전용 배지 스타일 (미지정 시 badge 텍스트 기준 기본 스타일)
   icon?: string;       // 메뉴 아이콘 (public/nav/*.webp, 64px)
+  iconGrow?: number;   // 그림 둘레에 투명 여백이 있는 아이콘을 그만큼(px) 키워 그린다 — 줄 높이·글자 위치는 그대로
 };
 
 type NavGroup = {
@@ -36,10 +37,13 @@ type NavGroup = {
 // 그룹 아이콘(지금은 패키지 효율 크리스탈만)은 하위 메뉴 아이콘보다 크게 — 크기를 키워도 줄 높이는 그대로(.nav-icon-group 음수 여백)
 // 하위 메뉴 아이콘은 loading="lazy" — 드롭다운은 닫혀 있어도 서버 HTML 에 들어 있어, eager 면 React 가
 // 첫 화면에 안 보이는 아이콘까지 전부 <link rel="preload"> 로 앞당겨 받는다. 그룹 아이콘은 내비 줄에 바로 보여 그대로.
-function NavIcon({ src, size, group }: { src?: string; size: number; group?: boolean }) {
+function NavIcon({ src, size, group, grow = 0 }: { src?: string; size: number; group?: boolean; grow?: number }) {
   if (!src) return null;
+  const px = size + grow;
+  // grow — 키운 만큼 음수 여백으로 되돌려, 옆 아이콘들과 차지하는 자리는 같게 둔다
+  const growStyle = grow ? { margin: `${-grow / 2}px ${10 - grow / 2}px ${-grow / 2}px ${-grow / 2}px` } : undefined;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" width={size} height={size} className={`nav-icon ${group ? 'nav-icon-group' : ''}`} style={{ width: size, height: size }} loading={group ? undefined : 'lazy'} decoding="async" />;
+  return <img src={src} alt="" width={px} height={px} className={`nav-icon ${group ? 'nav-icon-group' : ''}`} style={{ width: px, height: px, ...growStyle }} loading={group ? undefined : 'lazy'} decoding="async" />;
 }
 
 const NAV_GROUPS: NavGroup[] = [
@@ -55,7 +59,7 @@ const NAV_GROUPS: NavGroup[] = [
     colorClass: 'nav-weekly',
     items: [
       { href: '/raid-gold', label: '레이드 클골 정리', icon: '/nav/gold.webp' },
-      { href: '/life-master', label: '생활 제작', icon: '/nav/life-crystal.webp' },
+      { href: '/life-master', label: '생활 제작', icon: '/nav/life-crystal.webp', iconGrow: 10 },
       { href: '/hell-reward', label: '지옥 보상', icon: '/nav/hell.webp' },
       { href: '/world-boss', label: '월드보스', icon: '/nav/world-boss.webp', badge: 'NEW' },
       { href: '/guardian-frontier', label: '가디언 프론티어', icon: '/nav/guardian-frontier.webp', badge: 'NEW' },
@@ -237,7 +241,7 @@ export default function Navbar() {
                       className={`nav-dropdown-item ${getNavClass(item.href)}`}
                       onClick={() => setOpenDropdown(null)}
                     >
-                      <NavIcon src={item.icon} size={22} />
+                      <NavIcon src={item.icon} size={32} grow={item.iconGrow} />
                       {item.label}
                       {item.badge && <span className={badgeClass(item.badge, item.badgeClass)}>{item.badge}</span>}
                     </Link>
@@ -442,7 +446,7 @@ export default function Navbar() {
                           className={`navbar-offcanvas-link navbar-offcanvas-subitem ${getNavClass(item.href)}`}
                           onClick={handleClose}
                         >
-                          <NavIcon src={item.icon} size={24} />
+                          <NavIcon src={item.icon} size={28} grow={item.iconGrow} />
                           {item.label}
                           {item.badge && <span className={badgeClass(item.badge, item.badgeClass)}>{item.badge}</span>}
                         </Link>
