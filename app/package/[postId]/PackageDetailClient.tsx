@@ -446,41 +446,29 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
     </div>
   );
 
-  // 마력 제어기 가치 기준 고르기 — 제어기가 든 패키지에서만 보인다 (선택 · 확률 상자 안에 든 것도 포함)
-  const hasController = useMemo(() => JSON.stringify([post?.items ?? [], post?.bonusItems ?? []]).includes('calc-controller'), [post]);
+  // 마력 제어기 가치 기준 고르기 — 구성품 목록의 제어기 칸 안에 버튼 세 개(선택형 구성품의 선택지 버튼과 같은 모양).
+  // 고르면 이 화면의 모든 제어기 값이 그 배수로 다시 계산된다. 계산 근거는 버튼과 칸에 마우스를 올리면 나온다
   const controllerBasis = CONTROLLER_BASES.find((b) => b.mult === controllerMult);
-  const controllerBasisBox = hasController ? (
-    <div className={styles.ctrlBasis}>
-      <div className={styles.ctrlBasisHead}>
-        <strong>마력 제어기 1개의 값</strong>
-        <span>마력 주입 몇 회분으로 볼지</span>
-      </div>
-      <div className={styles.ctrlBasisBtns} role="group" aria-label="마력 제어기 가치 기준">
+  const isControllerItem = (itemId?: string) => !!itemId && itemId.startsWith('calc-controller');
+  const controllerPicker = (itemId?: string) => (isControllerItem(itemId) ? (
+    <>
+      <div className={styles.itemCardChoices} role="group" aria-label="마력 제어기 1개를 마력 주입 몇 회분으로 볼지">
         {CONTROLLER_BASES.map((b) => (
           <button
             key={b.mult}
             type="button"
-            className={`${styles.ctrlBasisBtn} ${b.mult === controllerMult ? styles.ctrlBasisBtnOn : ''}`}
+            className={`${styles.itemCardChoiceBtn} ${b.mult === controllerMult ? styles.itemCardChoiceBtnActive : ''}`}
             aria-pressed={b.mult === controllerMult}
-            onClick={() => setControllerMult(b.mult)}
+            title={`${b.goal}${String.fromCharCode(10)}${b.reason}`}
+            onClick={(e) => { e.stopPropagation(); setControllerMult(b.mult); }}
           >
-            <b>{b.mult}회</b>
-            <span>{b.label}</span>
+            주입 {b.mult}회
           </button>
         ))}
       </div>
-      {controllerBasis && (
-        <>
-          <p className={styles.ctrlBasisGoal}>{controllerBasis.goal}</p>
-          <details className={styles.ctrlBasisWhy}>
-            <summary>계산 근거</summary>
-            <p>{controllerBasis.reason}</p>
-            <p>거래소에 없는 재료라, 변성을 쓸 때 아끼는 평균 주입 횟수로 값을 매깁니다. 목표가 어려울수록 1개의 값이 커집니다.</p>
-          </details>
-        </>
-      )}
-    </div>
-  ) : null;
+      {controllerBasis && <div className={styles.itemCardNameNote}>{controllerBasis.label} · {controllerBasis.goal}</div>}
+    </>
+  ) : null);
 
   // 참조를 고정해 환율 타이핑 등 부모 리렌더마다 CommentSection(memo)이 다시 그려지지 않게 한다
   const handleCommentCountChange = useCallback((delta: number) => {
@@ -1310,7 +1298,6 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                 {/* 환율 상자 + 작성자 버튼 — 모바일에서는 한 줄로 붙인다 */}
                 <div className={styles.resultFooter}>
                   {/* 환율 — 결과 수치와 섞이지 않게 따로 상자로 분리 */}
-                  {controllerBasisBox}
                   <div className={styles.resultRateBox}>
                     <span className={styles.resultRateBoxLabel}>환율</span>
                     <div className={styles.resultRateInput}>
@@ -1696,7 +1683,6 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
               {/* 환율 상자 + 작성자 버튼 — 모바일에서는 한 줄로 붙인다 */}
               <div className={styles.resultFooter}>
                 {/* 환율 — 결과 수치와 섞이지 않게 따로 상자로 분리 */}
-                {controllerBasisBox}
                 <div className={styles.resultRateBox}>
                   <span className={styles.resultRateBoxLabel}>환율</span>
                   <div className={styles.resultRateInput}>
@@ -1801,7 +1787,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                 return (
                   <div
                     key={idx}
-                    className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${!isChecked ? styles.itemCardUnchecked : ''}`}
+                    className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows || isControllerItem(item.itemId)) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${!isChecked ? styles.itemCardUnchecked : ''}`}
                     title={isRiftRun ? riftRunTooltip(effectiveItemId) : getControllerValueNote(item.itemId, latestPrices) ?? undefined}
                   >
                     <label className={styles.itemCardCheckLabel} onClick={(e) => e.stopPropagation()}>
@@ -1858,6 +1844,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                     {/* 계산 방식은 제목에 붙이지 않고 아래 줄로 내린다 — 제목이 두 줄 클램프라
                         같은 줄에 두면 정작 상자 이름이 잘렸다 */}
                     {hasProbBox && <div className={styles.itemCardNameNote}>확률 기댓값</div>}
+                    {controllerPicker(item.itemId)}
                     {/* 핫딜샵: 이 칸(상품)의 가격 — 글의 통화 단위 */}
                     {post.packageType === '핫딜샵' && (item.slotPrice || 0) > 0 && (
                       <div className={styles.itemCardNameNote}>
@@ -2166,7 +2153,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                 return (
                   <div
                     key={idx}
-                    className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${bonusSelectable && !isBonusChecked ? styles.itemCardUnchecked : ''}`}
+                    className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows || isControllerItem(item.itemId)) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${bonusSelectable && !isBonusChecked ? styles.itemCardUnchecked : ''}`}
                     title={isRiftRun ? riftRunTooltip(effectiveChoiceId) : getControllerValueNote(item.itemId, latestPrices) ?? undefined}
                   >
                     {bonusSelectable && (
@@ -2224,6 +2211,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                     {/* 계산 방식은 제목에 붙이지 않고 아래 줄로 내린다 — 제목이 두 줄 클램프라
                         같은 줄에 두면 정작 상자 이름이 잘렸다 */}
                     {hasProbBox && <div className={styles.itemCardNameNote}>확률 기댓값</div>}
+                    {controllerPicker(item.itemId)}
                     {renderTicketTierSelect(item.itemId, item.name)}
 
                     {hasChoices && item.choiceOptions!.length <= 3 && !isRiftRun && (
