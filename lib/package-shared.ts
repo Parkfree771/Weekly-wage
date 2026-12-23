@@ -1375,7 +1375,7 @@ export function getRiftRunGold(level: number, prices: Record<string, number>): n
 //
 // 주입 1회 비용 = 누르는 골드 + 마력핵 10개 시세 → 마력핵 시세를 따라 움직인다. 시세를 못 받았으면 0.
 export const CONTROLLER_INFUSE_MULT = 3.11;
-// 상세 화면에서 고를 수 있는 기준 세 가지 — 목표와 쓰는 방식이 사람마다 달라서다. 갤러리 카드와 기본 선택은 CONTROLLER_INFUSE_MULT.
+// 상세 화면에서 고를 수 있는 기준 세 가지 — 노리는 목표가 사람마다 달라서다(같은 잣대로 한 단계씩: 1줄 중급 → 2줄 하급 → 2줄 중급). 갤러리 카드와 기본 선택은 CONTROLLER_INFUSE_MULT.
 // 숫자는 전부 재련 페이지의 기댓값 계산(infuseGoalOdds)으로 뽑았다. plain = 변성 없이, with = 변성을 쓸 때의 평균 주입 횟수.
 export const CONTROLLER_BASES: { mult: number; label: string; goal: string; reason: string }[] = [
   {
@@ -1389,9 +1389,9 @@ export const CONTROLLER_BASES: { mult: number; label: string; goal: string; reas
     reason: '딜에 붙는 두 옵션(스킬 위력 · 스킬 피해)을 둘 다 하급 이상으로 띄울 때. 변성 없이 평균 119.1회, 변성을 쓰면 15.7회가 들고 그동안 제어기를 33.2개 씁니다. (119.1 − 15.7) ÷ 33.2 = 3.11',
   },
   {
-    mult: 6.71, label: '아껴 쓸 때',
-    goal: '스킬 위력 1줄 최상급 · 주입 1회에 변성 1번',
-    reason: '스킬 위력 최상급 한 줄을 노리면서 제어기를 주입 1회에 한 번만 쓸 때. 변성 없이 평균 135.0회, 쓰면 49.5회가 들고 그동안 제어기를 12.7개 씁니다. (135.0 − 49.5) ÷ 12.7 = 6.71',
+    mult: 7.46, label: '높게',
+    goal: '스킬 위력 + 스킬 피해 2줄 중급 이상',
+    reason: '두 옵션을 둘 다 중급 이상으로 띄울 때. 변성 없이 평균 338.5회, 변성을 쓰면 26.4회가 들고 그동안 제어기를 41.8개 씁니다. (338.5 − 26.4) ÷ 41.8 = 7.46',
   },
 ];
 // 시세 표에 이 키로 배수를 실어 보내면 그 값으로 계산한다(상세 화면의 기준 선택). 없으면 CONTROLLER_INFUSE_MULT
