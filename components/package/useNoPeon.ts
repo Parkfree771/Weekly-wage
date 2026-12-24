@@ -13,8 +13,8 @@ import { useCallback, useEffect, useState } from 'react';
 const LS_KEY = 'pkgNoPeon';
 const EVT = 'pkg-no-peon-change';
 
-// defaultOn — 저장된 설정이 없을 때의 값. 지옥 보상 페이지만 true(페온 제거가 기본)로 부른다
-export function useNoPeon(defaultOn: boolean = false): [boolean, (v: boolean) => void] {
+// defaultOn — 저장된 설정이 없을 때의 값. 2026-12-24 부터 패키지·지옥 보상 전부 페온 제거가 기본이다
+export function useNoPeon(defaultOn: boolean = true): [boolean, (v: boolean) => void] {
   const [noPeon, setNoPeon] = useState(defaultOn);
 
   useEffect(() => {

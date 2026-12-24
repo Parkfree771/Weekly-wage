@@ -644,7 +644,7 @@ export default function HellRewardCalculator() {
                   <RewardImages visual={visual} alt={reward.name} size="tile" />
                   <div className={`${styles.rewardGold} ${reward.zeroed ? styles.rewardGoldZero : ''}`}>
                     {reward.unknown ? (
-                      <span className={styles.rewardUnavailable}>가치 모름</span>
+                      <span className={styles.rewardUnavailable}>가치 모름 근데 높을 것 같음</span>
                     ) : reward.available ? (
                       <>
                         {PEON_ITEMS.has(reward.name) && <PeonBadge off={noPeon} large inline />}
@@ -688,7 +688,7 @@ export default function HellRewardCalculator() {
                       <div className={dStyles.headTotal}>
                         <span className={dStyles.headTotalLabel}>{baseRows.length > 0 ? '상자 + 기본 보상' : '상자 보상'}</span>
                         {expandedItem.unknown ? (
-                          <span className={`${dStyles.headTotalVal} ${dStyles.unknown}`}>가치 모름</span>
+                          <span className={`${dStyles.headTotalVal} ${dStyles.unknown}`}>가치 모름 근데 높을 것 같음</span>
                         ) : (
                           <span className={dStyles.headTotalVal}>
                             {PEON_ITEMS.has(expandedItem.name) && <PeonBadge off={noPeon} large inline />}
