@@ -10,7 +10,9 @@ import { useCallback, useEffect, useState } from 'react';
  * 어느 한 곳에서 바꾸면 같은 화면의 다른 카드도 즉시 따라간다 (window 이벤트).
  * 상세는 SSR 이라 초기값에서 읽으면 서버/클라 첫 화면이 어긋난다 — 마운트 뒤에 읽는다 (ReactionBar 와 같은 이유).
  */
-const LS_KEY = 'pkgNoPeon';
+// 2026-12-25 키를 바꿨다(pkgNoPeon → pkgNoPeon2) — 기본값이 '제거'로 바뀌기 전에 저장된 '포함'이 남아
+// 예전 방문자에게는 기본값이 먹지 않았다. 예전 값은 읽지 않고 모두 '제거'에서 다시 시작한다
+const LS_KEY = 'pkgNoPeon2';
 const EVT = 'pkg-no-peon-change';
 
 // defaultOn — 저장된 설정이 없을 때의 값. 2026-12-24 부터 패키지·지옥 보상 전부 페온 제거가 기본이다
