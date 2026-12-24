@@ -190,7 +190,19 @@ export const REFINE_MAX = 25;
 //        6 · 7단계는 화면이 없지만 앞뒤(5 · 8단계)가 20% 라 20% 로 둔다.
 //        11 ~ 22단계는 10 · 10 · 8 · 8 · 8 · 6 · 6 · 6 · 3 · 3 · 2 · 2% 로 아래 규칙(계승 확률 × 2)과 전부 일치한다. 23 · 24단계만 화면이 없다(규칙대로 1%).
 const REFINE_PROB_SEEN: Record<number, number> = { 0: 0.3, 1: 0.3, 2: 0.3, 3: 0.3, 4: 0.3, 5: 0.2, 6: 0.2, 7: 0.2, 8: 0.2, 9: 0.2, 10: 0.2 };
-export const refineBaseProb = (stage: number) => REFINE_PROB_SEEN[stage] ?? (SUCCESSION_BASE_PROBABILITY[stage] ?? 0) * 2;
+// 성공률은 무기 · 완갑 · 방어구가 따로다. 완갑은 20% 구간이 5 ~ 9단계에서 끝나고 10단계부터 10% 다
+//   [화면] 2026-12-24 인게임(완갑): 10→11 · 11→12 · 12→13 모두 불씨 체크 20.00% (장인의 기운 +9.30%) = 기본 10.00%
+//   [외부] 13단계부터는 화면이 없다 — slot_honing.html: 완갑은 5단계씩 30 · 20 · 10 · 6 · 3% (10 ~ 14단계 10%, 15 ~ 19단계 6%, 20 ~ 24단계 3%).
+//          공지 화면(img/02)의 완갑 21→22 불씨 체크 6.00% 가 이 값(기본 3% + 불씨 3%)과 맞는다 — 예전 규칙(2%)으로는 4% 여야 해서 안 맞았다
+const REFINE_PROB_SEEN_BY_KIND: Partial<Record<RefineCostKind, Record<number, number>>> = {
+  wangap: {
+    10: 0.1, 11: 0.1, 12: 0.1, 13: 0.1, 14: 0.1,
+    15: 0.06, 16: 0.06, 17: 0.06, 18: 0.06, 19: 0.06,
+    20: 0.03, 21: 0.03, 22: 0.03, 23: 0.03, 24: 0.03,
+  },
+};
+export const refineBaseProb = (stage: number, kind?: RefineCostKind) =>
+  (kind ? REFINE_PROB_SEEN_BY_KIND[kind]?.[stage] : undefined) ?? REFINE_PROB_SEEN[stage] ?? (SUCCESSION_BASE_PROBABILITY[stage] ?? 0) * 2;
 export { JANGIN_ACCUMULATE_DIVIDER };
 // [예시] 1회 비용 — 화면 값(재료 118 / 7, 실링 22,567, 골드 1,565)을 전 단계에 씀
 export const REFINE_COST = { blue: 118, orange: 7, silver: 22567, gold: 1565 };
@@ -216,7 +228,7 @@ export const auxBonusRate = (weaponSide: boolean) => (weaponSide ? EMBER_BONUS :
 //   완갑은 반만 맞는다 — 0 ~ 3 · 7 · 21단계는 맞고 4 ~ 6 · 8 · 9단계는 규칙보다 낮거나 다르다(같은 값이 이어지는 구간). 완갑은 이 규칙으로 채우지 말 것
 //   재료석 · 실링 · 선택 재료 개수는 이 규칙으로 안 나온다 — 화면 값이 필요하다.
 export interface RefineCost { mat: number; fusion: number; aux: number; silver: number; gold: number; }
-// 성공률은 세 쪽이 같고(무기 17단계 6% · 19단계 3%, 완갑 7단계 20%), 비용만 무기 · 완갑 · 방어구가 따로다
+// 성공률(위 refineBaseProb)과 비용 모두 무기 · 완갑 · 방어구가 따로다
 export type RefineCostKind = 'weapon' | 'wangap' | 'armor';
 const REFINE_COST_SEEN: Record<RefineCostKind, Record<number, RefineCost>> = {
   weapon: {
@@ -244,6 +256,15 @@ const REFINE_COST_SEEN: Record<RefineCostKind, Record<number, RefineCost>> = {
     15: { mat: 678, fusion: 32, aux: 25, silver: 76864, gold: 7099 },   // 인게임 영상 2026-12-24 (무기)
     17: { mat: 766, fusion: 37, aux: 30, silver: 76864, gold: 8049 },   // 인게임 2026-12-24 (무기)
     19: { mat: 822, fusion: 40, aux: 30, silver: 76864, gold: 8653 },   // 인게임 영상 2026-12-24 (무기)
+    // [외부] 화면이 없는 단계 — sekwahar/loa_datamining pages/slot_honing.html (2026-12-23 갱신, 클라이언트 추출값).
+    //        같은 자료가 위 화면 확인 단계 전부(무기 · 완갑 · 방어구)와 한 칸도 안 틀리고 일치해서 채웠다. 추정으로 넣었던 14단계(626 / 30)도 그 자료와 같다
+    16: { mat: 710, fusion: 33, aux: 30, silver: 76864, gold: 7466 },
+    18: { mat: 816, fusion: 39, aux: 30, silver: 76864, gold: 8632 },
+    20: { mat: 874, fusion: 42, aux: 30, silver: 78102, gold: 9252 },
+    21: { mat: 902, fusion: 44, aux: 40, silver: 78102, gold: 9595 },
+    22: { mat: 958, fusion: 46, aux: 40, silver: 78102, gold: 10178 },
+    23: { mat: 982, fusion: 48, aux: 50, silver: 78102, gold: 10462 },
+    24: { mat: 1036, fusion: 51, aux: 50, silver: 79005, gold: 11029 },
   },
   wangap: {
     // 인게임 영상 2026-12-24 (완갑 0 → 10단계 연속). 성공률은 방어구와 같다(0 ~ 4단계 30%, 5 ~ 9단계 20%).
@@ -259,7 +280,24 @@ const REFINE_COST_SEEN: Record<RefineCostKind, Record<number, RefineCost>> = {
     7: { mat: 566, fusion: 40, aux: 40, silver: 318224, gold: 9604 },
     8: { mat: 584, fusion: 40, aux: 40, silver: 318224, gold: 9604 },
     9: { mat: 614, fusion: 40, aux: 40, silver: 318224, gold: 9604 },
+    // 인게임 2026-12-24 (완갑 10 ~ 12단계). 파괴석이 9 → 10단계에서 614 → 534 로 다시 한 번 준다(4 → 5단계와 같은 모양)
+    // 세 화면 모두 불씨를 체크한 20.00%(장인의 기운 +9.30%) — 기본 10%
+    10: { mat: 534, fusion: 40, aux: 40, silver: 318224, gold: 9604 },
+    11: { mat: 552, fusion: 41, aux: 40, silver: 318224, gold: 9981 },
+    12: { mat: 574, fusion: 42, aux: 40, silver: 318224, gold: 10370 },
     21: { mat: 652, fusion: 57, aux: 50, silver: 381575, gold: 12757 }, // 공지 화면 img/02 (완갑)
+    // [외부] 화면이 없는 단계 — 무기 쪽과 같은 출처(slot_honing.html). 파괴석은 확률 구간이 바뀌는 14 → 15 · 19 → 20단계에서도 다시 준다
+    13: { mat: 596, fusion: 45, aux: 40, silver: 318224, gold: 10785 },
+    14: { mat: 620, fusion: 46, aux: 40, silver: 318224, gold: 10826 },
+    15: { mat: 580, fusion: 46, aux: 50, silver: 318224, gold: 10826 },
+    16: { mat: 602, fusion: 48, aux: 50, silver: 318224, gold: 11257 },
+    17: { mat: 624, fusion: 51, aux: 50, silver: 318224, gold: 11701 },
+    18: { mat: 648, fusion: 53, aux: 50, silver: 318224, gold: 12167 },
+    19: { mat: 672, fusion: 54, aux: 50, silver: 318224, gold: 12267 },
+    20: { mat: 630, fusion: 54, aux: 50, silver: 318224, gold: 12267 },
+    22: { mat: 676, fusion: 60, aux: 50, silver: 390994, gold: 13258 },
+    23: { mat: 700, fusion: 64, aux: 50, silver: 454345, gold: 13780 },
+    24: { mat: 726, fusion: 67, aux: 50, silver: 465447, gold: 14325 },
   },
   armor: {
     0: { mat: 254, fusion: 2, aux: 20, silver: 26190, gold: 1747 },     // 인게임 2026-12-24 (허리띠)
@@ -288,13 +326,13 @@ const REFINE_COST_SEEN: Record<RefineCostKind, Record<number, RefineCost>> = {
     21: { mat: 794, fusion: 26, aux: 40, silver: 46816, gold: 5778 },   // 인게임 img/35 (견갑)
     22: { mat: 842, fusion: 27, aux: 40, silver: 46816, gold: 6096 },   // 인게임 img/34 (투구)
     // [외부] 인벤 12-23 업데이트 정리글 · loasplit.co.kr/refining 에 같은 값으로 올라온 두 단계(성공률 1%, 장인의 기운 +0.46%).
-    //        수호석 · 융화 재료 · 골드만 있고 바늘 · 실링은 없어 22단계 값을 그대로 썼다([예시]). 직접 본 화면이 나오면 바꿀 것
-    23: { mat: 854, fusion: 28, aux: 40, silver: 46816, gold: 6287 },
-    24: { mat: 900, fusion: 30, aux: 40, silver: 46816, gold: 6597 },
+    //        바늘 · 실링은 그 글에 없어 slot_honing.html 값(바늘 50개, 24단계 실링 47,380)을 넣었다 — 수호석 · 융화 재료 · 골드는 두 출처가 같다
+    23: { mat: 854, fusion: 28, aux: 50, silver: 46816, gold: 6287 },
+    24: { mat: 900, fusion: 30, aux: 50, silver: 47380, gold: 6597 },
   },
 };
-// 표에는 있지만 화면으로 확정하지 못한 단계 — 무기 14(파괴석이 가려져 추정), 완갑 21(공지 화면 값, 선택 재료 확률이 실제와 다르게 찍혀 있었다)
-const REFINE_COST_UNSURE: Record<RefineCostKind, number[]> = { weapon: [14], wangap: [21], armor: [] };
+// 표에는 있지만 쓰지 않을 단계 — 지금은 없다. 무기 14(추정값) · 완갑 21(공지 화면)은 slot_honing.html 과 같은 값이라 풀었다
+const REFINE_COST_UNSURE: Record<RefineCostKind, number[]> = { weapon: [], wangap: [], armor: [] };
 // 그 단계의 1회 비용을 화면 값(또는 0 ~ 11단계 증가 규칙으로 정확히 계산한 값)으로 알고 있는지
 export const refineCostKnown = (kind: RefineCostKind, stage: number) =>
   stage in REFINE_COST_SEEN[kind] && !REFINE_COST_UNSURE[kind].includes(stage);

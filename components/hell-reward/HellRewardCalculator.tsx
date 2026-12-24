@@ -36,8 +36,10 @@ import {
   getRewardData,
   getBaseRewardRows,
   TICKET_TIER_LABELS as TIER_LABELS,
-  isHellItemLevel,
-  type HellItemLevel,
+  ENGRAVING_RECIPE_PRICE,
+  HELL_GRADES,
+  isHellGrade,
+  type HellGrade,
 } from '@/lib/hell-reward-calc';
 
 type ModeType = 'hell' | 'narak';
@@ -48,6 +50,8 @@ const BASE_REWARD_IMAGES: Record<string, string> = {
   '파괴석 결정': '/top-destiny-destruction-stone5.webp',
   '수호석 결정': '/top-destiny-guardian-stone5.webp',
   '위대한 돌파석': '/top-destiny-breakthrough-stone5.webp',
+  '생명의 파괴석': '/growth/life_destruction.png',
+  '생명의 수호석': '/growth/life_guardian.png',
 };
 
 // 보상 그림 — 한 장이 아니라 "실제로 받는 것" 단위로 그린다.
@@ -69,6 +73,13 @@ const REWARD_VISUALS: Record<string, RewardVisual> = {
   '귀속 각인서 랜덤 상자': { parts: ['/engraving2.webp'], ops: [] },
   '귀속 보석': { parts: ['/gem-radiance-8.png'], ops: [] },
   '전설카드팩': { parts: ['/legendary-cardpack.webp'], ops: [] },
+  // 시즌5 (2부 재화)
+  '생명의 파괴석/수호석': { parts: ['/growth/life_destruction.png', '/growth/life_guardian.png'], ops: ['+'] },
+  '보구 마력핵': { parts: ['/growth/core_relic.png'], ops: [] },
+  '장신구 마력핵': { parts: ['/growth/core_acc.png'], ops: [] },
+  '루멘테르 융화 재료': { parts: ['/growth/fusion.png'], ops: [] },
+  '유물 각인서 랜덤 주머니': { parts: ['/engraving2.webp'], ops: [] },
+  '고정형 영웅 젬 선택 상자': { parts: ['/gem-hero.webp'], ops: [] },
 };
 
 // 값에 페온이 들어 있는 보상 — 그림 칸에 페온 배지를 단다 (패키지 구성품 배지와 같은 규칙)
@@ -178,19 +189,15 @@ const DISPLAY_NAMES: Record<string, string> = {
   '상급아비도스': '상비도스',
   '용숨/빙숨': '용숨 + 빙숨',
   '돌파석': '위대한 운명의 돌파석',
+  '생명의 파괴석/수호석': '생명의 파괴석 + 수호석',
 };
 
-// 아이템 레벨 — 표가 있는 구간만 둔다(lib/hell-reward-calc 의 HELL_ITEM_LEVELS 와 같아야 한다).
-// 새 구간은 lib 에 표를 넣은 뒤 여기에 한 줄 추가한다. 데이터가 아직 없는 구간은
-// available: false 로 두면 눌리지 않는 회색 버튼이 된다.
-const ITEM_LEVELS = [
-  { level: 1730, available: true },
-  { level: 1750, available: true },
-];
+// 구간 — 시즌5부터 아이템 레벨이 아니라 전투력 등급(1~9)이다. 버튼에는 그 등급의 전투력 하한을 적는다.
+// 표는 lib/hell-reward-calc 의 HELL_GRADES · *_S5. 시즌4까지의 1730/1750 표는 lib 에 남아 있다(패키지 티켓 평가용).
 
 export default function HellRewardCalculator() {
   const [mode, setMode] = useState<ModeType>('hell');
-  const [selectedLevel, setSelectedLevel] = useState<HellItemLevel>(1750);
+  const [selectedLevel, setSelectedLevel] = useState<HellGrade>(1);
   const [selectedTier, setSelectedTier] = useState<number>(6);
   const [expandedReward, setExpandedReward] = useState<string | null>(null);
   const [prices, setPrices] = useState<Record<string, number>>({});
@@ -227,9 +234,8 @@ export default function HellRewardCalculator() {
     setRateText(b > 0 ? String(Math.round(2750000 / b) / 10) : '');
   };
 
-  // 표가 있는 레벨만 받는다 — 비활성 버튼은 disabled 지만 타입도 같이 좁혀 둔다
   const handleLevel = (level: number) => {
-    if (!isHellItemLevel(level)) return;
+    if (!isHellGrade(level)) return;
     setSelectedLevel(level);
     setExpandedReward(null);
   };
@@ -240,7 +246,7 @@ export default function HellRewardCalculator() {
   const hasAbilityStone = rewards.includes('어빌리티스톤');
 
   // 층 기본 보상 — 상자 안에 같이 들어 있는 몫이라 각 항목 가치에 더한다 (지옥만)
-  const baseRows = hasPrices ? getBaseRewardRows(mode, selectedTier, prices) : [];
+  const baseRows = hasPrices ? getBaseRewardRows(mode, selectedTier, prices, false, selectedLevel) : [];
   const baseGold = baseRows.reduce((s, r) => s + r.gold, 0);
 
   // 순서 기준값 — 페온 포함 · 제외 없음. 어빌 제외·페온 제거를 켜도 줄이 움직이지 않고 골드만 바뀐다
@@ -317,7 +323,8 @@ export default function HellRewardCalculator() {
   function getPriceTag(name: string): PriceTag {
     // 젬은 (시세 또는 고정가) + 등급별 페온이라 팔찌와 같은 혼합
     if (name === '젬 선택 상자') return 'mixed';
-    const liveItems = ['파괴석/수호석', '돌파석', '상급아비도스', '용숨/빙숨', '특수재련', '귀속 각인서 랜덤 상자', '귀속 보석'];
+    const liveItems = ['파괴석/수호석', '돌파석', '상급아비도스', '용숨/빙숨', '특수재련', '귀속 각인서 랜덤 상자', '귀속 보석',
+      '생명의 파괴석/수호석', '보구 마력핵', '장신구 마력핵', '루멘테르 융화 재료', '유물 각인서 랜덤 주머니', '고정형 영웅 젬 선택 상자'];
     if (liveItems.includes(name)) return 'live';
     if (name === '어빌리티스톤') return 'peon';
     if (name === '팔찌') return 'mixed';
@@ -377,7 +384,25 @@ export default function HellRewardCalculator() {
         ? `${head} — 지금 최고가는 ${pick.name} (영웅 젬 6종 중 자동 선택, 시세가 뒤집히면 바뀝니다) | ${peonDetail}`
         : `${head} (영웅 젬 최고가 시세) | ${peonDetail}`;
     }
-    if (name === '귀속 각인서 랜덤 상자') return `${rawVal}개 × ${calcEngravingExpectedValue(prices).toLocaleString()}G/개 (추적 ${ENGRAVING_IDS.length}종 + 비추적 ${TOTAL_ENGRAVINGS - ENGRAVING_IDS.length}종, 총 ${TOTAL_ENGRAVINGS}종 평균)`;
+    if (name === '각인 비법서') return `${rawVal}개 × ${ENGRAVING_RECIPE_PRICE.toLocaleString()}G/개 (고정가)`;
+    if (name === '고정형 영웅 젬 선택 상자') {
+      const pick = getHeroGemMax(prices);
+      const price = pick ? pick.price : 0;
+      return `${rawVal}개 × ${price.toLocaleString()}G/개 (영웅 젬 최고가 시세${pick ? ` — ${pick.name}` : ''}, 페온 없음)`;
+    }
+    if (name === '생명의 파괴석/수호석') {
+      const [v1, v2] = parseDualValue(rawVal);
+      const mapping = PRICE_ITEM_MAP[name];
+      const unit1 = getRewardUnitPrice(mapping.id, mapping.bundle, prices);
+      const unit2 = mapping.id2 && mapping.bundle2 ? getRewardUnitPrice(mapping.id2, mapping.bundle2, prices) : 0;
+      return `생명의 파괴석 ${v1.toLocaleString()}개 × ${fmtPrice(unit1)}G + 생명의 수호석 ${v2.toLocaleString()}개 × ${fmtPrice(unit2)}G (둘 다 지급)`;
+    }
+    if (name === '보구 마력핵' || name === '장신구 마력핵' || name === '루멘테르 융화 재료') {
+      const mapping = PRICE_ITEM_MAP[name];
+      const unitPrice = getRewardUnitPrice(mapping.id, mapping.bundle, prices);
+      return `${rawVal}개 × ${fmtPrice(unitPrice)}G/개 (시세)`;
+    }
+    if (name === '귀속 각인서 랜덤 상자' || name === '유물 각인서 랜덤 주머니') return `${rawVal}개 × ${calcEngravingExpectedValue(prices).toLocaleString()}G/개 (추적 ${ENGRAVING_IDS.length}종 + 비추적 ${TOTAL_ENGRAVINGS - ENGRAVING_IDS.length}종, 총 ${TOTAL_ENGRAVINGS}종 평균)`;
     if (name === '귀속 보석') {
       const gemPrice = Math.round(prices['65043080'] || 0);
       return `${rawVal}개 × ${gemPrice.toLocaleString()}G/개 (8레벨 광휘 보석 시세)`;
@@ -414,15 +439,15 @@ export default function HellRewardCalculator() {
             전부 같은 얇은 테두리 트랙이었을 땐 레벨·콘텐츠·층·환율이 한 덩어리로 읽혔다 */}
         <div className={styles.controlsRow}>
           <div className={`${styles.field} ${styles.fieldLevel}`}>
-            <div className={styles.segTrack}>
-              {ITEM_LEVELS.map(({ level, available }) => (
+            <div className={`${styles.segTrack} ${styles.segTrackScroll}`}>
+              {HELL_GRADES.map(({ grade, powerMin }) => (
                 <button
-                  key={level}
-                  className={`${styles.segBtn} ${selectedLevel === level ? styles.segBtnActive : ''} ${!available ? styles.segBtnDisabled : ''}`}
-                  disabled={!available}
-                  onClick={() => handleLevel(level)}
+                  key={grade}
+                  title={`전투력 ${powerMin.toLocaleString()} 이상`}
+                  className={`${styles.segBtn} ${styles.gradeBtn} ${selectedLevel === grade ? styles.segBtnActive : ''}`}
+                  onClick={() => handleLevel(grade)}
                 >
-                  {level}
+                  {powerMin.toLocaleString()}
                 </button>
               ))}
             </div>
@@ -602,7 +627,7 @@ export default function HellRewardCalculator() {
                     {expandedItem.zeroed ? (
                       <div className={styles.zeroNote}>
                         <span>
-                          {expandedItem.name === '어빌리티스톤' && excludeAbilityStone ? '어빌 제외' : '페온 제거'} — 0골드로 계산 (뜨는 확률은 그대로)
+                          {expandedItem.name === '각인 비법서' ? '시세 미등록' : expandedItem.name === '어빌리티스톤' && excludeAbilityStone ? '어빌 제외' : '페온 제거'} — 0골드로 계산 (뜨는 확률은 그대로)
                         </span>
                         <span className={styles.zeroGold}>
                           <NextImage src="/gold.webp" alt="" width={17} height={17} />

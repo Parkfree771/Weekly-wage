@@ -1245,6 +1245,9 @@
 /* 선택 재료 최적화 — 카드 아래 세 번째 버튼 + 단계별 결론 목록 */
 .rSeg3 { grid-template-columns: repeat(3, 1fr); }
 .rSeg button:disabled { opacity: 0.35; cursor: default; }
+/* 최적화 결론은 묶음(방어구 · 무기 · 완갑)마다 한 덩어리 — 작은 이름표 아래 목록 */
+.rOptGroup { display: flex; flex-direction: column; gap: 6px; }
+.rOptKind { font-size: 0.85rem; font-weight: 700; color: var(--ink-2); }
 .rOptList { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
 .rOptRow { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.85rem; border-radius: 12px; background: var(--fill); }
 .rOptRow b { flex: 0 0 4.2rem; font-family: var(--font-num), sans-serif; font-size: 1rem; font-weight: 700; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }

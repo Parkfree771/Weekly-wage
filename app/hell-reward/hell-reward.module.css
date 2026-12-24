@@ -70,8 +70,15 @@
 }
 
 .fieldLevel {
-  flex: 1.3;
+  flex: 2.4;
   min-width: 0;
+}
+
+/* 전투력 등급 칸 — 9개라 좁게. 넘치면 트랙이 가로 스크롤 */
+.gradeBtn {
+  min-width: 50px;
+  padding: 0.6rem 0.25rem;
+  font-size: 0.88rem;
 }
 
 .fieldMode {

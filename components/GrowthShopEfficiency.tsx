@@ -18,7 +18,7 @@ import styles from './GrowthShopEfficiency.module.css';
 const COIN_ICON = '/destiny-growth-coin.png';
 // 운명의 성장 주화 I — 2026-12-24 부터 거래소 시세를 추적한다(lib/items-to-track.ts)
 const COIN_ID = '66112802';
-// 품목 목록은 lib/growth-shop.ts — 레이드 클골 정리의 주화 가치도 같은 목록을 쓴다
+// 품목 목록은 lib/growth-shop.ts
 const SHOP = GROWTH_SHOP;
 
 const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
