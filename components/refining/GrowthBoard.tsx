@@ -1617,10 +1617,11 @@ export default function GrowthBoard() {
       </div>
     </div>
   );
-  // 결과 바로 아래 광고 — 데스크톱은 300×250, 모바일은 얇은 320×100(모바일에 큰 광고는 화면을 다 덮는다)
+  // 결과 바로 아래 광고 — 데스크톱은 300×250, 모바일은 얇은 320×100(모바일에 큰 광고는 화면을 다 덮는다).
+  // 데스크톱 300×250 은 재련 탭에만 둔다(연마 · 마력 주입 탭은 결과 아래를 비운다)
   const bottomAd = (
     <div className={styles.midAd}>
-      <DesktopBannerAd />
+      {tab === 'refine' && <DesktopBannerAd />}
       <div className="d-block d-lg-none">
         <AdBanner index={1} />
       </div>
