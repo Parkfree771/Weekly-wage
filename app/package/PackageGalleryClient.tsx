@@ -761,11 +761,11 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
               </nav>
             )}
 
-            {/* 페이지 버튼 아래 모바일 광고 — index 없이 부르면 단일 단위를 쓴다(카드 사이 자리와 다른 단위).
+            {/* 페이지 버튼 아래 모바일 광고 — 얇은 320×100 세 번째 단위(카드 사이 자리가 0·1 을 쓴다).
                 key={page}: 페이지를 넘길 때마다 새 광고를 받는다 (가운데 띠배너들은 글 목록이
                 갈리면서 저절로 리마운트되지만 이 자리는 페이지 버튼처럼 남는 요소라 직접 갈아줘야 한다) */}
             <div key={`ad-bottom-${curPage}`} className={`d-block d-md-none ${styles.mobileAdSlot} ${styles.belowPagerAd}`}>
-              <AdBanner />
+              <AdBanner index={2} />
             </div>
 
             {/* 데스크톱·태블릿(≥768) — 페이지 버튼 아래 300×250 (모바일은 위 AdBanner 가 담당).

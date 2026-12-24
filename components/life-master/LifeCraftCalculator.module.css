@@ -238,7 +238,54 @@
 @media (max-width: 600px) {
   .title h1 { font-size: 1.3rem; }
   /* 좁은 화면 — 제목과 갱신 버튼을 한 줄에, 시세 기준은 그 아래 한 줄로 */
-  .refresh > span { order: 3; flex-basis: 100%; }
-  .field input { width: 72px; }
+  .refresh > span { order: 3; flex-basis: 100%; text-align: right; font-size: 0.8rem; }
   .field > span { font-size: 0.82rem; }
+  /* 머리줄도 창과 같은 폭(360px)으로 가운데 — 왼쪽 끝에 제목, 오른쪽 끝에 갱신 버튼이 창 모서리와 맞는다.
+     시세 기준 글은 버튼 아래 오른쪽 정렬 */
+  .refresh { max-width: 360px; margin: 0 auto 0.7rem; gap: 0.3rem 0.6rem; }
+  .title p { font-size: 0.8rem; }
+  /* 시세 기준 글은 모바일에서 뺀다 — 이것 하나 때문에 머리줄이 한 줄 더 생겼다. 갱신 실패 알림은 그대로 뜬다 */
+  .refresh > span.basis { display: none; }
+  .refresh button { min-width: 104px; height: 34px; padding: 0 0.8rem; border-radius: 10px; font-size: 0.88rem; }
+
+  /* 모바일은 창 하나가 화면 한 장을 넘겨 세 창을 견주기 어려웠다.
+     틀(세로 쌓기 · 줄 구성 · 아이콘)은 데스크톱과 똑같이 두고 크기만 0.8 배 안팎으로 줄인다. 한 줄에 창 하나.
+     (한 줄에 두 개도 해 봤는데 안쪽 두 칸이 너무 좁았다 — 2026-12-24)
+     작은 설명 글씨(0.8rem 대)는 더 줄이면 안 읽혀서 거의 그대로 둔다. */
+  /* 창 폭도 같이 줄인다(데스크톱 창 약 440px × 0.8) — 폭만 화면 가득이면 줄어든 내용이 옆으로 늘어져 비율이 깨진다.
+     화면을 다 채우지 않고 가운데에 선다 */
+  .windows { gap: 0.7rem; max-width: 360px; }
+  .window { gap: 0.6rem; padding: 0.8rem 0.7rem 0.7rem; border-radius: 16px; }
+
+  .head { gap: 0.2rem; }
+  .headIcon { width: 54px; height: 54px; padding: 5px; border-radius: 14px; }
+  .head h2 { margin-top: 0.15rem; font-size: 1.08rem; }
+  .headPrice { font-size: 0.85rem; }
+  .headPrice b { font-size: 1.08rem; }
+
+  .costs { gap: 0.45rem; }
+  .cost { gap: 0.28rem; padding: 0.6rem 0.3rem 0.55rem; border-radius: 13px; }
+  .costIcon { width: 40px; height: 40px; padding: 4px; }
+  .cost strong { font-size: 0.9rem; }
+  .unit { font-size: 0.82rem; }
+  .unit b { font-size: 0.92rem; }
+  .unit small { font-size: 0.76rem; }
+  .field input { width: 68px; height: 32px; border-radius: 9px; font-size: 1rem; }
+  .cost .amount { font-size: 1.1rem; }
+  .cost small { font-size: 0.78rem; }
+
+  .result { gap: 0.55rem; padding: 0.65rem 0.7rem 0.75rem; border-radius: 13px; }
+  .totals { padding-bottom: 0.55rem; }
+  .totals > div { gap: 0.2rem; }
+  .totals dt { font-size: 0.82rem; }
+  .totals dd { font-size: 1.1rem; }
+  .totals dd em { font-size: 0.82rem; }
+  .totals dd small { font-size: 0.76rem; }
+  .profit { gap: 0.15rem; }
+  .profit > span { font-size: 0.9rem; }
+  .profit b { font-size: 1.6rem; }
 }
+
+/* 첫 창 아래 얇은 띠 광고(모바일 전용). 광고 칸은 역보정(zoom 1.25) 뒤 폭이 400px 이라 창 폭(360px)보다 넓다 —
+   양옆으로 20px 씩 내밀어 가운데에 세운다(안 그러면 오른쪽으로만 삐져나간다) */
+.midAd { margin: 0 -20px; }

@@ -29,19 +29,24 @@ export type AdFitUnitConfig = { unit: string; width: number; height: number };
 // 자리마다 단위를 따로 둔다. 같은 단위 ID 를 한 페이지에 두 번 넣으면 애드핏이 첫 자리만
 // 채우고 나머지 <ins> 는 display:none 으로 남긴다(1페이지 1단위가 원칙).
 export const ADFIT_UNITS = {
-  // 모바일 본문 320×100 — index 없이 AdBanner 를 부르는 모든 자리에서 쓰는 단일 단위
-  // (홈·계산기류 본문, 패키지 갤러리 페이지 버튼 아래 등. 페이지당 한 번만 불러야 한다).
-  // 한 페이지에 광고가 여러 개인 자리는 ADFIT_INCONTENT_UNITS 를 index 로 받는다.
-  mobileInContent: { unit: 'DAN-bo9jwUZBhdAH4HWn', width: 320, height: 100 },
+  // 모바일 본문 300×250 — index 없이 AdBanner 를 부르는 모든 자리에서 쓰는 단일 단위
+  // (홈·계산기류 본문 아래. 페이지당 한 번만 불러야 한다). 2026-12-24 발급 "모바일 본문 300x250".
+  // 그 전에 쓰던 320×100(DAN-bo9jwUZBhdAH4HWn)은 2026-09~10 eCPM 이 25~64원으로 전 단위 중 가장 낮았다.
+  // 한 페이지에 광고가 여러 개인 자리(패키지·숙제 체크)는 얇은 320×100 ADFIT_INCONTENT_UNITS 를 index 로 받는다.
+  mobileInContent: { unit: 'DAN-mKxSLLdkYtRvqauZ', width: 300, height: 250 },
   sidebarLeft: { unit: 'DAN-LhB3sf1lcaZ0pCFD', width: 160, height: 600 },     // PC 레일 좌
   sidebarRight: { unit: 'DAN-cf5UrXPfQYUZYdhv', width: 160, height: 600 },    // PC 레일 우
   // 패키지 상세 PC 좌측 칼럼(340px) — 계산 결과 카드 아래 남는 공간. 모바일에서는 렌더하지 않는다.
   packageDetailSquare: { unit: 'DAN-9tfnO1mRCb1HDe0S', width: 250, height: 250 },
-  // 데스크톱 728×90 가로 배너 공용 — DesktopBannerAd 기본 단위. 페이지당 한 번만.
+  // 데스크톱 본문 300×250 — DesktopBannerAd 기본 단위. 페이지당 한 번만. 2026-12-24 발급 "PC 본문 300x250 1".
+  // 2026-09~10 보고서에서 300×250 은 eCPM 196~909원, 728×90 은 59~92원이라 본문 아래 자리를 이쪽으로 옮겼다.
   // 페이지가 달라 같은 단위를 써도 되지만 리포트는 전 자리 합산으로 나온다.
+  desktopSquare: { unit: 'DAN-IFxVOsBSxnmRKsoZ', width: 300, height: 250 },
+  // 데스크톱 본문 300×250 두 번째 — 한 페이지에 본문 광고가 둘일 때 아래쪽 자리(재련 결과 아래). "PC 본문 300x250 2"
+  desktopSquareSecond: { unit: 'DAN-Y1nlviLIvdX0BgrI', width: 300, height: 250 },
+  // 데스크톱 728×90 가로 배너 — 본문 위·중간처럼 세로 250 을 내주기 아까운 자리(숙제 체크 맨 위, 재련 목표 아래).
+  // (두 번째 728×90 단위 DAN-XWlARWwdT4rTl87p 는 이제 쓰지 않는다)
   desktopBanner: { unit: 'DAN-Lhv3yJ7AdoJ1LBwZ', width: 728, height: 90 },
-  // 데스크톱 728×90 두 번째 — 한 페이지에 가로 배너가 둘일 때 아래쪽 자리(재련 결과 아래).
-  desktopBannerSecond: { unit: 'DAN-XWlARWwdT4rTl87p', width: 728, height: 90 },
   // 패키지 갤러리 페이저 아래 300×250 (태블릿·데스크톱, ≥768).
   packageGalleryBottomSquare: { unit: 'DAN-kyVf0sEBwSwVTHcy', width: 300, height: 250 },
 } satisfies Record<string, AdFitUnitConfig>;

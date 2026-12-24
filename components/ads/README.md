@@ -7,18 +7,19 @@
 - `adConfig.ts` — 토글(`AD_PREVIEW`)·애드핏 단위 ID와 규격(`ADFIT_UNITS`·`ADFIT_INCONTENT_UNITS`) 한 곳 모음.
 - `AdPlaceholder.tsx` — "여기 광고 들어감" 미리보기 박스(자리/크기).
 - `AdFitUnit.tsx` — 애드핏 광고 단위. 마운트 후 ins 를 그리고 스캔 스크립트(ba.min.js)를 다시 붙인다.
-- `AdBanner.tsx` — 모바일 인-콘텐츠(320×100). 페이지 안에 직접 배치.
-- `DesktopBannerAd.tsx` — 데스크톱 본문 가로 배너(728×90).
+- `AdBanner.tsx` — 모바일 인-콘텐츠(기본 300×250, index 를 주면 320×100). 페이지 안에 직접 배치.
+- `DesktopBannerAd.tsx` — 데스크톱 본문 광고(기본 300×250, wide 는 728×90).
 - `AdLayout.tsx` — 데스크톱 좌우 레일(160×600)을 레이아웃 레벨에서 배치.
 - 패키지 상세 좌측 사각은 `components/package/SideSquareAd.tsx`, 갤러리 페이저 아래는 `PackageGalleryClient.tsx`.
 
 ## 단위
 | 키 | 자리 | 규격 |
 |---|---|---|
-| mobileInContent | 모바일 본문 — `<AdBanner />`(index 없음), 페이지당 1번 | 320×100 |
-| ADFIT_INCONTENT_UNITS[0~2] | 모바일 광고가 여럿인 페이지 — `<AdBanner index={n} />` | 320×100 |
-| desktopBanner | PC 가로 배너 — `<DesktopBannerAd />`, 페이지당 1번 | 728×90 |
-| desktopBannerSecond | 한 페이지의 두 번째 PC 가로 — `<DesktopBannerAd second />` | 728×90 |
+| mobileInContent | 모바일 본문 — `<AdBanner />`(index 없음), 페이지당 1번 | 300×250 |
+| ADFIT_INCONTENT_UNITS[0~2] | 모바일 광고가 여럿인 페이지(패키지·숙제 체크) — `<AdBanner index={n} />` | 320×100 |
+| desktopSquare | PC 본문 — `<DesktopBannerAd />`, 페이지당 1번 | 300×250 |
+| desktopSquareSecond | 한 페이지의 두 번째 PC 본문 — `<DesktopBannerAd second />` | 300×250 |
+| desktopBanner | 본문 위·중간 가로 배너(숙제 체크 맨 위 · 재련 목표 아래) — `<DesktopBannerAd wide />` | 728×90 |
 | sidebarLeft / sidebarRight | PC 좌우 레일 | 160×600 |
 | packageDetailSquare | 패키지 상세 좌측 | 250×250 |
 | packageGalleryBottomSquare | 패키지 갤러리 페이저 아래(≥768) | 300×250 |

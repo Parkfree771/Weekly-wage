@@ -3948,14 +3948,14 @@ export default function RefiningCalculator({
           </Card>
           </div>
 
-          {/* 모바일 띠배너 — 목표 설정 바로 아래. 같은 페이지의 다른 자리와 단위가 겹치면
-              애드핏이 첫 자리만 채우므로 인-콘텐츠 단위 순번을 따로 쓴다. */}
+          {/* 모바일 얇은 띠(320×100) — 목표 설정 바로 아래. 결과를 밀어내지 않게 얇은 단위(index 0)를 쓴다.
+              큰 300×250 은 결과 카드 아래 자리가 쓴다(같은 단위를 한 페이지에 두 번 넣으면 애드핏이 첫 자리만 채운다). */}
           <div className="d-block d-lg-none my-2">
-            <AdBanner />
+            <AdBanner index={0} />
           </div>
 
-          {/* 데스크톱 728×90 — 목표 카드 아래 (갤러리 하단과 공용 단위, 페이지가 달라 중복 아님) */}
-          <DesktopBannerAd />
+          {/* 데스크톱 728×90 — 목표 카드 아래 (본문 중간이라 얇은 가로 배너) */}
+          <DesktopBannerAd wide />
 
           {/* 재료 소모량 표시 */}
           {searched && equipments.length > 0 && materials && (
@@ -4955,6 +4955,11 @@ export default function RefiningCalculator({
             {/* 데스크톱 가로 — 결과 카드 아래. 2026-10-30 큰 가로(높이 250) 시험 자리 —
                 결과를 다 본 뒤라 계산기를 밀어내지 않는다(목표 아래 자리는 얇은 그대로) */}
             <DesktopBannerAd second />
+
+            {/* 모바일 300×250 — 결과 카드 아래. 결과를 다 본 뒤라 큰 규격을 둬도 계산을 가리지 않는다 (2026-12-24) */}
+            <div className="d-block d-lg-none my-3">
+              <AdBanner />
+            </div>
             </>
           )}
         </>

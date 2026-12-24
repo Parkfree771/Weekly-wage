@@ -877,6 +877,8 @@
 @media (max-width: 1180px) {
   .body { grid-template-columns: 1fr 1fr; }
   .result { grid-column: 1 / -1; order: 3; min-height: 0; }
+  /* 장비 목록(order 0) → 광고 → 작업 화면(order 3) */
+  .bodyAd { order: 2; }
   .rate { padding: 1.5rem 0; }
 }
 
@@ -1259,9 +1261,22 @@
 }
 
 @media (max-width: 720px) {
-  .rList { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .rRow { min-height: 64px; padding: 0.5rem 0.6rem; }
-  .rRow .rowIcon { width: 44px; height: 44px; border-radius: 12px; }
+  /* 모바일도 데스크톱처럼 격자로 — 두 칸씩 네 줄(한 줄에 하나면 여덟 줄이 일자로 늘어섰다).
+     칸이 좁아 − / + 는 작게 줄여 오른쪽 끝에 위(+) · 아래(−)로 쌓는다 — 그림 높이 안에 들어가 칸이 한 줄 높이로 끝난다 */
+  .rList { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .rRow { gap: 0.3rem; min-height: 0; padding: 0.4rem 0.4rem 0.4rem 0.45rem; border-radius: 12px; }
+  .rWho { gap: 0.4rem; }
+  .rRow .rowIcon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; }
+  .rName { gap: 3px; }
+  .rName > b { font-size: 0.82rem; }
+  .rGoalText { gap: 3px; }
+  .rGoalText b { font-size: 1.2rem; }
+  .rGoalText i { font-size: 0.82rem; }
+  .rNowBox::after { right: 3px; }
+  .rNowBox select { height: 26px; padding: 0 13px 0 5px; border-radius: 7px; font-size: 1.1rem; }
+  .rGoal { flex-direction: column-reverse; gap: 3px; }
+  .rPm { flex: 0 0 20px; width: 26px; height: 20px; border-radius: 6px; font-size: 0.95rem; }
+  .rMaxTag { padding: 0.25rem 0.5rem; font-size: 0.76rem; }
   .rHint { display: none; }
   .rOptList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rOptRow { gap: 0.35rem; padding: 0 0.5rem; }
@@ -1274,3 +1289,10 @@
   .rBulkBtns { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
   .rBulkBtn { flex: 0 0 auto; min-width: 36px; height: 30px; }
 }
+
+/* 판과 결과 사이 얇은 띠 광고 — 가운데 정렬. DesktopBannerAd 의 위아래 여백(1rem)은 판의 칸 간격이 대신하므로 지운다 */
+.midAd { text-align: center; }
+.midAd > div { margin-top: 0; margin-bottom: 0; }
+
+/* 연마 · 마력 주입 탭 — 장비 목록 아래 얇은 띠 광고. 본판 격자의 한 줄을 통째로 쓴다 */
+.bodyAd { grid-column: 1 / -1; min-width: 0; }

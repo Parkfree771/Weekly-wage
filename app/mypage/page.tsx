@@ -1820,7 +1820,7 @@ export default function MyPage() {
             모바일은 해당 없음(DesktopBannerAd 가 lg 미만에서 자체 숨김, 래퍼 여백도 CSS 에서 lg 이상만).
             이 자리 높이만큼 사이드 레일 기준값(AdLayout /mypage adTop·appPromoTop)도 함께 내렸다. */}
         <div className={styles.topAd}>
-          <DesktopBannerAd />
+          <DesktopBannerAd wide />
         </div>
 
         {/* 데모 안내 */}

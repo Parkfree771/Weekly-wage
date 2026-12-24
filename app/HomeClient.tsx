@@ -70,19 +70,28 @@ export default function HomeClient({ initialQuotes, packages }: {
             <PriceEventCompare />
           </div>
 
-          {/* 이벤트 대비 카드 아래 광고 (데스크톱·모바일 각각) — 홈 본문의 마지막 광고 자리.
-              2026-12-19 시세 히트맵을 빼면서 그 위아래 광고 두 줄을 한 줄로 줄였다 */}
+          {/* 광고 규칙(홈 · 재련 · 생활 제작 공통, 2026-12-24): 본문 사이에는 얇은 띠, 본문을 다 본 맨 아래에는 데스크톱만 큰 300×250(모바일은 맨 아래도 얇은 띠).
+              사이에 큰 광고를 끼우면 다음 본문이 화면 밖으로 밀려 흐름이 끊긴다. */}
+          {/* 차트 · 통계와 교환 효율 사이 — 얇은 띠 (데스크톱 728×90 · 모바일 320×100) */}
           <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-none d-lg-block`}>
-            <DesktopBannerAd />
+            <DesktopBannerAd wide />
           </div>
           <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-block d-lg-none`}>
-            <AdBanner />
+            <AdBanner index={0} />
           </div>
 
           {/* 성장 이관 상점 교환 효율 — 주화를 사서 바꿨을 때 남는 비율 순위 (2부 재료 시세 연결).
               주화 값 상자를 누르면 위 차트가 주화로 바뀌므로 차트 컨텍스트(Provider) 안에 둔다 */}
           <div className={styles.homeBlock}>
             <GrowthShopEfficiency initialQuotes={initialQuotes} />
+          </div>
+
+          {/* 본문 맨 아래 — 데스크톱 300×250 · 모바일은 얇은 320×100(모바일에 큰 광고는 화면을 다 덮는다) */}
+          <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-none d-lg-block`}>
+            <DesktopBannerAd />
+          </div>
+          <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-block d-lg-none`}>
+            <AdBanner index={1} />
           </div>
         </PriceChartProvider>
 

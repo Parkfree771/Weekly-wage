@@ -1,8 +1,9 @@
 'use client';
 /* eslint-disable @next/next/no-img-element */
 
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import AdBanner from '@/components/ads/AdBanner';
+import useIsMobileViewport from '@/components/ads/useIsMobileViewport';
 import { fetchLatestPrices } from '@/lib/price-history-client';
 import { PRICE_BUNDLE_SIZE } from '@/data/priceItems';
 import styles from './LifeCraftCalculator.module.css';
@@ -152,6 +153,8 @@ function CraftWindow({ recipe, price, crystalPrice, loaded, feeReduction, onFeeR
 
 export default function LifeCraftCalculator() {
   const [feeReduction, setFeeReduction] = useState<number>(0);
+  // 창이 한 줄에 하나씩 서는 폭(CSS 의 600px 기준과 같다)
+  const isPhone = useIsMobileViewport(600);
 
   // 최신 시세 (생명의 결정은 묶음당, 결과물은 개당)
   const [prices, setPrices] = useState<Record<string, number>>({});
@@ -244,22 +247,30 @@ export default function LifeCraftCalculator() {
       </div>
 
       <div className={styles.windows}>
-        {RECIPES.map((recipe) => (
-          <CraftWindow
-            key={recipe.id}
-            recipe={recipe}
-            price={prices[recipe.id] || 0}
-            crystalPrice={prices[CRYSTAL.id] || 0}
-            loaded={loaded}
-            feeReduction={feeReduction}
-            onFeeReduction={setFeeReduction}
-          />
+        {RECIPES.map((recipe, i) => (
+          <Fragment key={recipe.id}>
+            <CraftWindow
+              recipe={recipe}
+              price={prices[recipe.id] || 0}
+              crystalPrice={prices[CRYSTAL.id] || 0}
+              loaded={loaded}
+              feeReduction={feeReduction}
+              onFeeReduction={setFeeReduction}
+            />
+            {/* 모바일(한 줄에 창 하나)에서만 — 첫 창 아래 얇은 띠 320×100. 창이 세로로 길게 이어져 맨 아래 광고까지 한참이다.
+                넓은 화면은 창이 한 줄에 나란히라 이 칸을 그리지 않는다(그리면 격자 한 칸을 먹는다) */}
+            {i === 0 && isPhone === true && (
+              <div className={styles.midAd}>
+                <AdBanner index={0} />
+              </div>
+            )}
+          </Fragment>
         ))}
       </div>
 
-      {/* 모바일 중간 광고 */}
+      {/* 모바일 맨 아래 광고 — 얇은 320×100 (첫 창 아래 자리와 다른 단위) */}
       <div className="d-block d-lg-none my-3">
-        <AdBanner />
+        <AdBanner index={1} />
       </div>
     </div>
   );

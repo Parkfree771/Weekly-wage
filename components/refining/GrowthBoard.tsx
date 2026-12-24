@@ -29,6 +29,8 @@ import { fetchLatestPrices } from '@/lib/price-history-client';
 import { readGear, type ApiEquip, type ApiProfile, type CurrentGear } from './currentGear';
 import { Row, Col } from 'react-bootstrap';
 import MaterialCard from './MaterialCard';
+import AdBanner from '@/components/ads/AdBanner';
+import DesktopBannerAd from '@/components/ads/DesktopBannerAd';
 import styles from './GrowthBoard.module.css';
 
 // ---------------------------------------------------------------------
@@ -1540,6 +1542,8 @@ export default function GrowthBoard() {
           )}
         </div>
 
+        {midAd}
+
         <div className={styles.plan}>
           <div className={styles.resultHead}><h2>예상 소모 재료</h2></div>
           {plan.rows.length === 0 ? (
@@ -1603,6 +1607,25 @@ export default function GrowthBoard() {
       </>
     );
   };
+
+  // 장비(판)와 결과 사이 얇은 띠 광고 — 데스크톱 728×90 · 모바일 320×100. 탭마다 한 번만 그려진다(같은 단위가 한 화면에 둘이면 안 채워진다).
+  const midAd = (
+    <div className={styles.midAd}>
+      <DesktopBannerAd wide />
+      <div className="d-block d-lg-none">
+        <AdBanner index={0} />
+      </div>
+    </div>
+  );
+  // 결과 바로 아래 광고 — 데스크톱은 300×250, 모바일은 얇은 320×100(모바일에 큰 광고는 화면을 다 덮는다)
+  const bottomAd = (
+    <div className={styles.midAd}>
+      <DesktopBannerAd />
+      <div className="d-block d-lg-none">
+        <AdBanner index={1} />
+      </div>
+    </div>
+  );
 
   return (
     <div className={styles.page}>
@@ -1700,6 +1723,10 @@ export default function GrowthBoard() {
             <div className={styles.colHead}><span>장신구 · 보구</span><em>마력 주입</em></div>
             <div className={styles.rows}>{RIGHT.map(row)}</div>
           </div>
+
+          {/* 장비 목록 바로 아래 얇은 띠 광고 — 넓은 화면은 세 칸 아래 한 줄, 좁은 화면(장비 목록 → 작업 화면 순으로 쌓일 때)은
+              목록과 작업 화면 사이에 온다(CSS 의 order) */}
+          <div className={styles.bodyAd}>{midAd}</div>
         </div>
         )}
 
@@ -1770,6 +1797,9 @@ export default function GrowthBoard() {
           )}
         </div>
         )}
+        {/* 결과 바로 아래 광고 — 어느 탭이든 마지막 결과 칸(예상 소모 재료 · 목표 기댓값 · 연마 목표) 다음, 확률표 접힘 줄 앞 */}
+        {bottomAd}
+
         {/* 확률 정보 — 공식 확률 공개 기준 */}
         {tab !== 'refine' && (
         <details className={`${styles.plan} ${styles.fold}`}>
