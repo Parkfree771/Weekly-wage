@@ -46,7 +46,7 @@ export default function LifeMasterPage() {
                 LifeCraftCalculator 안쪽 자리가 index 없는 단일 단위를 쓰므로 여기는 index 0 이어야 한다
                 (같은 단위를 한 페이지에 두 번 넣으면 애드핏이 첫 자리만 채운다). */}
             <div className="d-block d-lg-none my-3">
-              <AdBanner />
+              <AdBanner index={0} />
             </div>
             <DesktopBannerAd />
           </Col>

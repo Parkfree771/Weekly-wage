@@ -2870,7 +2870,7 @@ export default function MyPage() {
                 if (adSlot < 0 || adSlot > 2) return null;
                 return (
                   <div className="d-block d-lg-none my-2">
-                    <AdBanner thin />
+                    <AdBanner index={adSlot} />
                   </div>
                 );
               })()}

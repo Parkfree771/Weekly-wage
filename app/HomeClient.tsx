@@ -78,12 +78,13 @@ export default function HomeClient({ initialQuotes, packages }: {
           <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-block d-lg-none`}>
             <AdBanner />
           </div>
-        </PriceChartProvider>
 
-        {/* 성장 이관 상점 교환 효율 — 주화 1개당 골드 가치 순위 (2부 재료 시세 연결) */}
-        <div className={styles.homeBlock}>
-          <GrowthShopEfficiency initialQuotes={initialQuotes} />
-        </div>
+          {/* 성장 이관 상점 교환 효율 — 주화를 사서 바꿨을 때 남는 비율 순위 (2부 재료 시세 연결).
+              주화 값 상자를 누르면 위 차트가 주화로 바뀌므로 차트 컨텍스트(Provider) 안에 둔다 */}
+          <div className={styles.homeBlock}>
+            <GrowthShopEfficiency initialQuotes={initialQuotes} />
+          </div>
+        </PriceChartProvider>
 
         {/* 사이트 소개 — 홈의 유일한 h1. 2026-09-04 접기 토글 제거: 항상 노출 */}
         <div className="mt-4 mt-md-5">

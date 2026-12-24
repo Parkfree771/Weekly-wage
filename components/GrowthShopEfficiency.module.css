@@ -1,76 +1,129 @@
-/* 성장 이관 상점 교환 효율 — 홈 맨 아래. 품목마다 카드 한 장: 순위 · 그림 · 이름 · 주화 1개당 골드 */
+/* 성장 이관 상점 교환 효율 — 홈 맨 아래.
+   품목마다 카드 한 장: 위는 받는 물건(옅은 판), 아래는 계산(낸 주화 값 · 받는 가치 · 효율).
+   아래 계산 줄은 패키지 갤러리 카드의 결과 줄과 같은 배열 · 같은 글자 크기다. */
 
 .card {
   padding: 1.1rem 1.2rem 1.2rem;
   background: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 16px;
+  /* 효율 숫자 색 · 입체 그림자 — package.module.css 의 이득률과 같은 값 */
+  --benefit-up-text: #2a8f5a;
+  --benefit-down-text: #c0453c;
+  --benefit-up-lift: 0.055em 0.055em 0 rgba(15, 76, 45, 0.3);
+  --benefit-down-lift: 0.055em 0.055em 0 rgba(110, 26, 20, 0.3);
+}
+:global([data-theme='dark']) .card {
+  --benefit-up-text: #4ade80;
+  --benefit-down-text: #f87171;
+  --benefit-up-lift: 0.055em 0.055em 0 rgba(0, 0, 0, 0.5);
+  --benefit-down-lift: 0.055em 0.055em 0 rgba(0, 0, 0, 0.5);
 }
 
-.head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
-.head h2 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-primary); }
-.head span { display: inline-flex; align-items: center; gap: 4px; font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); }
-.head span img { width: 18px; height: 18px; object-fit: contain; }
+/* 머리 — 왼쪽 제목 · 오른쪽 주화 기준 값 */
+.head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem 1.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.title h2 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-primary); }
+.title p { margin: 0.2rem 0 0; font-size: 0.88rem; font-weight: 500; color: var(--text-secondary); }
+
+.coinPrice { display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 1rem 0.5rem 0.7rem; border: 1.5px solid var(--color-primary); border-radius: 12px; background: var(--color-primary-light); font: inherit; text-align: left; cursor: pointer; }
+.coinPrice:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* 실시간 표시 — 초록 불이 깜빡인다(밝기만 바뀌고 크기 · 자리는 그대로) */
+.liveDot { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: #22c55e; animation: liveBlink 1.4s ease-in-out infinite; }
+@keyframes liveBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liveDot { animation: none; }
+}
+.coinGo { margin-left: 0.4rem; padding: 0.3rem 0.65rem; border-radius: 999px; background: var(--color-primary); font-size: 0.82rem; font-weight: 700; color: #fff; white-space: nowrap; }
+.coinImg { width: 40px; height: 40px; object-fit: contain; }
+.coinName { display: flex; flex-direction: column; font-size: 0.98rem; font-weight: 800; line-height: 1.25; color: var(--text-primary); white-space: nowrap; }
+.coinName small { display: inline-flex; align-items: center; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+.coinGold { display: inline-flex; align-items: center; gap: 5px; margin-left: 0.6rem; white-space: nowrap; }
+.coinGold img { width: 24px; height: 24px; object-fit: contain; }
+.coinGold b { font-family: var(--font-num), var(--font-mono), monospace; font-size: 1.62rem; font-weight: 800; line-height: 1.1; color: var(--gold-text); font-variant-numeric: tabular-nums; }
+.coinGold em { font-style: normal; font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
 
 .grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.7rem; }
 
 .item {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.9rem 0.6rem 1rem;
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  overflow: hidden;
+}
+.itemBest { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); }
+
+/* 위 — 받는 물건 */
+.goods {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 1.1rem 0.6rem 0.8rem;
   background: var(--color-primary-light);
+  border-bottom: 1px solid var(--border-color);
   text-align: center;
 }
 
-.itemBest { border: 2px solid var(--color-primary); }
-
-/* 순위 — 카드 맨 위 가운데 큰 알약. 1 · 2 · 3위는 금 · 은 · 동 */
+/* 순위 — 왼쪽 위 모서리. 1 · 2 · 3위는 금 · 은 · 동 */
 .rank {
-  min-width: 3.4rem;
-  margin-bottom: 0.35rem;
-  padding: 0.2rem 0.8rem;
-  border-radius: 999px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.2rem 0.65rem;
+  border-radius: 0 0 10px 0;
   background: var(--card-bg);
-  font-size: 1.05rem;
+  font-size: 0.92rem;
   font-weight: 800;
   line-height: 1.4;
   color: var(--text-muted);
 }
-
 .rank1 { background: #f5b800; color: #3a2a00; }
 .rank2 { background: #aab4c4; color: #1c2430; }
 .rank3 { background: #cd8b4f; color: #2e1a08; }
 
-.icon { width: 60px; height: 60px; object-fit: contain; }
-.name { font-size: 1rem; font-weight: 800; line-height: 1.3; color: var(--text-primary); word-break: keep-all; }
+.icon { width: 56px; height: 56px; object-fit: contain; }
+.name { margin-top: 0.2rem; font-size: 0.98rem; font-weight: 800; line-height: 1.3; color: var(--text-primary); word-break: keep-all; }
 .amount { font-family: var(--font-num), var(--font-mono), monospace; font-size: 0.95rem; font-weight: 700; color: var(--text-secondary); }
 
-/* 주화 1개 = 골드 얼마 — 한 줄에 다 들어가야 한다. 값이 두 자리(40.8)여도 줄이 넘어가지 않는 크기로 맞췄다 */
-.eff { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: nowrap; width: 100%; margin-top: 0.5rem; padding: 0.55rem 0.2rem; border-radius: 12px; background: var(--card-bg); white-space: nowrap; }
-.eff .coin { flex-shrink: 0; width: 28px; height: 28px; object-fit: contain; }
-.eff .gold { flex-shrink: 0; width: 22px; height: 22px; object-fit: contain; }
-.eff i { font-style: normal; font-size: 0.85rem; font-weight: 800; color: var(--text-secondary); white-space: nowrap; }
-.eff b { font-family: var(--font-num), var(--font-mono), monospace; font-size: 1.55rem; font-weight: 800; line-height: 1.1; color: var(--gold-text); font-variant-numeric: tabular-nums; }
-.eff em { font-style: normal; font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
+/* 아래 — 계산 줄. 왼쪽 이름 · 오른쪽 값 */
+.result { display: flex; flex-direction: column; flex: 1; padding: 0.45rem 0.8rem 0.6rem; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0.35rem 0; white-space: nowrap; }
+.label { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-num), var(--font-mono), monospace; font-size: 0.95rem; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.label img { width: 24px; height: 24px; object-fit: contain; }
+.gold { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-num), var(--font-mono), monospace; font-size: 1.05rem; font-weight: 600; color: var(--gold-text); font-variant-numeric: tabular-nums; }
+.gold img { width: 17px; height: 17px; object-fit: contain; }
 
-.rel { font-size: 0.86rem; font-weight: 800; color: var(--text-secondary); }
-.itemBest .rel { color: var(--color-primary); }
+/* 답 줄 — 위 두 줄은 과정이고 이 줄이 답이다. 선으로 갈라 놓고 이름도 본문색 · 굵게 */
+.rowKey { margin-top: auto; padding-top: 0.5rem; border-top: 1px solid var(--border-color); }
+.rowKey .label { font-size: 0.95rem; font-weight: 800; color: var(--text-primary); }
+.none { font-style: normal; font-size: 0.9rem; font-weight: 700; color: var(--text-muted); }
 
-.cost { display: flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: nowrap; white-space: nowrap; font-family: var(--font-num), var(--font-mono), monospace; font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.cost img { flex-shrink: 0; width: 16px; height: 16px; object-fit: contain; }
+/* 효율 — 패키지 갤러리 카드 .benefitBadge 와 같은 숫자(1.62rem/800, 오른쪽 아래 한 방향 그림자) */
+.benefit { font-family: var(--font-num), var(--font-mono), 'Noto Sans KR', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-size: 1.62rem; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.benefitUp { color: var(--benefit-up-text); text-shadow: var(--benefit-up-lift); }
+.benefitDown { color: var(--benefit-down-text); text-shadow: var(--benefit-down-lift); }
+
+/* 6칸이면 카드 안쪽이 좁아 효율 숫자가 이름과 붙는다 — 그 폭에서는 한 단계 줄인다 */
+@media (max-width: 1500px) {
+  .benefit { font-size: 1.4rem; }
+}
 
 @media (max-width: 992px) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .benefit { font-size: 1.62rem; }
 }
 
 /* 모바일은 화면이 0.8 배로 줄어 그려져 390px 폰의 레이아웃 폭이 487px 이다 — 480 기준은 걸리지 않아 3칸으로 남고 값이 칸 밖으로 넘쳤다 */
 @media (max-width: 600px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-  .eff b { font-size: 1.35rem; }
-  .eff .coin { width: 24px; height: 24px; }
-  .eff .gold { width: 19px; height: 19px; }
+  .coinPrice { width: 100%; }
+  .coinGold { margin-left: auto; }
+  .benefit { font-size: 1.4rem; }
 }

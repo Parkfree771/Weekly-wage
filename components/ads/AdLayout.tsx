@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import AdSenseUnit from './AdSenseUnit';
-import { AD_PREVIEW, ADSENSE_SLOTS, AD_SIZES } from './adConfig';
+import AdFitUnit from './AdFitUnit';
+import { AD_PREVIEW, ADFIT_UNITS } from './adConfig';
 import AppSidebarPromo from '../AppSidebarPromo';
 import { SITE_ZOOM_EVENT, getSiteZoom } from '../ZoomControl';
 
@@ -66,13 +66,6 @@ function getPageConfig(pathname: string): PageConfig {
 // 양쪽 사이드바: 220px * 2 + 갭 8px * 2 = 456px
 const AD_EXTRA = 456;
 
-// 넓은 화면 레일 — 300×600 칸(역보정 후 body 좌표 약 353px)에 여백을 둔 380px.
-// 380*2 + 8*2 = 776. 본문 폭 = contentWidth + EXTRA − (레일+26)*2 = contentWidth − 36 으로 좁은 레일과 같다 —
-// 페이지별 contentWidth(직업 각인 1450 등)를 레일 폭마다 따로 맞출 필요가 없다.
-// 기준 폭: 1400 + 776 = 2176(body 좌표) → 창 폭 약 1,850px 이상(1920 모니터)에서 넓은 레일, 그 아래는 160×600.
-const RAIL_WIDE_W = 380;
-const AD_EXTRA_WIDE = RAIL_WIDE_W * 2 + 16;
-
 // 데스크톱은 globals.css에서 body zoom 0.85 (≥1024px) → 실제 레이아웃 폭 = innerWidth / 0.85.
 // 레일 노출 판정에 이 배율을 반영해야 함 (안 그러면 여유 있는데도 안 뜸).
 // 2026-07-15: body zoom을 0.67→0.85로 고정하면서 이 값도 같이 갱신.
@@ -128,10 +121,7 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
   // (겹치지 않게 미리 확인해둔 페이지라는 뜻). 지정이 없으면 겹침 위험이 있으니 예전처럼 배타적으로 동작.
   const promoTunedForRail = pageConfig.appPromoTop !== undefined;
   const [isMobile, setIsMobile] = useState(false);
-  // 레일 단계 — none: 레일 없음 / narrow: 160×600 / wide: 300×600
-  const [railTier, setRailTier] = useState<'none' | 'narrow' | 'wide'>('none');
-  const railsWide = railTier !== 'none';
-  const wideRail = railTier === 'wide';
+  const [railsWide, setRailsWide] = useState(false);
   // body zoom(0.85)이 실제로 걸리는 폭(≥1024px)인지 — 광고 슬롯 zoom 역보정 적용 여부에 사용.
   // isMobile(<768px) 기준과 달라서 별도로 추적(768~1023px 구간엔 zoom이 아예 안 걸림).
   const [desktopZoomActive, setDesktopZoomActive] = useState(false);
@@ -143,7 +133,6 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // 콘텐츠 폭 + 레일이 들어갈 만큼 넓은 뷰포트에서만 레일 노출 (콘텐츠 침범 방지)
     const needed = contentWidth + AD_EXTRA; // 양쪽 레일까지 들어갈 폭 (body 좌표)
-    const neededWide = contentWidth + AD_EXTRA_WIDE; // 300×600 레일까지 들어갈 폭
     const check = () => {
       // 사이트 보기 배율(html zoom) 반영 — 배율 Z만큼 레이아웃 뷰포트가 innerWidth/Z로 줄어들고,
       // 그 안에서 기존 body zoom(0.85) 좌표계가 그대로 동작하므로 w만 보정하면 이하 계산이 전부 유지됨
@@ -153,7 +142,7 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
       // 데스크톱 body zoom(0.85) 반영 → 실제 레이아웃 폭 = w / zoom
       const zoom = w >= 1024 ? DESKTOP_ZOOM : 1;
       const effective = w / zoom;
-      setRailTier(effective >= neededWide ? 'wide' : effective >= needed ? 'narrow' : 'none');
+      setRailsWide(effective >= needed);
     };
 
     check();
@@ -166,10 +155,10 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
   }, [contentWidth]);
 
   // 광고 자리 노출 조건 (미리보기/실제 공통).
-  // 실제 모드에선 해당 슬롯 ID가 있어야 자리를 차지(빈 자리 방지).
+  // 실제 모드에선 해당 단위 ID가 있어야 자리를 차지(빈 자리 방지).
   const railsVisible =
     isRailPage(pathname) &&
-    (AD_PREVIEW || !!ADSENSE_SLOTS.rail) &&
+    (AD_PREVIEW || !!ADFIT_UNITS.sidebarLeft.unit) &&
     !railsDisabled && railsWide && !isMobile;
   const rightRailAdVisible = railsVisible;
   // 도킹형 — 레일 위쪽에 (보이지 않는) 프로모 칸을 두고 그 아래 광고. appPromoTop 이 지정된 페이지만.
@@ -181,31 +170,28 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
   // 광고 세로 위치를 조정하고 싶으면 페이지별 appPromoTop(getPageConfig)을 움직이면 된다.
   const PROMO_AD_GAP = 24;
 
-  // 사이드 레일 한 칸 내용 — 넓은 화면은 300×600(하프페이지), 그 아래는 160×600(와이드 스카이스크래퍼).
-  // key로 라우트·크기마다 갱신. 실제 화면 px가 규격 그대로 나오도록 zoom 역보정 래퍼로 감쌈(위 AD_ZOOM_COMPENSATE 참고).
-  // 애드센스는 같은 단위를 좌우에 함께 넣어도 둘 다 채운다.
+  // 사이드 레일 한 칸 내용 — 160×600. 좌우는 서로 다른 애드핏 단위다(같은 단위를 두 번 넣으면 첫 자리만 채워진다).
+  // key로 라우트마다 갱신. 실제 화면 px가 규격 그대로 나오도록 zoom 역보정 래퍼로 감쌈(위 AD_ZOOM_COMPENSATE 참고).
   const renderRail = (side: 'left' | 'right') => {
-    const size = wideRail ? AD_SIZES.railWide : AD_SIZES.rail;
+    const adfit = side === 'left' ? ADFIT_UNITS.sidebarLeft : ADFIT_UNITS.sidebarRight;
     const ad = (
-      <AdSenseUnit
-        key={`${pathname}-${size.width}`}
-        slot={ADSENSE_SLOTS.rail}
-        size={size}
-        label={`사이드 ${side === 'left' ? '좌' : '우'}${wideRail ? ' (300×600)' : ''}`}
+      <AdFitUnit
+        key={pathname}
+        adfit={adfit}
+        label={`사이드 ${side === 'left' ? '좌' : '우'}`}
+        style={{ margin: '0 auto' }}
       />
     );
     if (!desktopZoomActive) return ad;
     return (
-      <div style={{ width: `${size.width}px`, height: `${size.height}px`, margin: '0 auto', zoom: AD_ZOOM_COMPENSATE }}>
+      <div style={{ width: `${adfit.width}px`, height: `${adfit.height}px`, margin: '0 auto', zoom: AD_ZOOM_COMPENSATE }}>
         {ad}
       </div>
     );
   };
 
   const layoutStyle: React.CSSProperties =
-    railsVisible ? { maxWidth: `${contentWidth + (wideRail ? AD_EXTRA_WIDE : AD_EXTRA)}px` } : {};
-  // 넓은 레일은 칸 폭도 넓힌다(기본 220px 은 globals.css .side-rail)
-  const railWidthStyle: React.CSSProperties = wideRail ? { width: `${RAIL_WIDE_W}px` } : {};
+    railsVisible ? { maxWidth: `${contentWidth + AD_EXTRA}px` } : {};
 
   // 도킹형 프로모 칸 — 좌우 모두 보이지 않는 자리 채움이다(사이드 앱 프로모는 2026-10-27 제거).
   // 좌우가 같은 높이라 광고가 양쪽에서 같은 높이에 선다. 왼쪽에는 페이지가 포털로
@@ -234,13 +220,14 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
   );
 
   // 도킹형 레일 한 칸 — 좌우가 완전히 같은 마크업이라 위치 보정이 필요 없다.
-  // 레일은 스크롤을 따라오지 않는다(.side-rail-sticky 미사용) — 애드센스는 따라오는 광고를
-  // 화면에 하나만, 좌우 대칭 없이 허용한다. 양쪽 레일을 sticky 로 되돌리지 말 것.
+  // 레일 광고는 스크롤을 따라온다(.side-rail-sticky) — 2026-10 애드핏 보고서에서 레일 두 칸이 전체 수익의 88% 였고
+  // 그때도 따라오는 레일이었다. (애드센스 때는 정책상 풀어 뒀었다)
+  // 자리 채움은 따라오지 않고 광고만 붙는다 — sticky 가 레일(aside) 높이 안에서 움직이도록 감싸는 div 를 두지 않는다.
   const renderDockedRail = (side: 'left' | 'right') => (
-    <div>
+    <>
       {renderPromoSlot(side)}
-      <div style={{ marginTop: `${PROMO_AD_GAP}px` }}>{renderRail(side)}</div>
-    </div>
+      <div className="side-rail-sticky" style={{ marginTop: `${PROMO_AD_GAP}px` }}>{renderRail(side)}</div>
+    </>
   );
 
   return (
@@ -249,9 +236,9 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
         {railsVisible && (
           <aside
             className="side-rail side-rail-left"
-            style={{ ...railWidthStyle, paddingTop: dockedPromo ? undefined : `${adTop}px` }}
+            style={{ paddingTop: dockedPromo ? undefined : `${adTop}px` }}
           >
-            {dockedPromo ? renderDockedRail('left') : <div>{renderRail('left')}</div>}
+            {dockedPromo ? renderDockedRail('left') : <div className="side-rail-sticky">{renderRail('left')}</div>}
           </aside>
         )}
         <main className="content-shell-main" style={{ minHeight: 'calc(100vh - 200px)' }}>
@@ -260,12 +247,12 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
         {railsVisible && (
           <aside
             className="side-rail side-rail-right"
-            style={{ ...railWidthStyle, paddingTop: dockedPromo ? undefined : `${adTop}px` }}
+            style={{ paddingTop: dockedPromo ? undefined : `${adTop}px` }}
           >
             {dockedPromo ? (
               renderDockedRail('right')
             ) : (
-              rightRailAdVisible && <div>{renderRail('right')}</div>
+              rightRailAdVisible && <div className="side-rail-sticky">{renderRail('right')}</div>
             )}
           </aside>
         )}

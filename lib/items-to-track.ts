@@ -135,6 +135,15 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     icon: '/growth/great_needle.png',
     iconBorderColor: '#4F63D2' // 블루
   },
+  // 성장 이관 상점 교환 재화 — 거래소 분류는 슬롯 성장 재료(50010, 50000 검색에 함께 잡힌다)
+  {
+    id: '66112802',
+    name: '운명의 성장 주화 I',
+    type: 'market',
+    categoryCode: 50000,
+    icon: '/destiny-growth-coin.png',
+    iconBorderColor: '#4F63D2' // 블루
+  },
   // 2부 생활 재료 통합. 거래소 묶음 100개 기준 가격
   {
     id: '6899001',
@@ -1085,7 +1094,7 @@ export function getItemsBySubCategory(subCategory: RefineAdditionalSubCategory):
 // 카테고리별 아이템 필터 함수
 export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
   const categoryMap: Record<ItemCategory, string[]> = {
-    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '6899001', '66150010'],
+    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '66112802', '6899001', '66150010'],
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
     refine_additional: [], // 2부에서는 종목 없음 — 불씨 · 바늘은 성장 재료에 둔다
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],
@@ -1106,7 +1115,7 @@ export function getItemsByCategory(category: ItemCategory): TrackedItem[] {
 // 아이템 ID로 아이템과 카테고리 찾기
 export function findItemById(itemId: string): { item: TrackedItem; category: ItemCategory; subCategory?: RefineAdditionalSubCategory } | null {
   const categoryMap: Record<ItemCategory, string[]> = {
-    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '6899001', '66150010'],
+    refine: ['66420011', '66420012', '66420015', '66420013', '66420014', '66420003', '66420001', '66112802', '6899001', '66150010'],
     gem: ['67400003', '67400103', '67400203', '67410303', '67410403', '67410503'],
     refine_additional: [], // 2부에서는 종목 없음 — 불씨 · 바늘은 성장 재료에 둔다
     engraving: ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'],

@@ -167,6 +167,11 @@ export function useItemQuotes(items: TrackedItem[], initial?: Record<string, Ite
   return quotes;
 }
 
+// 현재가 높은 순 — 각인서 목록에 쓴다. 시세를 아직 못 받은 종목은 원래 순서대로 뒤에 둔다
+export function sortByPriceDesc(items: TrackedItem[], quotes: Record<string, ItemQuote>): TrackedItem[] {
+  return [...items].sort((a, b) => (quotes[b.id]?.current ?? -1) - (quotes[a.id]?.current ?? -1));
+}
+
 // 아이템 버튼 내용 — 아이콘 | 이름 / 현재가·등락 배지. label 을 주면 이름 자리를 그걸로 그린다(악세 옵션 색칠 등).
 export function ItemChipBody({ item, quote, label }: { item: TrackedItem; quote?: ItemQuote; label?: React.ReactNode }) {
   const dir = !quote ? null : quote.change > 0.1 ? 'up' : quote.change < -0.1 ? 'down' : 'flat';
@@ -212,6 +217,8 @@ type ItemSelectorProps = {
   favoriteItems: TrackedItem[];
   /** 즐겨찾기 편집 창 열기 */
   onOpenFavoritePicker: () => void;
+  /** 현재가 — 각인서를 가격 높은 순으로 늘어놓는 데 쓴다 */
+  itemQuotes: Record<string, ItemQuote>;
 };
 
 /**
@@ -226,6 +233,7 @@ export default function ItemSelector({
   onSelectSubCategory,
   favoriteItems,
   onOpenFavoritePicker,
+  itemQuotes,
 }: ItemSelectorProps) {
   const { theme } = useTheme();
   const { isGridView, onToggleGridView, selectedPeriod, setSelectedPeriod, eventRangeActive } = useContext(PriceContext);
@@ -251,8 +259,9 @@ export default function ItemSelector({
     if (bottomSheetCategory === 'refine_additional' && bottomSheetSubCategory) {
       return getItemsBySubCategory(bottomSheetSubCategory);
     }
+    if (bottomSheetCategory === 'engraving') return sortByPriceDesc(getItemsByCategory('engraving'), itemQuotes);
     return getItemsByCategory(bottomSheetCategory);
-  }, [bottomSheetCategory, bottomSheetSubCategory, favoriteItems]);
+  }, [bottomSheetCategory, bottomSheetSubCategory, favoriteItems, itemQuotes]);
 
   // 카테고리 탭 → 시트 열기
   const handleMobileCategoryClick = (cat: ChartCategory) => {

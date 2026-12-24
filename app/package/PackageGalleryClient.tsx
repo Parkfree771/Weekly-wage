@@ -31,15 +31,14 @@ import { useAzenaEventActive } from '@/components/package/useAzenaEvent';
 import { isSaleEnded } from '@/lib/package-sale';
 import type { PackagePost } from '@/types/package';
 import AdBanner from '@/components/ads/AdBanner';
-import AdSenseUnit from '@/components/ads/AdSenseUnit';
-import DesktopBannerAd from '@/components/ads/DesktopBannerAd';
+import AdFitUnit from '@/components/ads/AdFitUnit';
 import dynamic from 'next/dynamic';
 
 // 아제나의 축복 카드(418줄 + CSS)는 칩·타일을 눌러 팝업을 열 때만 쓴다 — 첫 로드 묶음에서 뺀다
 const AzenaBlessingGalleryCard = dynamic(() => import('@/components/package/AzenaBlessingGalleryCard'), { ssr: false });
 import useIsMobileViewport from '@/components/ads/useIsMobileViewport';
 import { LEFT_RAIL_SLOT_ID } from '@/components/ads/AdLayout';
-import { AD_PREVIEW, ADSENSE_SLOTS, AD_SIZES } from '@/components/ads/adConfig';
+import { AD_PREVIEW, ADFIT_UNITS } from '@/components/ads/adConfig';
 import styles from './package.module.css';
 
 // 집계를 다시 받는 최소 간격 — /api/package/stats 의 CDN s-maxage(300초)와 같은 값.
@@ -188,8 +187,6 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
   const deferredCommonRate = useDeferredValue(commonWonPer100Gold);
   // 하단 데스크톱 배너의 뷰포트 판정 (d-md-block 과 같은 768px 기준)
   const isMobileMd = useIsMobileViewport(767.98);
-  // 페이저 아래 광고 — 992 이상은 PC 큰 가로(DesktopBannerAd), 768~991 은 사각 칸
-  const isBelowLg = useIsMobileViewport(991.98);
 
   const handleCommonRateInput = (v: string) => setCommonRateText(v);
   // 입력한 자릿수만큼만 넓힌다 — 고정 폭이면 뒷자리가 잘리거나 빈칸이 남는다
@@ -684,7 +681,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                       {/* 모바일 전용(d-md-none). */}
                       {showAd && (
                         <div className={`d-block d-md-none ${styles.mobileAdSlot} ${styles.betweenCardsAd}`}>
-                          <AdBanner thin />
+                          <AdBanner index={adSlotIndex} />
                         </div>
                       )}
                     </React.Fragment>
@@ -764,27 +761,24 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
               </nav>
             )}
 
-            {/* 페이지 버튼 아래 모바일 광고.
+            {/* 페이지 버튼 아래 모바일 광고 — index 없이 부르면 단일 단위를 쓴다(카드 사이 자리와 다른 단위).
                 key={page}: 페이지를 넘길 때마다 새 광고를 받는다 (가운데 띠배너들은 글 목록이
                 갈리면서 저절로 리마운트되지만 이 자리는 페이지 버튼처럼 남는 요소라 직접 갈아줘야 한다) */}
             <div key={`ad-bottom-${curPage}`} className={`d-block d-md-none ${styles.mobileAdSlot} ${styles.belowPagerAd}`}>
-              <AdBanner thin />
+              <AdBanner />
             </div>
 
-            {/* 데스크톱(≥992) — 페이지 버튼 아래 PC 큰 가로(높이 250, 2026-10-30 시험 단위). key: 페이지마다 새 광고 */}
-            <DesktopBannerAd tall refreshKey={`ad-bottom-desktop-${curPage}`} />
-
-            {/* 태블릿 폭(768~991) — 970 띠가 안 들어가 예전처럼 336×280 칸 (모바일은 위 AdBanner 가 담당).
-                d-md-block 으로 숨겨도 모바일에서 마운트·요청은 나가므로 뷰포트가 확인될 때만 렌더 */}
-            {(AD_PREVIEW || !!ADSENSE_SLOTS.desktopSquare) && isMobileMd === false && isBelowLg === true && (
+            {/* 데스크톱·태블릿(≥768) — 페이지 버튼 아래 300×250 (모바일은 위 AdBanner 가 담당).
+                728×90 이 아닌 이유: 2026-09~10 애드핏 보고서에서 이 300×250 은 eCPM 196~909원, 728×90 은 59~92원이었다.
+                d-md-block 으로 숨겨도 모바일에서 마운트·요청은 나가므로 뷰포트가 확인될 때만 렌더. key: 페이지마다 새 광고 */}
+            {(AD_PREVIEW || !!ADFIT_UNITS.packageGalleryBottomSquare.unit) && isMobileMd === false && (
               <div
-                className={`d-none d-md-block d-lg-none ${styles.desktopAdSlot}`}
-                style={{ minHeight: AD_SIZES.desktopGallerySquare.height }}
+                className={`d-none d-md-block ${styles.desktopAdSlot}`}
+                style={{ minHeight: ADFIT_UNITS.packageGalleryBottomSquare.height }}
               >
-                <AdSenseUnit
+                <AdFitUnit
                   key={`ad-bottom-desktop-${curPage}`}
-                  slot={ADSENSE_SLOTS.desktopSquare}
-                  size={AD_SIZES.desktopGallerySquare}
+                  adfit={ADFIT_UNITS.packageGalleryBottomSquare}
                   label="갤러리 페이저 아래"
                 />
               </div>

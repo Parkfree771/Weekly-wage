@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { Row, Col } from 'react-bootstrap';
 import Image from 'next/image';
 import { TrackedItem, ItemCategory, getItemsByCategory, RefineAdditionalSubCategory, getItemsBySubCategory, REFINE_ADDITIONAL_SUBCATEGORIES, SUCCESSION_TO_NORMAL_MATERIAL_MAP, SUCCESSION_MATERIAL_START_DATE, findItemById, TRACKED_ITEMS, CANDLE_ITEM_IDS, HISTORY_PREDECESSOR } from '@/lib/items-to-track';
-import ItemSelector, { CATEGORY_STYLES, CATEGORY_ICON, ItemChipBody, StarIcon, styleOf, useItemQuotes, type ChartCategory, type ItemQuote } from './ItemSelector';
+import ItemSelector, { CATEGORY_STYLES, CATEGORY_ICON, ItemChipBody, StarIcon, sortByPriceDesc, styleOf, useItemQuotes, type ChartCategory, type ItemQuote } from './ItemSelector';
 import { DEFAULT_FAVORITE_IDS, loadFavorites, saveFavorites } from '@/lib/favorite-items';
 import styles from './PriceChartContainer.module.css';
 const CompactPriceChart = dynamic(() => import('./CompactPriceChart'), { ssr: false });
@@ -262,14 +262,19 @@ export function PriceChartProvider({ children, initialQuotes }: {
   }, []);
 
   // 현재 카테고리의 아이템 목록
-  const currentCategoryItems = useMemo(() => {
+  const baseCategoryItems = useMemo(() => {
     if (selectedCategory === 'favorite') return favoriteItems;
     if (selectedCategory === 'refine_additional' && selectedSubCategory) {
       return getItemsBySubCategory(selectedSubCategory);
     }
     return getItemsByCategory(selectedCategory);
   }, [selectedCategory, selectedSubCategory, favoriteItems]);
-  const itemQuotes = useItemQuotes(currentCategoryItems, initialQuotes);
+  const itemQuotes = useItemQuotes(baseCategoryItems, initialQuotes);
+  // 각인서는 현재가 높은 순으로 늘어놓는다
+  const currentCategoryItems = useMemo(
+    () => (selectedCategory === 'engraving' ? sortByPriceDesc(baseCategoryItems, itemQuotes) : baseCategoryItems),
+    [selectedCategory, baseCategoryItems, itemQuotes],
+  );
 
   // 이 useEffect는 더 이상 카테고리 변경 시 아이템을 자동 선택하지 않음
   // 대신 handleSelectCategory, handleSelectSubCategory에서 직접 처리
@@ -440,12 +445,14 @@ export function PriceChartProvider({ children, initialQuotes }: {
       }
     } else {
       setSelectedSubCategory(null);
-      const categoryItems = getItemsByCategory(category);
+      const categoryItems = category === 'engraving'
+        ? sortByPriceDesc(getItemsByCategory(category), itemQuotes)
+        : getItemsByCategory(category);
       if (categoryItems.length > 0) {
         setSelectedItem(categoryItems[0]);
       }
     }
-  }, [isGridView, favoriteItems]);
+  }, [isGridView, favoriteItems, itemQuotes]);
 
   // 즐겨찾기 넣고 빼기 — 바로 저장
   const toggleFavorite = useCallback((itemId: string) => {
@@ -841,6 +848,7 @@ export function PriceChartProvider({ children, initialQuotes }: {
             onSelectSubCategory={handleSelectSubCategory}
             favoriteItems={favoriteItems}
             onOpenFavoritePicker={openFavoritePicker}
+            itemQuotes={itemQuotes}
           />
 
           {/* 그리드 뷰 안내 메시지 */}

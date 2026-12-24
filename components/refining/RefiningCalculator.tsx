@@ -4954,7 +4954,7 @@ export default function RefiningCalculator({
 
             {/* 데스크톱 가로 — 결과 카드 아래. 2026-10-30 큰 가로(높이 250) 시험 자리 —
                 결과를 다 본 뒤라 계산기를 밀어내지 않는다(목표 아래 자리는 얇은 그대로) */}
-            <DesktopBannerAd tall />
+            <DesktopBannerAd second />
             </>
           )}
         </>
