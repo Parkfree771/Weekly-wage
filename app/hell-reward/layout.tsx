@@ -36,7 +36,7 @@ export default function HellRewardLayout({
             "@type": "WebApplication",
             "name": "로아로골 - 지옥 보상 계산기",
             "url": `${SITE_URL}/hell-reward`,
-            "description": "로스트아크 시즌4 지옥/나락 보상을 단계별로 정리하고 실시간 시세 기반으로 골드 가치를 계산",
+            "description": "로스트아크 시즌5 지옥/나락 보상을 단계별로 정리하고 실시간 시세 기반으로 골드 가치를 계산",
             "applicationCategory": "GameApplication",
             "operatingSystem": "Any",
             "offers": {

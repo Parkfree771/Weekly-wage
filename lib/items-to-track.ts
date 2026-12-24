@@ -83,7 +83,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/growth/life_destruction.png',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#8e8e93' // 블루
   },
   {
     id: '66420012',
@@ -91,7 +91,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/growth/life_guardian.png',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#8e8e93' // 블루
   },
   {
     id: '66420015',
@@ -99,7 +99,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/growth/fusion.png',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#8e8e93' // 블루
   },
   // 마력 주입 재료 — 보구(성물·인장) / 장신구(목걸이·귀걸이2·반지2·팔찌)
   {
@@ -108,7 +108,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/growth/core_relic.png',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#8e8e93' // 블루
   },
   {
     id: '66420001',
@@ -116,7 +116,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/growth/core_acc.png',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#8e8e93' // 블루
   },
   // 재련 보조(선택) 재료 — 불씨 = 무기·완갑 / 바늘 = 방어구
   {
@@ -125,7 +125,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/growth/great_ember.png',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#8e8e93' // 블루
   },
   {
     id: '66420014',
@@ -133,7 +133,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/growth/great_needle.png',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#8e8e93' // 블루
   },
   // 성장 이관 상점 교환 재화 — 거래소 분류는 슬롯 성장 재료(50010, 50000 검색에 함께 잡힌다)
   {
@@ -142,7 +142,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 50000,
     icon: '/destiny-growth-coin.png',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#8e8e93' // 블루
   },
   // 2부 생활 재료 통합. 거래소 묶음 100개 기준 가격
   {
@@ -151,7 +151,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     type: 'market',
     categoryCode: 90000,
     icon: '/life-crystal.png',
-    iconBorderColor: '#4F63D2' // 블루
+    iconBorderColor: '#8e8e93' // 블루
   },
 
   // === 0-0. 재련 재료 (1부 계승) ===
@@ -160,14 +160,14 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '에스더의 기운',
     type: 'market',
     icon: '/dptmej.webp',
-    iconBorderColor: '#4F63D2' // 블루 (재련 재료)
+    iconBorderColor: '#8e8e93' // 블루 (재련 재료)
   },
   {
     id: '6861013',
     name: '상급 아비도스 융화 재료',
     type: 'market',
     icon: '/abidos-fusion2.webp?v=3',
-    iconBorderColor: '#4F63D2', // 블루 (재련 재료)
+    iconBorderColor: '#8e8e93', // 블루 (재련 재료)
     delisted: true
   },
   {
@@ -175,7 +175,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '운명의 파괴석 결정',
     type: 'market',
     icon: '/top-destiny-destruction-stone5.webp',
-    iconBorderColor: '#4F63D2', // 블루 (재련 재료)
+    iconBorderColor: '#8e8e93', // 블루 (재련 재료)
     delisted: true
   },
   {
@@ -183,7 +183,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '운명의 수호석 결정',
     type: 'market',
     icon: '/top-destiny-guardian-stone5.webp',
-    iconBorderColor: '#4F63D2', // 블루 (재련 재료)
+    iconBorderColor: '#8e8e93', // 블루 (재련 재료)
     delisted: true
   },
   {
@@ -191,7 +191,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '위대한 운명의 돌파석',
     type: 'market',
     icon: '/destiny-breakthrough-stone2.webp?v=3',
-    iconBorderColor: '#4F63D2', // 블루 (재련 재료)
+    iconBorderColor: '#8e8e93', // 블루 (재련 재료)
     delisted: true
   },
 
@@ -201,7 +201,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '아비도스 융화 재료',
     type: 'market',
     icon: '/abidos-fusion.webp?v=4',
-    iconBorderColor: '#4F63D2', // 블루
+    iconBorderColor: '#8e8e93', // 블루
     delisted: true
   },
   {
@@ -209,7 +209,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '운명의 파편 주머니(대)',
     type: 'market',
     icon: '/destiny-shard-bag-large.webp',
-    iconBorderColor: '#4F63D2', // 블루
+    iconBorderColor: '#8e8e93', // 블루
     delisted: true
   },
   {
@@ -217,7 +217,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '운명의 파괴석',
     type: 'market',
     icon: '/destiny-destruction-stone.webp',
-    iconBorderColor: '#4F63D2', // 블루
+    iconBorderColor: '#8e8e93', // 블루
     delisted: true
   },
   {
@@ -225,7 +225,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '운명의 수호석',
     type: 'market',
     icon: '/destiny-guardian-stone.webp',
-    iconBorderColor: '#4F63D2', // 블루
+    iconBorderColor: '#8e8e93', // 블루
     delisted: true
   },
   {
@@ -233,7 +233,7 @@ export const TRACKED_ITEMS: TrackedItem[] = [
     name: '운명의 돌파석',
     type: 'market',
     icon: '/destiny-breakthrough-stone.webp',
-    iconBorderColor: '#4F63D2', // 블루
+    iconBorderColor: '#8e8e93', // 블루
     delisted: true
   },
 

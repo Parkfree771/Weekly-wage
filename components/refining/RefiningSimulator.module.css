@@ -40,13 +40,13 @@
 }
 
 .searchInput:focus {
-  border-color: var(--primary-color);
+  border-color: var(--primary-line);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
   outline: none;
 }
 
 .searchButton {
-  background-color: var(--color-primary) !important;
+  background-color: var(--primary-fill) !important;
   padding: clamp(0.7rem, 2vw, 0.85rem) clamp(1.5rem, 3vw, 2rem);
   border-radius: 10px;
   font-size: clamp(0.9rem, 2vw, 1rem);
@@ -55,7 +55,7 @@
   transition: all 0.3s ease;
   box-shadow: var(--shadow-sm);
   white-space: nowrap;
-  color: white !important;
+  color: var(--on-primary) !important;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -472,7 +472,7 @@
 }
 
 .startAdjustBtn:hover:not(:disabled) {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   color: var(--color-primary);
 }
 
@@ -498,7 +498,7 @@
   height: 50px;
   border-radius: 8px;
   overflow: visible;
-  border: 2px solid var(--primary-color);
+  border: 2px solid var(--primary-line);
   flex-shrink: 0;
 }
 
@@ -685,13 +685,13 @@
 }
 
 .breathButton:hover {
-  border-color: var(--primary-color);
+  border-color: var(--primary-line);
 }
 
 .breathButtonActive {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-purple));
+  background: linear-gradient(135deg, var(--primary-fill), var(--color-purple));
   border-color: transparent;
-  color: white;
+  color: var(--on-primary);
 }
 
 .breathIcon {
@@ -745,8 +745,8 @@
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.3s ease;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-purple));
-  color: white;
+  background: linear-gradient(135deg, var(--primary-fill), var(--color-purple));
+  color: var(--on-primary);
   box-shadow: var(--shadow-md);
   margin-bottom: 0.5rem;
   touch-action: manipulation;
@@ -941,10 +941,10 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 1rem;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-purple));
+  background: linear-gradient(135deg, var(--primary-fill), var(--color-purple));
   border-radius: 12px;
   margin-top: 0.75rem;
-  color: #ffffff;
+  color: var(--on-primary);
   font-size: 1.5rem;
   font-weight: 800;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -1022,19 +1022,19 @@
 
 /* 라이트모드 텍스트 색상 보장 */
 [data-theme="light"] .materialName {
-  color: #64748b;
+  color: #70707f;
 }
 
 [data-theme="light"] .materialAmount {
-  color: #1e293b;
+  color: #2b2b2e;
 }
 
 [data-theme="light"] .singleCostItem {
-  color: #1e293b;
+  color: #2b2b2e;
 }
 
 [data-theme="light"] .singleCostItem span {
-  color: #1e293b;
+  color: #2b2b2e;
 }
 
 /* 아이템 레벨 진행 */
@@ -1311,7 +1311,7 @@
 }
 
 [data-theme="dark"] .box {
-  background-color: rgba(30, 41, 59, 0.5);
+  background-color: rgba(43, 43, 46, 0.5);
 }
 
 [data-theme="dark"] .historyList::-webkit-scrollbar {
@@ -1737,7 +1737,7 @@
 .autoSettingsDropdown {
   position: relative;
   background-color: var(--card-bg);
-  border: 2px solid var(--primary-color);
+  border: 2px solid var(--primary-line);
   border-radius: 12px;
   padding: 0.75rem;
   margin-bottom: 0.75rem;
@@ -1804,7 +1804,7 @@
 
 .autoTargetInput:focus {
   outline: none;
-  border-color: var(--primary-color);
+  border-color: var(--primary-line);
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
 }
 
@@ -2051,7 +2051,7 @@
 }
 
 .autoDropdownStartBtn:disabled {
-  background: #6b7280;
+  background: #6e6e7d;
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -2101,7 +2101,7 @@
 
 .speedButton:hover {
   background: var(--hover-background);
-  border-color: var(--primary-color);
+  border-color: var(--primary-line);
 }
 
 .speedButtonActive {

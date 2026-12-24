@@ -32,14 +32,14 @@
 }
 
 .tabButton:hover {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   color: var(--text-primary);
 }
 
 .tabButtonActive {
-  background-color: var(--color-primary);
+  background-color: var(--primary-fill);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-primary);
   box-shadow: var(--shadow-md);
 }
 

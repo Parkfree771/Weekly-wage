@@ -203,7 +203,7 @@
 /* 선택된 쪽만 흰 판으로 채워 아트 위에서도 한눈에 구분된다 */
 .tierBtnActive,
 .tierBtnActive:hover {
-  color: var(--color-primary);
+  color: #1d1d1f;
   background: rgba(255, 255, 255, 0.95);
   border-color: rgba(255, 255, 255, 0.95);
   text-shadow: none;

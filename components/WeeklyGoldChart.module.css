@@ -5,7 +5,7 @@
    .container 안에만 선언돼 있어 여기서는 값을 직접 쓴다. */
 .chartCard {
   background: var(--card-bg);
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 12px;
   padding: 12px;
   margin-bottom: 16px;
@@ -206,7 +206,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: #111827;
+  background: #1b1b1d;
   border-radius: 9px;
   padding: 7px 10px;
 }
@@ -214,14 +214,14 @@
 .tipDate {
   font-size: 10.5px;
   font-weight: 600;
-  color: #9ca3af;
+  color: #a0a0ab;
   white-space: nowrap;
 }
 
 .tipValue {
   font-size: 14px;
   font-weight: 800;
-  color: #f9fafb;
+  color: #f9f9fb;
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
 }
@@ -229,7 +229,7 @@
 .tipSub {
   font-size: 9.5px;
   font-weight: 600;
-  color: #d1d5db;
+  color: #d4d4d8;
   margin-top: 2px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

@@ -3,6 +3,8 @@
 import { Fragment, useEffect, useState } from 'react';
 import NextImage from 'next/image';
 import styles from '@/app/hell-reward/hell-reward.module.css';
+// 상세 패널(카드를 누르면 열리는 화면) 전용 — 페이지 CSS 와 따로 둔다
+import dStyles from './HellRewardDetail.module.css';
 import { fetchLatestPrices } from '@/lib/price-history-client';
 import { useNoPeon } from '@/components/package/useNoPeon';
 import PeonBadge from '@/components/package/PeonBadge';
@@ -36,7 +38,7 @@ import {
   getRewardData,
   getBaseRewardRows,
   TICKET_TIER_LABELS as TIER_LABELS,
-  ENGRAVING_RECIPE_PRICE,
+  UNKNOWN_VALUE_REWARDS,
   HELL_GRADES,
   isHellGrade,
   type HellGrade,
@@ -75,6 +77,7 @@ const REWARD_VISUALS: Record<string, RewardVisual> = {
   '전설카드팩': { parts: ['/legendary-cardpack.webp'], ops: [] },
   // 시즌5 (2부 재화)
   '생명의 파괴석/수호석': { parts: ['/growth/life_destruction.png', '/growth/life_guardian.png'], ops: ['+'] },
+  '각인 비법서': { parts: ['/growth/engraving_recipe.png'], ops: [] },   // 인게임 캡쳐에서 배경을 지운 것 (128px)
   '보구 마력핵': { parts: ['/growth/core_relic.png'], ops: [] },
   '장신구 마력핵': { parts: ['/growth/core_acc.png'], ops: [] },
   '루멘테르 융화 재료': { parts: ['/growth/fusion.png'], ops: [] },
@@ -197,15 +200,15 @@ const DISPLAY_NAMES: Record<string, string> = {
 
 export default function HellRewardCalculator() {
   const [mode, setMode] = useState<ModeType>('hell');
-  const [selectedLevel, setSelectedLevel] = useState<HellGrade>(1);
+  const [selectedLevel, setSelectedLevel] = useState<HellGrade>(7);   // 기본 = 전투력 9,600 구간
   const [selectedTier, setSelectedTier] = useState<number>(6);
   const [expandedReward, setExpandedReward] = useState<string | null>(null);
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [priceLoading, setPriceLoading] = useState(true);
   // 환율 — /package 갤러리 카드와 같은 두 줄 입력 (골드100:로얄N원 ↔ 블크100=골드N 양방향 동기화)
   // 문자열로 드는 이유: number state 면 "16." 같은 타이핑 중간 상태가 지워져 소수 입력이 안 된다
-  const [rateText, setRateText] = useState<string>('15');
-  const [bcText, setBcText] = useState<string>('18333');
+  const [rateText, setRateText] = useState<string>('11');
+  const [bcText, setBcText] = useState<string>('25000');   // 275,000 ÷ 11
   const [excludeAbilityStone, setExcludeAbilityStone] = useState<boolean>(true);
   // 끝났을 때 뜨는 상자 수 — 기본 3개. 히든층 '상자 +1'은 무작위라 여기서 고르게 하지 않는다
   const boxCount = BOX_PICK_COUNT;
@@ -218,7 +221,7 @@ export default function HellRewardCalculator() {
   }, []);
 
   // 페온 가치 제거 — 패키지 갤러리·상세와 같은 뷰어 설정. 켜면 어빌리티스톤·팔찌·젬의 페온 몫이 0골드가 된다
-  const [noPeon, setNoPeon] = useNoPeon();
+  const [noPeon, setNoPeon] = useNoPeon(true);   // 이 페이지는 페온 제거가 기본
   const exchangeRate = parseFloat(bcText) || 0; // 블크 100당 골드
   const peonGoldValue = noPeon ? 0 : 8.5 * (exchangeRate / 100);
   const specialRefiningCost = calcSpecialRefiningUnitCost(prices);
@@ -262,12 +265,15 @@ export default function HellRewardCalculator() {
       // 제외 = 어빌 제외가 켜진 어빌리티스톤. 페온 제거로 값이 통째로 0이 된 줄(어빌리티스톤)도 같은 취급
       const excluded = excludeAbilityStone && name === '어빌리티스톤';
       const box = excluded ? 0 : calc(peonGoldValue);
-      const zeroed = available && box === 0;
+      // 값을 매길 수 없는 보상(각인 비법서) — 0골드가 아니라 '가치 모름'으로 보인다. 기댓값에서는 0골드 후보
+      const unknown = available && UNKNOWN_VALUE_REWARDS.has(name);
+      const zeroed = available && box === 0 && !unknown;
       return {
         name,
         rawVal: raw || '-',
         available,
         zeroed,
+        unknown,
         boxGold: box,
         baseGold,
         // 0골드가 된 줄은 기본 보상도 붙이지 않고 0으로 보인다 — 이 상자를 고를 이유가 없다는 뜻
@@ -319,27 +325,6 @@ export default function HellRewardCalculator() {
     return DISPLAY_NAMES[key] || key;
   }
 
-  type PriceTag = 'live' | 'fixed' | 'peon' | 'mixed';
-  function getPriceTag(name: string): PriceTag {
-    // 젬은 (시세 또는 고정가) + 등급별 페온이라 팔찌와 같은 혼합
-    if (name === '젬 선택 상자') return 'mixed';
-    const liveItems = ['파괴석/수호석', '돌파석', '상급아비도스', '용숨/빙숨', '특수재련', '귀속 각인서 랜덤 상자', '귀속 보석',
-      '생명의 파괴석/수호석', '보구 마력핵', '장신구 마력핵', '루멘테르 융화 재료', '유물 각인서 랜덤 주머니', '고정형 영웅 젬 선택 상자'];
-    if (liveItems.includes(name)) return 'live';
-    if (name === '어빌리티스톤') return 'peon';
-    if (name === '팔찌') return 'mixed';
-    return 'fixed';
-  }
-
-  function getPriceTagLabel(tag: PriceTag): string {
-    switch (tag) {
-      case 'live': return '실시간 시세';
-      case 'fixed': return '고정가';
-      case 'peon': return '환율';
-      case 'mixed': return '환율';
-    }
-  }
-
   function getRewardDetail(name: string, rawVal: string): string {
     if (name === '귀속골드') return '귀속 골드 직접 지급';
     if (name === '천상 도전권') return `${rawVal}개 × ${CELESTIAL_TICKET_PRICE.toLocaleString()}G/개 (고정가)`;
@@ -384,7 +369,6 @@ export default function HellRewardCalculator() {
         ? `${head} — 지금 최고가는 ${pick.name} (영웅 젬 6종 중 자동 선택, 시세가 뒤집히면 바뀝니다) | ${peonDetail}`
         : `${head} (영웅 젬 최고가 시세) | ${peonDetail}`;
     }
-    if (name === '각인 비법서') return `${rawVal}개 × ${ENGRAVING_RECIPE_PRICE.toLocaleString()}G/개 (고정가)`;
     if (name === '고정형 영웅 젬 선택 상자') {
       const pick = getHeroGemMax(prices);
       const price = pick ? pick.price : 0;
@@ -431,27 +415,68 @@ export default function HellRewardCalculator() {
     return rawVal;
   }
 
+  // 상세 패널의 '상자 보상' 줄 — "무엇 몇 개 · 개당 얼마 → 얼마" 를 한 줄씩. gold 가 null 이면 '가치 모름'.
+  // 줄을 둘로 나눈 보상은 둘째 줄을 (상자 값 - 첫 줄)로 잡아 합이 카드의 값과 1골드도 안 어긋나게 한다.
+  type DetailLine = { icon?: string; label: string; formula: string; gold: number | null };
+  function getRewardLines(name: string, rawVal: string, boxGold: number): DetailLine[] {
+    const icon = getRewardVisual(name, rawVal)?.parts[0];
+    const n = (v: number) => v.toLocaleString();
+    if (UNKNOWN_VALUE_REWARDS.has(name)) {
+      return [{ icon, label: `${name} ${rawVal}개`, formula: '거래소 시세 없음 · 기댓값에는 0골드로 계산', gold: null }];
+    }
+    if (name === '귀속골드') return [{ icon, label: '귀속 골드', formula: '골드로 바로 지급', gold: boxGold }];
+    if (name === '천상 도전권') {
+      return [{ icon, label: `천상 도전권 ${rawVal}개`, formula: `개당 ${n(CELESTIAL_TICKET_PRICE)} G · 고정가`, gold: boxGold }];
+    }
+    if (name === '젬 선택 상자') {
+      const gem = parseGemSelectBox(rawVal);
+      if (gem && gem.rarity === 'hero') {
+        const pick = getHeroGemMax(prices);
+        const price = pick ? pick.price : 0;
+        const gemGold = Math.floor(gem.count * price);
+        return [
+          { icon, label: `영웅 젬 ${n(gem.count)}개`, formula: pick ? `개당 ${n(price)} G · ${pick.name} (6종 중 최고가)` : '영웅 젬 시세 없음', gold: gemGold },
+          {
+            icon: '/pheon.webp',
+            label: `페온 ${n(gem.count * GEM_PEON.hero)}개`,
+            formula: noPeon ? '페온 제거 켜짐' : `젬 1개당 ${GEM_PEON.hero}페온 · 페온당 ${fmtPrice(peonGoldValue)} G`,
+            gold: boxGold - gemGold,
+          },
+        ];
+      }
+    }
+    if (name === '생명의 파괴석/수호석') {
+      const [v1, v2] = parseDualValue(rawVal);
+      const m = PRICE_ITEM_MAP[name];
+      const unit1 = getRewardUnitPrice(m.id, m.bundle, prices);
+      const unit2 = m.id2 && m.bundle2 ? getRewardUnitPrice(m.id2, m.bundle2, prices) : 0;
+      const g1 = Math.floor(v1 * unit1);
+      return [
+        { icon: '/growth/life_destruction.png', label: `생명의 파괴석 ${n(v1)}개`, formula: `개당 ${fmtPrice(unit1)} G · 거래소 시세`, gold: g1 },
+        { icon: '/growth/life_guardian.png', label: `생명의 수호석 ${n(v2)}개`, formula: `개당 ${fmtPrice(unit2)} G · 거래소 시세`, gold: boxGold - g1 },
+      ];
+    }
+    if (name === '보구 마력핵' || name === '장신구 마력핵' || name === '루멘테르 융화 재료') {
+      const m = PRICE_ITEM_MAP[name];
+      return [{ icon, label: `${name} ${rawVal}개`, formula: `개당 ${fmtPrice(getRewardUnitPrice(m.id, m.bundle, prices))} G · 거래소 시세`, gold: boxGold }];
+    }
+    if (name === '유물 각인서 랜덤 주머니' || name === '귀속 각인서 랜덤 상자') {
+      return [{ icon, label: `${name} ${rawVal}개`, formula: `개당 ${n(calcEngravingExpectedValue(prices))} G · 유물 각인서 ${TOTAL_ENGRAVINGS}종 평균`, gold: boxGold }];
+    }
+    if (name === '고정형 영웅 젬 선택 상자') {
+      const pick = getHeroGemMax(prices);
+      return [{ icon, label: `${name} ${rawVal}개`, formula: `개당 ${n(pick ? pick.price : 0)} G · 영웅 젬 최고가${pick ? ` (${pick.name})` : ''} · 페온 없음`, gold: boxGold }];
+    }
+    // 시즌4까지의 보상 — 근거 문장을 그대로 한 줄에 싣는다
+    return [{ icon, label: `${getDisplayName(name)} ${rawVal}`, formula: getRewardDetail(name, rawVal), gold: boxGold }];
+  }
+
   return (
     <div className={styles.wrap}>
       {/* 설정 패널 — 레벨·콘텐츠·단계·기댓값·환율을 상자 하나에 모은다 */}
       <div className={styles.panel}>
-        {/* 아이템 레벨 + 콘텐츠 — 컨트롤마다 라벨 달린 테두리 상자로 가른다.
-            전부 같은 얇은 테두리 트랙이었을 땐 레벨·콘텐츠·층·환율이 한 덩어리로 읽혔다 */}
+        {/* 콘텐츠(지옥 · 나락) → 전투력 구간 → 층 순서로 한 줄씩. 전투력 구간은 9칸이라 콘텐츠 옆에 끼우면 비좁았다 */}
         <div className={styles.controlsRow}>
-          <div className={`${styles.field} ${styles.fieldLevel}`}>
-            <div className={`${styles.segTrack} ${styles.segTrackScroll}`}>
-              {HELL_GRADES.map(({ grade, powerMin }) => (
-                <button
-                  key={grade}
-                  title={`전투력 ${powerMin.toLocaleString()} 이상`}
-                  className={`${styles.segBtn} ${styles.gradeBtn} ${selectedLevel === grade ? styles.segBtnActive : ''}`}
-                  onClick={() => handleLevel(grade)}
-                >
-                  {powerMin.toLocaleString()}
-                </button>
-              ))}
-            </div>
-          </div>
           <div className={`${styles.field} ${styles.fieldMode}`}>
             <div className={styles.segTrack}>
               <button
@@ -471,6 +496,22 @@ export default function HellRewardCalculator() {
                 <span>나락</span>
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* 전투력 구간 — 줄 전체를 9칸으로 고르게 나눈다. 좁은 화면에서는 5칸 + 4칸 두 줄(옆으로 밀지 않는다) */}
+        <div className={styles.field}>
+          <div className={dStyles.gradeTrack}>
+            {HELL_GRADES.map(({ grade, powerMin }) => (
+              <button
+                key={grade}
+                title={`전투력 ${powerMin.toLocaleString()} 이상`}
+                className={`${styles.segBtn} ${dStyles.gradeBtn} ${selectedLevel === grade ? styles.segBtnActive : ''}`}
+                onClick={() => handleLevel(grade)}
+              >
+                {powerMin.toLocaleString()}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -540,7 +581,7 @@ export default function HellRewardCalculator() {
                   className={styles.rateInput}
                   value={rateText}
                   onChange={(e) => handleRateInput(e.target.value)}
-                  placeholder="15"
+                  placeholder="11"
                   min={1}
                   step="any"
                   aria-label="100골드당 원화 환율"
@@ -558,7 +599,7 @@ export default function HellRewardCalculator() {
                   className={styles.rateInput}
                   value={bcText}
                   onChange={(e) => handleBcInput(e.target.value)}
-                  placeholder="18333"
+                  placeholder="25000"
                   min={1}
                   step="any"
                   aria-label="블루 크리스탈 100개당 골드"
@@ -602,7 +643,9 @@ export default function HellRewardCalculator() {
                   </div>
                   <RewardImages visual={visual} alt={reward.name} size="tile" />
                   <div className={`${styles.rewardGold} ${reward.zeroed ? styles.rewardGoldZero : ''}`}>
-                    {reward.available ? (
+                    {reward.unknown ? (
+                      <span className={styles.rewardUnavailable}>가치 모름</span>
+                    ) : reward.available ? (
                       <>
                         {PEON_ITEMS.has(reward.name) && <PeonBadge off={noPeon} large inline />}
                         <NextImage src="/gold.webp" alt="" width={24} height={24} />
@@ -621,84 +664,96 @@ export default function HellRewardCalculator() {
               </div>
               {/* 상세 — 펼친 카드 자리를 옮기지 않고, 그 카드가 속한 줄이 끝나는 지점에
                   전체 폭 띠로 끼워 넣는다. 카드를 통째로 한 줄로 늘리면 뒤 카드들이 재배치되면서
-                  화면이 통째로 움직였다. 내용은 "상자 고유 보상"과 "층 기본 보상(확정)"을 가른 두 상자다 */}
-              {detailAfterIdx === idx && expandedItem && (
+                  화면이 통째로 움직였다. 머리(무엇 · 합계) 아래에 상자 보상 줄과 층 기본 보상 줄을 나란히 세운다 */}
+              {detailAfterIdx === idx && expandedItem && (expandedItem.zeroed ? (
                   <div className={styles.detail}>
-                    {expandedItem.zeroed ? (
-                      <div className={styles.zeroNote}>
-                        <span>
-                          {expandedItem.name === '각인 비법서' ? '시세 미등록' : expandedItem.name === '어빌리티스톤' && excludeAbilityStone ? '어빌 제외' : '페온 제거'} — 0골드로 계산 (뜨는 확률은 그대로)
-                        </span>
-                        <span className={styles.zeroGold}>
-                          <NextImage src="/gold.webp" alt="" width={17} height={17} />
-                          0
-                        </span>
+                    <div className={styles.zeroNote}>
+                      <span>
+                        {expandedItem.name === '어빌리티스톤' && excludeAbilityStone ? '어빌 제외' : '페온 제거'} — 0골드로 계산 (뜨는 확률은 그대로)
+                      </span>
+                      <span className={styles.zeroGold}>
+                        <NextImage src="/gold.webp" alt="" width={17} height={17} />
+                        0
+                      </span>
+                    </div>
+                  </div>
+              ) : (
+                  <div className={dStyles.panel}>
+                    <div className={dStyles.head}>
+                      <RewardImages visual={expandedVisual} alt="" size="detail" />
+                      <div className={dStyles.headInfo}>
+                        <span className={dStyles.headName}>{getDisplayName(expandedItem.name)}</span>
+                        <span className={dStyles.headQty}>{TIER_LABELS[selectedTier]}층</span>
                       </div>
-                    ) : (
-                      <>
-                        {/* 이 상자를 골랐을 때만 받는 몫 */}
-                        <div className={styles.dSection}>
-                          <div className={styles.dSectionHead}>
-                            <span className={styles.dTag}>상자 보상</span>
-                            <span className={`${styles.priceBadge} ${styles[`priceBadge_${getPriceTag(expandedItem.name)}`]}`}>
-                              {getPriceTagLabel(getPriceTag(expandedItem.name))}
-                            </span>
-                            <span className={styles.dSectionGold}>
-                              {PEON_ITEMS.has(expandedItem.name) && <PeonBadge off={noPeon} large inline />}
-                              <NextImage src="/gold.webp" alt="" width={17} height={17} />
-                              {expandedItem.boxGold.toLocaleString()}
-                            </span>
-                          </div>
-                          <div className={styles.dBoxRow}>
-                            <RewardImages visual={expandedVisual} alt="" size="detail" />
-                            <div className={styles.dBoxInfo}>
-                              <span className={styles.dBoxName}>{getDisplayName(expandedItem.name)}</span>
-                              <span className={styles.dBoxQty}>{expandedItem.rawVal}</span>
-                            </div>
-                          </div>
-                          <p className={styles.dCalcNote}>{getRewardDetail(expandedItem.name, expandedItem.rawVal)}</p>
-                        </div>
+                      <div className={dStyles.headTotal}>
+                        <span className={dStyles.headTotalLabel}>{baseRows.length > 0 ? '상자 + 기본 보상' : '상자 보상'}</span>
+                        {expandedItem.unknown ? (
+                          <span className={`${dStyles.headTotalVal} ${dStyles.unknown}`}>가치 모름</span>
+                        ) : (
+                          <span className={dStyles.headTotalVal}>
+                            {PEON_ITEMS.has(expandedItem.name) && <PeonBadge off={noPeon} large inline />}
+                            <NextImage src="/gold.webp" alt="" width={22} height={22} />
+                            {expandedItem.goldValue.toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
-                        {/* 어느 상자를 골라도 층을 깨면 확정으로 받는 몫 — 지옥만 있다 */}
-                        {baseRows.length > 0 && (
-                          <>
-                            <div className={styles.dSection}>
-                              <div className={styles.dSectionHead}>
-                                <span className={`${styles.dTag} ${styles.dTagBase}`}>층 기본 보상</span>
-                                <span className={styles.dSectionSub}>어느 상자를 골라도 확정 지급</span>
-                                <span className={styles.dSectionGold}>
-                                  <NextImage src="/gold.webp" alt="" width={17} height={17} />
-                                  {baseGold.toLocaleString()}
-                                </span>
-                              </div>
-                              <div className={styles.dBaseGrid}>
-                                {baseRows.map((row) => (
-                                  <div
-                                    key={row.name}
-                                    className={styles.dBaseTile}
-                                    title={`${row.qty.toLocaleString()}개 × ${fmtPrice(Math.round(row.unitPrice * 10) / 10)}G`}
-                                  >
-                                    <NextImage src={BASE_REWARD_IMAGES[row.name]} alt={row.name} width={44} height={44} className={styles.dBaseImg} />
-                                    <span className={styles.dBaseName}>{row.name}</span>
-                                    <span className={styles.dBaseQty}>×{row.qty.toLocaleString()}</span>
-                                    <span className={styles.dBaseGold}>{row.gold.toLocaleString()} G</span>
-                                  </div>
-                                ))}
-                              </div>
+                    <div className={dStyles.groups}>
+                      {/* 이 상자를 골랐을 때만 받는 몫 */}
+                      <div className={dStyles.group}>
+                        <div className={dStyles.groupHead}>
+                          <span className={dStyles.groupTitle}>상자 보상</span>
+                          <span className={dStyles.groupSub}>이 상자를 골랐을 때</span>
+                          <span className={`${dStyles.groupSum} ${expandedItem.unknown ? dStyles.unknown : ''}`}>
+                            {expandedItem.unknown ? '가치 모름' : `${expandedItem.boxGold.toLocaleString()} G`}
+                          </span>
+                        </div>
+                        {getRewardLines(expandedItem.name, expandedItem.rawVal, expandedItem.boxGold).map((line) => (
+                          <div key={line.label} className={dStyles.row}>
+                            {line.icon && <NextImage src={line.icon} alt="" width={36} height={36} className={dStyles.rowIcon} />}
+                            <div className={dStyles.rowText}>
+                              <span className={dStyles.rowLabel}>{line.label}</span>
+                              <span className={dStyles.rowFormula}>{line.formula}</span>
                             </div>
-                            <div className={styles.dTotal}>
-                              <span className={styles.dTotalName}>상자 + 기본 = 합계</span>
-                              <span className={styles.dTotalVal}>
-                                <NextImage src="/gold.webp" alt="" width={18} height={18} />
-                                {expandedItem.goldValue.toLocaleString()}
+                            {line.gold === null ? (
+                              <span className={`${dStyles.rowGold} ${dStyles.unknown}`}>가치 모름</span>
+                            ) : (
+                              <span className={dStyles.rowGold}>
+                                <NextImage src="/gold.webp" alt="" width={16} height={16} />
+                                {line.gold.toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* 어느 상자를 골라도 층을 깨면 확정으로 받는 몫 — 지옥만 있다 */}
+                      {baseRows.length > 0 && (
+                        <div className={dStyles.group}>
+                          <div className={dStyles.groupHead}>
+                            <span className={dStyles.groupTitle}>층 기본 보상</span>
+                            <span className={dStyles.groupSub}>어느 상자를 골라도 확정</span>
+                            <span className={dStyles.groupSum}>{baseGold.toLocaleString()} G</span>
+                          </div>
+                          {baseRows.map((row) => (
+                            <div key={row.name} className={dStyles.row}>
+                              <NextImage src={BASE_REWARD_IMAGES[row.name]} alt="" width={36} height={36} className={dStyles.rowIcon} />
+                              <div className={dStyles.rowText}>
+                                <span className={dStyles.rowLabel}>{row.name} {row.qty.toLocaleString()}개</span>
+                                <span className={dStyles.rowFormula}>개당 {fmtPrice(Math.round(row.unitPrice * 10) / 10)} G · 거래소 시세</span>
+                              </div>
+                              <span className={dStyles.rowGold}>
+                                <NextImage src="/gold.webp" alt="" width={16} height={16} />
+                                {row.gold.toLocaleString()}
                               </span>
                             </div>
-                          </>
-                        )}
-                      </>
-                    )}
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
-              )}
+              ))}
               </Fragment>
             );
           })}

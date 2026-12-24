@@ -54,7 +54,7 @@
 }
 
 .nicknameInput:focus {
-  border-color: var(--brand-primary);
+  border-color: var(--primary-line);
 }
 
 .nicknameInput::placeholder {

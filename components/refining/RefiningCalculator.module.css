@@ -41,13 +41,13 @@
 }
 
 .searchInput:focus {
-  border-color: var(--primary-color);
+  border-color: var(--primary-line);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
   outline: none;
 }
 
 .searchButton {
-  background-color: var(--color-primary) !important;
+  background-color: var(--primary-fill) !important;
   padding: clamp(0.7rem, 2vw, 0.85rem) clamp(1.5rem, 3vw, 2rem);
   border-radius: 10px;
   font-size: clamp(0.9rem, 2vw, 1rem);
@@ -56,7 +56,7 @@
   transition: all 0.3s ease;
   box-shadow: var(--shadow-sm);
   white-space: nowrap;
-  color: white !important;
+  color: var(--on-primary) !important;
 }
 
 .searchButton:hover:not(:disabled) {
@@ -136,7 +136,7 @@
 }
 
 .cardHeader {
-  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+  background: linear-gradient(135deg, var(--primary-fill), var(--primary-fill-hover));
   border-bottom: none;
   padding: clamp(1rem, 2vw, 1.25rem);
 }
@@ -228,7 +228,7 @@
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, var(--color-primary), var(--color-purple), #ec4899);
+  background: linear-gradient(90deg, var(--primary-fill), var(--color-purple), #ec4899);
   background-size: 200% 100%;
   animation: gradientShift 3s ease infinite;
 }
@@ -260,7 +260,7 @@
   box-shadow: var(--shadow-md);
   border: 3px solid transparent;
   background: linear-gradient(var(--card-bg), var(--card-bg)) padding-box,
-              linear-gradient(135deg, var(--color-primary), var(--color-purple), #ec4899) border-box;
+              linear-gradient(135deg, var(--primary-fill), var(--color-purple), #ec4899) border-box;
   transition: transform 0.3s ease;
 }
 
@@ -724,7 +724,7 @@ span.equipmentGrade,
 }
 
 .startStepperBtn:hover:not(:disabled) {
-  border-color: var(--brand-primary);
+  border-color: var(--primary-line);
   color: var(--brand-primary);
 }
 
@@ -750,7 +750,7 @@ select.equipmentSelect,
 .equipmentSelect.equipmentSelect,
 .form-select.equipmentSelect {
   position: relative !important;
-  background: linear-gradient(to bottom, var(--card-bg), rgba(248, 250, 252, 0.5)) !important;
+  background: linear-gradient(to bottom, var(--card-bg), rgba(249, 249, 251, 0.5)) !important;
   border: none !important;
   font-size: clamp(0.7rem, 1.3vw, 0.78rem) !important;
   font-weight: 600 !important;
@@ -857,7 +857,7 @@ button.bulkButton,
 .bulkButton.bulkButton {
   font-size: clamp(0.75rem, 1.7vw, 0.85rem) !important;
   padding: clamp(0.4rem, 1.5vw, 0.5rem) clamp(0.8rem, 2vw, 1rem) !important;
-  background-color: #f1f5f9 !important;
+  background-color: #f4f4f6 !important;
   border: none !important;
   border-radius: 10px !important;
   font-weight: 600 !important;
@@ -866,7 +866,7 @@ button.bulkButton,
   box-shadow:
     4px 4px 8px rgba(0, 0, 0, 0.1),
     -4px -4px 8px rgba(255, 255, 255, 0.7) !important;
-  color: #334155 !important;
+  color: #404048 !important;
 }
 
 button.bulkButton:hover:not(:disabled),
@@ -893,9 +893,9 @@ button.bulkButtonMobile,
 
 button.bulkButtonSelected,
 .bulkButtonSelected.bulkButtonSelected {
-  background-color: var(--color-primary) !important;
+  background-color: var(--primary-fill) !important;
   border: none !important;
-  color: white !important;
+  color: var(--on-primary) !important;
   font-weight: 700 !important;
   box-shadow:
     inset 4px 4px 8px rgba(0, 0, 0, 0.3),
@@ -917,9 +917,9 @@ button.bulkButton:disabled,
 .bulkButton.bulkButton:disabled {
   cursor: not-allowed !important;
   opacity: 0.5 !important;
-  color: #94a3b8 !important;
-  background-color: #e2e8f0 !important;
-  border-color: #cbd5e1 !important;
+  color: #a1a1ab !important;
+  background-color: #e6e6ec !important;
+  border-color: #d4d4d8 !important;
 }
 
 /* ========================================
@@ -1003,7 +1003,7 @@ button.bulkButton:disabled,
 }
 
 .materialCardBound {
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--primary-line);
   background-color: rgba(99, 102, 241, 0.05);
   box-shadow:
     6px 6px 12px rgba(0, 0, 0, 0.15),
@@ -1197,7 +1197,7 @@ button.bulkButton:disabled,
 .breathChipVal {
   font-weight: 800;
 }
-.breathChipNone .breathChipVal { color: #9ca3af; }
+.breathChipNone .breathChipVal { color: #a0a0ab; }
 .breathChipFull {
   border-color: rgba(16, 185, 129, 0.5);
   background: rgba(16, 185, 129, 0.08);
@@ -1251,11 +1251,11 @@ button.bulkButton:disabled,
   filter: grayscale(1);
 }
 /* 숨결 지시 색 — 기존 칩(breathChipNone/Full/Partial)과 같은 팔레트 */
-.breathRowNone { color: #9ca3af; }
+.breathRowNone { color: #a0a0ab; }
 .breathRowFull { color: #10b981; }
 .breathRowPartial { color: #d97706; }
 .breathRowMuted {
-  color: #9ca3af;
+  color: #a0a0ab;
   font-weight: 600;
 }
 
@@ -1279,7 +1279,7 @@ button.bulkButton:disabled,
   margin-right: 1px;
 }
 .wangapDot {
-  color: var(--text-muted, #9ca3af);
+  color: var(--text-muted, #a0a0ab);
   font-weight: 400;
 }
 .wangapPlanCell {
@@ -1584,7 +1584,7 @@ button.bulkButton:disabled,
   outline: none;
 }
 .materialOwnedInput::placeholder {
-  color: var(--text-disabled, #6b7280);
+  color: var(--text-disabled, #6e6e7d);
   font-weight: 500;
 }
 
@@ -1703,7 +1703,7 @@ button.bulkButton:disabled,
 .advancedToggleButton {
   font-size: 0.7rem;
   padding: 0.25rem 0.5rem;
-  background-color: #f1f5f9;
+  background-color: #f4f4f6;
   border: none;
   border-radius: 6px;
   font-weight: 600;
@@ -1712,7 +1712,7 @@ button.bulkButton:disabled,
   box-shadow:
     3px 3px 6px rgba(0, 0, 0, 0.1),
     -3px -3px 6px rgba(255, 255, 255, 0.7);
-  color: #334155;
+  color: #404048;
   white-space: nowrap;
 }
 
@@ -1733,8 +1733,8 @@ button.bulkButton:disabled,
 }
 
 .advancedToggleButtonDisabled {
-  background-color: #e2e8f0;
-  color: #94a3b8;
+  background-color: #e6e6ec;
+  color: #a1a1ab;
   box-shadow:
     3px 3px 6px rgba(0, 0, 0, 0.08),
     -3px -3px 6px rgba(255, 255, 255, 0.6);
@@ -1791,8 +1791,8 @@ button.bulkButton:disabled,
 }
 
 [data-theme="dark"] .advancedToggleButton {
-  background-color: #334155;
-  color: #e2e8f0;
+  background-color: #404048;
+  color: #e6e6ec;
   box-shadow:
     3px 3px 6px rgba(0, 0, 0, 0.4),
     -3px -3px 6px rgba(255, 255, 255, 0.03);
@@ -1813,8 +1813,8 @@ button.bulkButton:disabled,
 }
 
 [data-theme="dark"] .advancedToggleButtonDisabled {
-  background-color: #1e293b;
-  color: #64748b;
+  background-color: #2b2b2e;
+  color: #70707f;
   box-shadow:
     3px 3px 6px rgba(0, 0, 0, 0.4),
     -3px -3px 6px rgba(255, 255, 255, 0.02);
@@ -1883,8 +1883,8 @@ button.bulkButton:disabled,
 }
 
 .materialToggleButtonDisabled {
-  background-color: #6b7280;
-  color: #9ca3af;
+  background-color: #6e6e7d;
+  color: #a0a0ab;
 }
 
 /* ========================================
@@ -2065,7 +2065,7 @@ button.bulkButton:disabled,
   padding: clamp(0.75rem, 2vw, 1rem);
   background-color: var(--card-body-bg-blue);
   border-radius: 12px;
-  border-left: 4px solid var(--brand-primary);
+  border-left: 4px solid var(--primary-line);
   margin-bottom: 1rem;
 }
 
@@ -2102,8 +2102,8 @@ button.bulkButton:disabled,
 .ownedRunModeTag {
   font-size: clamp(0.68rem, 1.6vw, 0.75rem);
   font-weight: 800;
-  color: #fff;
-  background: var(--brand-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
   border-radius: 8px;
   padding: 2px 8px;
   margin-left: 0.35rem;
@@ -2136,7 +2136,7 @@ button.bulkButton:disabled,
 
 /* 진행(올랐지만 목표 미달) — 브랜드 파랑 */
 .ownedRunEquipUp {
-  border-left-color: var(--brand-primary);
+  border-left-color: var(--primary-line);
 }
 
 /* 변동 없는 부위 — 흐리게 (정렬상 맨 뒤) */
@@ -2158,16 +2158,16 @@ button.bulkButton:disabled,
   flex-shrink: 0;
   border-radius: 8px;
   overflow: hidden;
-  background: #e4e8f4;
+  background: #e9e9ef;
 }
 
 [data-theme="dark"] .ownedRunIcon {
-  background: #343e58;
+  background: #42424a;
 }
 
 /* 아이콘 없는 장비의 대체 타일 — 장비 카드의 방어구/무기 배경과 동일 색 */
 .ownedRunIconArmor {
-  background: linear-gradient(135deg, #1d4ed8 0%, #0a101f 75%);
+  background: linear-gradient(135deg, #1d4ed8 0%, #141415 75%);
 }
 
 .ownedRunIconWeapon {
@@ -2193,35 +2193,35 @@ button.bulkButton:disabled,
 }
 
 .ownedRunBadgeUp {
-  background: var(--brand-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 .ownedRunBadgeFlat {
-  background: #e4e8f4;
+  background: #e9e9ef;
   color: var(--text-secondary);
 }
 
 [data-theme="dark"] .ownedRunBadgeFlat {
-  background: #343e58;
+  background: #42424a;
 }
 
 /* 목표까지 진행률 바 — 빈 트랙이 카드 배경과 확실히 구분되는 어두운 톤 */
 .ownedRunBar {
   height: 8px;
   border-radius: 4px;
-  background: #d5dbeb;
+  background: #dcdce4;
   overflow: hidden;
 }
 
 [data-theme="dark"] .ownedRunBar {
-  background: #3a4460;
+  background: #484852;
 }
 
 .ownedRunBarFill {
   height: 100%;
   border-radius: 4px;
-  background: var(--brand-primary);
+  background: var(--primary-fill);
 }
 
 .ownedRunBarFillDone {
@@ -2287,21 +2287,21 @@ button.bulkButton:disabled,
 }
 
 .calcModeBtnActive {
-  background: var(--brand-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
   box-shadow: var(--shadow-sm);
 }
 
 .calcModeBtnActive:hover {
-  background: var(--brand-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 .infoMessage {
   padding: clamp(0.75rem, 2vw, 1rem);
   background-color: var(--card-body-bg-blue);
   border-radius: 12px;
-  border-left: 4px solid var(--brand-primary);
+  border-left: 4px solid var(--primary-line);
   display: flex;
   align-items: start;
   gap: clamp(0.5rem, 1.5vw, 0.75rem);
@@ -2323,13 +2323,13 @@ button.bulkButton:disabled,
    총 비용 카드
    ======================================== */
 .totalCostCard {
-  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+  background: linear-gradient(135deg, var(--primary-fill), var(--primary-fill-hover));
   border-radius: 12px;
   padding: clamp(1.5rem, 3vw, 2rem);
   margin-top: 2rem;
   box-shadow: var(--shadow-lg);
   text-align: center;
-  color: white;
+  color: var(--on-primary);
   contain: layout style;
   min-height: 150px;
 }
@@ -2527,9 +2527,9 @@ button.bulkButton:disabled,
 
 [data-theme="dark"] button.bulkButton,
 [data-theme="dark"] .bulkButton.bulkButton {
-  background-color: #334155 !important;
+  background-color: #404048 !important;
   border: none !important;
-  color: #e2e8f0 !important;
+  color: #e6e6ec !important;
   box-shadow:
     4px 4px 8px rgba(0, 0, 0, 0.4),
     -4px -4px 8px rgba(255, 255, 255, 0.03) !important;
@@ -2538,7 +2538,7 @@ button.bulkButton:disabled,
 [data-theme="dark"] button.bulkButton:hover:not(:disabled),
 [data-theme="dark"] .bulkButton.bulkButton:hover:not(:disabled) {
   background-color: rgba(139, 92, 246, 0.2) !important;
-  color: #e2e8f0 !important;
+  color: #e6e6ec !important;
   box-shadow:
     6px 6px 12px rgba(139, 92, 246, 0.25),
     -6px -6px 12px rgba(255, 255, 255, 0.05),
@@ -2547,9 +2547,9 @@ button.bulkButton:disabled,
 
 [data-theme="dark"] button.bulkButton:disabled,
 [data-theme="dark"] .bulkButton.bulkButton:disabled {
-  background-color: #1e293b !important;
-  border-color: #334155 !important;
-  color: #64748b !important;
+  background-color: #2b2b2e !important;
+  border-color: #404048 !important;
+  color: #70707f !important;
 }
 
 [data-theme="dark"] .levelBadgeArmor,
@@ -2562,8 +2562,8 @@ button.bulkButton:disabled,
 [data-theme="dark"] select.equipmentSelect,
 [data-theme="dark"] .equipmentSelect.equipmentSelect,
 [data-theme="dark"] .form-select.equipmentSelect {
-  border-color: #475569 !important;
-  background: linear-gradient(to bottom, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.2)) !important;
+  border-color: #53535d !important;
+  background: linear-gradient(to bottom, rgba(43, 43, 46, 0.4), rgba(27, 27, 30, 0.2)) !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
   outline: none !important;
 }
@@ -2572,7 +2572,7 @@ button.bulkButton:disabled,
 [data-theme="dark"] .equipmentSelect.equipmentSelect:hover,
 [data-theme="dark"] .form-select.equipmentSelect:hover {
   border-color: var(--color-purple) !important;
-  background: linear-gradient(to bottom, rgba(30, 41, 59, 0.5), rgba(139, 92, 246, 0.08)) !important;
+  background: linear-gradient(to bottom, rgba(43, 43, 46, 0.5), rgba(139, 92, 246, 0.08)) !important;
   box-shadow: 0 2px 4px rgba(139, 92, 246, 0.25),
               0 0 0 1px rgba(139, 92, 246, 0.2) !important;
   outline: none !important;
@@ -2584,8 +2584,8 @@ button.bulkButton:disabled,
 [data-theme="dark"] select.equipmentSelect:focus-visible,
 [data-theme="dark"] .equipmentSelect.equipmentSelect:focus-visible,
 [data-theme="dark"] .form-select.equipmentSelect:focus-visible {
-  border-color: var(--color-primary) !important;
-  background: linear-gradient(to bottom, rgba(30, 41, 59, 0.5), rgba(99, 102, 241, 0.1)) !important;
+  border-color: var(--primary-line) !important;
+  background: linear-gradient(to bottom, rgba(43, 43, 46, 0.5), rgba(99, 102, 241, 0.1)) !important;
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2),
               0 2px 4px rgba(99, 102, 241, 0.3) !important;
   outline: none !important;
@@ -2594,13 +2594,13 @@ button.bulkButton:disabled,
 [data-theme="dark"] select.equipmentSelectSelected,
 [data-theme="dark"] .equipmentSelectSelected.equipmentSelectSelected {
   border-color: var(--color-purple) !important;
-  background: linear-gradient(to bottom, rgba(30, 41, 59, 0.5), rgba(139, 92, 246, 0.12)) !important;
+  background: linear-gradient(to bottom, rgba(43, 43, 46, 0.5), rgba(139, 92, 246, 0.12)) !important;
   box-shadow: 0 1px 3px rgba(139, 92, 246, 0.3) !important;
 }
 
 [data-theme="dark"] select.equipmentSelectEmpty,
 [data-theme="dark"] .equipmentSelectEmpty.equipmentSelectEmpty {
-  color: #64748b !important;
+  color: #70707f !important;
 }
 
 [data-theme="dark"] .materialCard {
@@ -2617,7 +2617,7 @@ button.bulkButton:disabled,
 }
 
 [data-theme="dark"] .materialCardBound {
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--primary-line);
   box-shadow:
     6px 6px 12px rgba(0, 0, 0, 0.5),
     -6px -6px 12px rgba(255, 255, 255, 0.03),
@@ -2881,7 +2881,7 @@ button.bulkButtonWangapSelected,
 }
 
 .growthToggleOff {
-  background-color: var(--bg-secondary, rgba(148, 163, 184, 0.18));
+  background-color: var(--bg-secondary, rgba(161, 161, 171, 0.18));
   color: var(--text-muted);
 }
 
@@ -3188,7 +3188,7 @@ button.bulkButtonWangapSelected,
 }
 
 .succIconBgArmor {
-  background: linear-gradient(135deg, #1d4ed8 0%, #0a101f 75%);
+  background: linear-gradient(135deg, #1d4ed8 0%, #141415 75%);
 }
 
 .succIconBgWeapon {

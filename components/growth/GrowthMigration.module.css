@@ -28,14 +28,14 @@
   color: var(--text-primary);
   font-size: 0.95rem;
 }
-.input:focus { outline: none; border-color: var(--color-primary); }
+.input:focus { outline: none; border-color: var(--primary-line); }
 .btn {
   flex: 0 0 auto;
   padding: 0.55rem 1.3rem;
-  background: var(--color-primary);
+  background: var(--primary-fill);
   border: none;
   border-radius: 8px;
-  color: #fff;
+  color: var(--on-primary);
   font-size: 0.95rem;
   font-weight: 700;
 }
@@ -70,7 +70,7 @@
 }
 .lvBox span { color: var(--text-muted); font-size: 0.8rem; font-weight: 700; }
 .lvBox b { font-size: 1.45rem; font-weight: 900; }
-.lvNew { background: var(--color-primary); border-color: var(--color-primary); }
+.lvNew { background: var(--primary-fill); border-color: var(--primary-fill); }
 .lvNew span,
 .lvNew b { color: #fff; }
 .bigArrow { color: var(--color-primary); font-size: 1.6rem; font-weight: 900; }
@@ -120,14 +120,14 @@
 .infoBtn {
   padding: 0.12rem 0.55rem;
   background: var(--card-bg);
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 6px;
   color: var(--color-primary);
   font-size: 0.8rem;
   font-weight: 800;
   line-height: 1.3;
 }
-.infoBtnOn { background: var(--color-primary); color: #fff; }
+.infoBtnOn { background: var(--primary-fill); color: var(--on-primary); }
 .infoPanel {
   position: absolute;
   top: calc(100% + 6px);
@@ -138,7 +138,7 @@
   overflow-y: auto;
   padding: 0.75rem 0.85rem;
   background: var(--card-bg);
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 12px;
   box-shadow: var(--shadow-md);
   color: var(--text-primary);
@@ -169,7 +169,7 @@
 }
 .infoTable td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
 .infoTable td b { font-weight: 900; }
-.infoMine td { background: var(--color-primary); color: #fff; font-weight: 800; }
+.infoMine td { background: var(--primary-fill); color: var(--on-primary); font-weight: 800; }
 .infoPlus { margin-left: 0.3rem; color: #e8722a; font-style: normal; font-weight: 900; }
 .infoMine .infoPlus { color: #fff; }
 .infoSub { margin: 0 0 0.6rem; color: var(--text-muted); font-size: 0.82rem; }

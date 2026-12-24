@@ -1,17 +1,26 @@
 :root {
   --foreground-rgb: 0, 0, 0;
-  /* 원래 팔레트(알데바란 이전 남보라) — 2026-11-07 사이트 전체 복귀 */
+  /* 2026-12-24 성장 페이지(components/refining/GrowthBoard.module.css) 팔레트로 사이트 전체 통일 —
+     회색 바탕 · 흰 판 · 검정 primary. 예전 남보라(#3b50b5)는 쓰지 않는다 */
   /* 2026-12-23 대비 보강 — 흰 카드가 바탕에서 떠 보이도록 바탕을 한 톤 내렸다(예전 248,249,252 → 241,243,248) */
-  --background-start-rgb: 238, 241, 249;
-  --background-end-rgb: 231, 235, 246;
+  --background-start-rgb: 236, 236, 241;
+  --background-end-rgb: 236, 236, 241;
 
   /* 60-30-10 Design System */
-  /* 30% - Primary 남보라 (원래 색, 2026-11-07 복귀). rgba(var(--brand-rgb), a) 로 투명도만 바꿔 쓴다 */
-  --color-primary: #3b50b5;
-  --brand-rgb: 59, 80, 181;
-  --color-primary-light: rgba(59, 80, 181, 0.08);
-  --color-primary-dark: #2d3e8f;
-  /* 10% - Accent Orange — 포인트(강조 글자). 버튼·테두리는 primary(남보라) */
+  /* Primary = 검정(잉크). rgba(var(--brand-rgb), a) 로 투명도만 바꿔 쓴다 */
+  --color-primary: #1d1d1f;
+  --brand-rgb: 29, 29, 31;
+  --color-primary-light: rgba(29, 29, 31, 0.07);
+  --color-primary-dark: #000000;
+  /* primary 를 "칠"로 쓸 때의 색과 그 위 글자색. 글자 · 테두리용 --color-primary 는 어두운 테마에서 흰색이 되는데,
+     칠까지 흰색이 되면 그 위의 흰 글자 · 체크 표시가 사라진다. 그래서 칠은 따로 두고 어두운 테마에서는 중간 회색을 쓴다
+     (흰 글자 대비 7:1 이상). 배경에는 --primary-fill, 글자 · 테두리에는 --color-primary 를 쓸 것 */
+  /* 테두리 · 윤곽선용. 어두운 테마에서 흰 테두리가 되지 않도록 따로 둔다 */
+  --primary-line: #1d1d1f;
+  --primary-fill: #1d1d1f;
+  --primary-fill-hover: #000000;
+  --on-primary: #ffffff;
+  /* 10% - Accent Orange — 포인트(강조 글자). 버튼·테두리는 primary */
   --color-accent: #e8722a;
   --color-accent-light: rgba(232, 114, 42, 0.1);
   --color-accent-dark: #d4621e;
@@ -26,35 +35,35 @@
   --gold-text: #8f6a00;
 
   /* Legacy brand aliases */
-  --brand-hue: 228;
-  --brand-saturation: 51%;
-  --brand-lightness: 47%;
+  --brand-hue: 240;
+  --brand-saturation: 3%;
+  --brand-lightness: 12%;
   --brand-primary: var(--color-primary);
   --brand-primary-light: var(--color-primary-light);
   --brand-primary-dark: var(--color-primary-dark);
 
-  --text-primary: #1a1f36;
-  --text-secondary: #3c4257;
-  --text-muted: #566072;
-  --text-disabled: #a3acb9;
+  --text-primary: #1d1d1f;
+  --text-secondary: #48484d;
+  --text-muted: #636369;
+  --text-disabled: #a1a1a6;
   /* 테두리 0.12 → 0.26 — 흰 카드 위의 칸·표 줄이 흐려서 구분이 안 됐다 */
-  --border-color: rgba(59, 80, 181, 0.26);
+  --border-color: rgba(60, 60, 67, 0.26);
   --input-bg: #ffffff;
   --card-bg: #ffffff;
-  --card-body-bg-blue: #eaedf8;
-  --card-body-bg-stone: #edeff6;
+  --card-body-bg-blue: #eeeef3;
+  --card-body-bg-stone: #eeeef3;
   --card-body-bg-orange: #fef8f4;
   /* 트랙·패널 등 카드보다 한 단계 안쪽 표면. 정의가 없어서 여러 모듈이 폴백(#f5f5f5)으로 새고 있었다 */
-  --bg-secondary: #eaedf8;
+  --bg-secondary: #eaeaf0;
   /* Elevation System (Neo-Skeuomorphism) */
-  --shadow-sm: 0 1px 3px 0 rgba(59, 80, 181, 0.2), 0 1px 2px -1px rgba(59, 80, 181, 0.14);
-  --shadow-md: 0 4px 12px -2px rgba(59, 80, 181, 0.18), 0 2px 6px -2px rgba(59, 80, 181, 0.1);
-  --shadow-lg: 0 12px 28px -4px rgba(59, 80, 181, 0.22), 0 6px 12px -4px rgba(59, 80, 181, 0.12);
-  --shadow-xl: 0 20px 40px -6px rgba(59, 80, 181, 0.28), 0 10px 20px -6px rgba(59, 80, 181, 0.15);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.1), 0 1px 3px 0 rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 16px -2px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.06), 0 12px 28px -4px rgba(0, 0, 0, 0.16);
+  --shadow-xl: 0 4px 8px rgba(0, 0, 0, 0.08), 0 20px 40px -6px rgba(0, 0, 0, 0.22);
 
   /* Generic card backgrounds (fallback) */
   --card-header-bg: #ffffff;
-  --card-body-bg: #eaedf8;
+  --card-body-bg: #eeeef3;
 
   /* Card Header Backgrounds */
   --card-header-bg-blue: #ffffff;
@@ -67,21 +76,21 @@
   --primary-dark: var(--color-primary-dark);
 
   /* Text Gradients */
-  --gradient-text-blue: linear-gradient(135deg, #3b50b5 0%, #5a6fd6 100%);
-  --gradient-text-stone: linear-gradient(135deg, #3c4257 0%, #697386 100%);
-  --gradient-text-violet: linear-gradient(135deg, #3b50b5 0%, #6B7ED6 100%);
+  --gradient-text-blue: linear-gradient(135deg, #1d1d1f 0%, #48484d 100%);
+  --gradient-text-stone: linear-gradient(135deg, #48484d 0%, #6e6e73 100%);
+  --gradient-text-violet: linear-gradient(135deg, #1d1d1f 0%, #48484d 100%);
   --gradient-text-orange: linear-gradient(135deg, #e8722a 0%, #f59e0b 100%);
 
   /* Footer */
-  --footer-text-primary-gradient: linear-gradient(135deg, #3b50b5 0%, #5a6fd6 100%);
+  --footer-text-primary-gradient: linear-gradient(135deg, #1d1d1f 0%, #48484d 100%);
 
   /* Profit/Loss Colors */
   --profit-color: #10b981;
   --profit-bg: rgba(16, 185, 129, 0.1);
   --loss-color: #ef4444;
   --loss-bg: rgba(239, 68, 68, 0.1);
-  --neutral-color: #6b7280;
-  --neutral-bg: rgba(107, 114, 128, 0.1);
+  --neutral-color: #6e6e7d;
+  --neutral-bg: rgba(110, 110, 125, 0.1);
 
   /* Grade Colors (상/중/하) */
   --grade-high: #f59e0b;
@@ -113,7 +122,7 @@
   --color-cyan-light: rgba(95, 212, 232, 0.1);
 
   /* Table Colors */
-  --table-row-alternate: rgba(59, 80, 181, 0.06);
+  --table-row-alternate: rgba(60, 60, 67, 0.05);
 
   /* Accordion */
   --accordion-icon-invert: 0;
@@ -122,19 +131,23 @@
   --bs-body-color: var(--text-primary);
   --bs-body-bg: var(--card-bg);
   --bs-emphasis-color: var(--text-primary);
-  --bs-emphasis-color-rgb: 26, 31, 54;
+  --bs-emphasis-color-rgb: 29, 29, 31;
 }
 
 [data-theme="dark"] {
   --foreground-rgb: 255, 255, 255;
-  --background-start-rgb: 20, 24, 32;
-  --background-end-rgb: 20, 24, 32;
+  --background-start-rgb: 0, 0, 0;
+  --background-end-rgb: 0, 0, 0;
 
   /* 60-30-10 Dark Mode */
-  --color-primary: #6B7ED6;
-  --brand-rgb: 107, 126, 214;
-  --color-primary-light: rgba(107, 126, 214, 0.12);
-  --color-primary-dark: #5468c0;
+  --color-primary: #ffffff;
+  --brand-rgb: 120, 120, 128;
+  --color-primary-light: rgba(120, 120, 128, 0.28);
+  --color-primary-dark: #d1d1d6;
+  --primary-line: #545458;
+  --primary-fill: #636366;
+  --primary-fill-hover: #7c7c80;
+  --on-primary: #ffffff;
   --color-accent: #D4A54A;
   --color-accent-light: rgba(212, 165, 74, 0.15);
   --color-accent-dark: #c4952e;
@@ -142,21 +155,21 @@
   /* 어두운 판 위에서는 코인 색을 그대로 올릴 수 있다 (카드 배경 대비 약 9.7:1) */
   --gold-text: #f5c542;
 
-  --brand-saturation: 45%;
-  --brand-lightness: 63%;
+  --brand-saturation: 3%;
+  --brand-lightness: 96%;
   --brand-primary: var(--color-primary);
 
-  --text-primary: #E0E4EC;
-  --text-secondary: #b0b8c8;
-  --text-muted: #9ba3b6;
-  --text-disabled: #5a6178;
-  --border-color: rgba(107, 126, 214, 0.3);
-  --input-bg: #1c2233;
-  --card-bg: #1c2233;
-  --card-body-bg-blue: #252d42;
-  --card-body-bg-stone: #222a3d;
-  --card-body-bg-orange: #2a2535;
-  --bg-secondary: #252d42;
+  --text-primary: #ffffff;
+  --text-secondary: #c7c7cc;
+  --text-muted: #a1a1a6;
+  --text-disabled: #6c6c70;
+  --border-color: #38383a;
+  --input-bg: #2c2c2e;
+  --card-bg: #1c1c1e;
+  --card-body-bg-blue: #2c2c2e;
+  --card-body-bg-stone: #2c2c2e;
+  --card-body-bg-orange: #2e2b28;
+  --bg-secondary: #2c2c2e;
   /* Elevation System (Neo-Skeuomorphism) */
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.35), 0 1px 2px -1px rgba(0, 0, 0, 0.2);
   --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 2px 6px -2px rgba(0, 0, 0, 0.3);
@@ -164,35 +177,35 @@
   --shadow-xl: 0 20px 40px -6px rgba(0, 0, 0, 0.7), 0 10px 20px -6px rgba(0, 0, 0, 0.4);
 
   /* Generic card backgrounds (fallback) */
-  --card-header-bg: #1c2233;
-  --card-body-bg: #252d42;
+  --card-header-bg: #1c1c1e;
+  --card-body-bg: #2c2c2e;
 
   /* Card Header Backgrounds */
-  --card-header-bg-blue: #1c2233;
-  --card-header-bg-stone: #1c2233;
-  --card-header-bg-violet: #1c2233;
-  --card-header-bg-orange: #1c2233;
+  --card-header-bg-blue: #1c1c1e;
+  --card-header-bg-stone: #1c1c1e;
+  --card-header-bg-violet: #1c1c1e;
+  --card-header-bg-orange: #1c1c1e;
 
   /* Primary aliases */
   --primary-color: var(--color-primary);
   --primary-dark: var(--color-primary-dark);
 
   /* Text Gradients */
-  --gradient-text-blue: linear-gradient(135deg, #6B7ED6 0%, #8b9de6 100%);
-  --gradient-text-stone: linear-gradient(135deg, #b0b8c8 0%, #d0d6e0 100%);
-  --gradient-text-violet: linear-gradient(135deg, #8b9de6 0%, #a8b4f0 100%);
+  --gradient-text-blue: linear-gradient(135deg, #f5f5f7 0%, #c7c7cc 100%);
+  --gradient-text-stone: linear-gradient(135deg, #c7c7cc 0%, #e5e5ea 100%);
+  --gradient-text-violet: linear-gradient(135deg, #f5f5f7 0%, #c7c7cc 100%);
   --gradient-text-orange: linear-gradient(135deg, #D4A54A 0%, #e8c06a 100%);
 
   /* Footer */
-  --footer-text-primary-gradient: linear-gradient(135deg, #6B7ED6 0%, #8b9de6 100%);
+  --footer-text-primary-gradient: linear-gradient(135deg, #f5f5f7 0%, #c7c7cc 100%);
 
   /* Profit/Loss Colors */
   --profit-color: #34d399;
   --profit-bg: rgba(52, 211, 153, 0.15);
   --loss-color: #f87171;
   --loss-bg: rgba(248, 113, 113, 0.15);
-  --neutral-color: #9ca3af;
-  --neutral-bg: rgba(156, 163, 175, 0.15);
+  --neutral-color: #a0a0ab;
+  --neutral-bg: rgba(160, 160, 171, 0.15);
 
   /* Grade Colors (상/중/하) */
   --grade-high: #fbbf24;
@@ -218,7 +231,7 @@
   --color-cyan-light: rgba(103, 232, 249, 0.12);
 
   /* Table Colors */
-  --table-row-alternate: rgba(107, 126, 214, 0.06);
+  --table-row-alternate: rgba(120, 120, 128, 0.12);
 
   /* Accordion */
   --accordion-icon-invert: 1;
@@ -227,7 +240,7 @@
   --bs-body-color: var(--text-primary);
   --bs-body-bg: var(--card-bg);
   --bs-emphasis-color: var(--text-primary);
-  --bs-emphasis-color-rgb: 224, 228, 236;
+  --bs-emphasis-color-rgb: 255, 255, 255;
 }
 
 /* 폰트 시스템: 본문은 Noto Sans KR 하나로 (2026-10 리프레시 — 예전엔 JetBrains Mono 가 영문·숫자를 맡았다).
@@ -320,14 +333,14 @@ input, select, textarea,
   border-spacing: 0;
   border-radius: 8px;
   overflow: hidden;
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   box-shadow: var(--shadow-sm);
 }
 
 .table > thead > tr > th,
 .card table > thead > tr > th {
-  background: var(--color-primary) !important;
-  color: #fff !important;
+  background: var(--primary-fill) !important;
+  color: var(--on-primary) !important;
   font-weight: 700;
   font-size: 0.9rem;
   border-bottom: 2px solid var(--color-accent) !important;
@@ -466,7 +479,7 @@ textarea:-ms-input-placeholder {
 .form-control:focus {
   background-color: var(--input-bg) !important;
   color: var(--text-primary) !important;
-  border-color: var(--brand-primary) !important;
+  border-color: var(--primary-line) !important;
 }
 
 .form-control:disabled {
@@ -480,8 +493,8 @@ textarea:-ms-input-placeholder {
   border-color: var(--border-color);
 }
 .refining-checkbox .form-check-input:checked {
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
+  background-color: var(--primary-fill);
+  border-color: var(--primary-fill);
 }
 .refining-checkbox .form-check-input:focus {
   box-shadow: 0 0 0 3px rgba(var(--brand-rgb), 0.25);
@@ -527,12 +540,12 @@ textarea:-ms-input-placeholder {
   padding: 14px 0;
   contain: layout style;
   border-top: 1px solid rgba(var(--brand-rgb), 0.1);
-  background: #f8f9fb;
+  background: #f9f9fa;
   box-shadow: 0 -1px 3px 0 rgba(var(--brand-rgb), 0.04);
 }
 
 [data-theme="dark"] .site-footer {
-  background: #141820;
+  background: #161618;
   border-top: 1px solid rgba(var(--brand-rgb), 0.12);
   box-shadow: 0 -1px 3px 0 rgba(0, 0, 0, 0.3);
 }
@@ -672,9 +685,9 @@ html {
 /* Main Navbar */
 .main-navbar {
   background: #ffffff;
-  /* 2026-11-07 원래 색(남보라)으로 복귀 — 남보라 띠 2px + 옅은 그림자 */
-  border-bottom: 2px solid rgba(var(--brand-rgb), 0.28);
-  box-shadow: 0 2px 6px 0 rgba(var(--brand-rgb), 0.12), 0 1px 0 0 rgba(var(--brand-rgb), 0.08);
+  /* 2026-12-24 성장 페이지 팔레트 — 가는 선 하나 + 옅은 그림자 */
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06);
   height: 52px;
   z-index: 1030;
   display: flex;
@@ -684,9 +697,9 @@ html {
 }
 
 [data-theme="dark"] .main-navbar {
-  background: #141820;
-  border-bottom: 2px solid rgba(var(--brand-rgb), 0.35);
-  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.5), 0 1px 0 0 rgba(var(--brand-rgb), 0.12);
+  background: #161618;
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.5);
 }
 
 @media (max-width: 767px) {
@@ -780,9 +793,9 @@ html {
 }
 
 .navbar-nav-link.active {
-  color: #fff;
+  color: var(--on-primary);
   font-weight: 700;
-  background-color: var(--color-primary);
+  background-color: var(--primary-fill);
   border-color: transparent;
   box-shadow: var(--shadow-sm);
 }
@@ -797,77 +810,47 @@ html {
 }
 
 [data-theme="dark"] .navbar-nav-link.active {
-  color: #fff;
-  background-color: var(--color-primary);
+  color: var(--on-primary);
+  background-color: var(--primary-fill);
   box-shadow: var(--shadow-sm);
 }
 
 /* ── Nav 배지 공통 ──
-   매트 단색 + 입체감만. 그라데이션·글로우·광택 애니메이션 없음.
-   입체는 위쪽 미세 하이라이트 / 아래쪽 안쪽 그림자 / 1px 밑동 / 옅은 드롭섀도 네 겹으로만 낸다.
-   색은 --badge-bg / --badge-edge 두 변수로 갈린다. */
+   2026-12-24 성장 페이지 팔레트에 맞춰 평평한 알약 모양으로 정리 — 입체(하이라이트 · 밑동 · 그림자) 없음.
+   NEW 는 빨강: 메뉴가 검정 · 회색뿐이라 빨강 하나만 눈에 띈다. BETA 는 칠 색(검정). */
 .nav-badge-new,
 .nav-badge-beta {
-  --badge-bg: #f59e0b;
-  --badge-edge: rgba(0, 0, 0, 0.2);
-  /* 활성 메뉴 대응 — 진한 배경 위에서는 흰 칩 + --badge-ink 글씨, 옅은 틴트 위에서는 --badge-bg-strong */
-  --badge-ink: #b45309;
-  --badge-bg-strong: #d97706;
-  position: relative;
+  /* 흰 글자 대비 4.9:1 */
+  --badge-bg: #d92d20;
   display: inline-flex;
   align-items: center;
-  margin-left: 7px;
-  padding: 3.5px 10px;
-  font-size: 11px;
+  margin-left: 6px;
+  padding: 2px 8px;
+  font-size: 10.5px;
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.4;
   color: #fff;
   background: var(--badge-bg);
-  border-radius: 7px;
+  border-radius: 999px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   vertical-align: middle;
   white-space: nowrap;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
-    0 1px 0 var(--badge-edge),
-    0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
-/* BETA 배지 — 앱 다운로드와 동일한 대표색 */
+[data-theme="dark"] .nav-badge-new {
+  --badge-bg: #e5483b;
+}
+
 .nav-badge-beta {
-  --badge-bg: var(--color-primary);
-  --badge-edge: rgba(30, 41, 110, 0.5);
-  --badge-ink: var(--color-primary-dark);
-  --badge-bg-strong: var(--color-primary-dark);
+  --badge-bg: var(--primary-fill);
 }
 
-/* ── 활성 메뉴 위의 배지 ──
-   1) 대표색 단색 배경(데스크톱 상단 링크·모바일 링크 active): 배지를 흰 칩으로 반전.
-      파랑 배경 위 보라/주황은 서로 뭉개져서 안 읽힌다. */
-.navbar-nav-link.active .nav-badge-new,
+/* 활성 메뉴(칠 색 배경) 위 — 빨강 NEW 는 그대로 읽히고, 칠 색과 같은 BETA 만 흰 칩으로 뒤집는다 */
 .navbar-nav-link.active .nav-badge-beta,
-.navbar-offcanvas-link.active .nav-badge-new,
 .navbar-offcanvas-link.active .nav-badge-beta {
   --badge-bg: #fff;
-  --badge-edge: rgba(0, 0, 0, 0.24);
-  color: var(--badge-ink);
-  text-shadow: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.1),
-    0 1px 0 var(--badge-edge),
-    0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-/* 2) 옅은 틴트 배경(드롭다운 active 항목·모바일 그룹 트리거 active): 한 톤 진하게만 */
-.nav-dropdown-item.active .nav-badge-new,
-.nav-dropdown-item.active .nav-badge-beta,
-.navbar-offcanvas-trigger.active .nav-badge-new,
-.navbar-offcanvas-trigger.active .nav-badge-beta {
-  --badge-bg: var(--badge-bg-strong);
+  color: #1d1d1f;
 }
 
 /* Nav Dropdown */
@@ -1007,7 +990,7 @@ html {
 }
 
 .navbar-offcanvas-trigger.active {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   border-width: 1.5px;
   color: var(--color-primary);
 }
@@ -1170,9 +1153,9 @@ html {
 
 /* 앱 다운로드 버튼 — 마이페이지와 동일 형태, 대표색 채움 + 흰 글씨 */
 .navbar-app-btn {
-  color: #fff;
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
 }
 
 .navbar-app-btn:hover {
@@ -1181,9 +1164,9 @@ html {
 }
 
 [data-theme="dark"] .navbar-app-btn {
-  color: #fff;
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
 }
 
 /* Navbar Toggler */
@@ -1208,7 +1191,7 @@ html {
 }
 
 [data-theme="dark"] .navbar-offcanvas {
-  background-color: #1c2233;
+  background-color: #262629;
 }
 
 .navbar-offcanvas-header {
@@ -1262,13 +1245,13 @@ html {
 
 /* Offcanvas active - Unified Blue */
 .navbar-offcanvas-link.active {
-  color: #fff;
-  background-color: var(--color-primary);
+  color: var(--on-primary);
+  background-color: var(--primary-fill);
   font-weight: 600;
 }
 
 [data-theme="dark"] .navbar-offcanvas-link.active {
-  background-color: var(--color-primary);
+  background-color: var(--primary-fill);
 }
 
 /* ==========================================================================

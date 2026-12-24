@@ -81,7 +81,7 @@
 }
 
 .arrow:hover {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   color: var(--color-primary);
 }
 
@@ -115,11 +115,11 @@
 /* 올리면 테두리만 대표색으로 */
 .pkg:hover {
   color: var(--text-primary);
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 .pkg:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--primary-line);
   outline-offset: 2px;
 }
 
@@ -284,7 +284,7 @@
   font-weight: 800;
   color: #fff;
   /* 그림 위에 바로 쓴다 — 판이나 그라데이션 없이 글자 둘레에만 어두운 윤곽 */
-  text-shadow: 0 1px 2px rgba(10, 14, 22, 0.55);
+  text-shadow: 0 1px 2px rgba(15, 15, 17, 0.55);
 }
 
 .avatarNumbers {
@@ -299,7 +299,7 @@
   font-weight: 900;
   line-height: 1.05;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(10, 14, 22, 0.55);
+  text-shadow: 0 1px 2px rgba(15, 15, 17, 0.55);
 }
 
 .avatarDday {

@@ -43,7 +43,7 @@
 /* 내가 누른 표 — 카드 안에서 유일하게 포인트색 테두리가 채워진 알약이 된다 */
 .reactionBtnOn {
   background: var(--gc-input-bg, var(--input-bg));
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   color: var(--color-primary);
 }
 

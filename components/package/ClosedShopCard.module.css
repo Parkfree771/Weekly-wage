@@ -7,39 +7,39 @@
   border-radius: 12px;
   overflow: hidden;
   background: var(--card-bg);
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   box-shadow: var(--shadow-md);
 
   --cs-sky-top: #7cb8ef;
-  --cs-sky-bottom: #d6ebfb;
-  --cs-far: #c3d3e2;
+  --cs-sky-bottom: #e5e5ec;
+  --cs-far: #d0d0d5;
   --cs-wall: #e7e2d8;
   --cs-wall-shade: #c9c2b4;
   --cs-slab: #b9b2a5;
   --cs-hole: #5b5248;
-  --cs-roof: #3f4650;
+  --cs-roof: #43434c;
   --cs-cloth: #2f8f73;
   --cs-rebar: #a0522d;
   --cs-rubble: #c8c3ba;
   --cs-rubble-light: #e2ded6;
   --cs-ground: #9b968e;
   --cs-banner: #2a3a9c;
-  --cs-banner-text: #eef2ff;
+  --cs-banner-text: #f5f5f8;
   --cs-banner-hl: #fde047;
   --cs-barricade: #facc15;
-  --cs-barricade-text: #1f2937;
+  --cs-barricade-text: #29292d;
   --cs-link: #1e3a8a;
 }
 
 :global([data-theme="dark"]) .card {
   --cs-sky-top: #1e3a5f;
-  --cs-sky-bottom: #3b5b7d;
-  --cs-far: #2c3e52;
+  --cs-sky-bottom: #565662;
+  --cs-far: #3b3b43;
   --cs-wall: #8d877d;
   --cs-wall-shade: #6f6a62;
   --cs-slab: #6b655c;
   --cs-hole: #2a2622;
-  --cs-roof: #23272d;
+  --cs-roof: #26262a;
   --cs-cloth: #2a7a63;
   --cs-rebar: #c2713f;
   --cs-rubble: #7c776f;

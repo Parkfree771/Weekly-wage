@@ -72,9 +72,9 @@
   padding: 6px 12px;
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
-  background: var(--color-primary);
-  border: 1.5px solid var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
+  border: 1.5px solid var(--primary-fill);
   border-radius: 8px;
   cursor: pointer;
   outline: none;
@@ -123,8 +123,8 @@
 }
 
 .expSelectItemOn {
-  color: #fff;
-  background: var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
 }
 
 .headerRight {
@@ -249,7 +249,7 @@
 
 .expeditionTab.activeTab {
   color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
+  border-bottom-color: var(--primary-line);
 }
 
 .expeditionTab .tabBadge {
@@ -300,8 +300,8 @@
   padding: 10px 24px;
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
-  background: var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
   border: none;
   border-radius: 10px;
   cursor: pointer;
@@ -326,9 +326,9 @@
   padding: 6px 13px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #fff;
-  background: var(--color-primary);
-  border: 1.5px solid var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
+  border: 1.5px solid var(--primary-fill);
   border-radius: 8px;
   cursor: pointer;
   outline: none;
@@ -341,7 +341,7 @@
   font-weight: 600;
   color: var(--color-primary);
   background: transparent;
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 8px;
   cursor: pointer;
   outline: none;
@@ -366,9 +366,9 @@
 }
 
 .saveButton.hasChanges {
-  color: #fff;
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
 }
 
 /* 카드 공통 스타일 */
@@ -381,20 +381,20 @@
 
 /* 버튼 스타일 */
 .pageWrapper :global(.btn-primary) {
-  background-color: var(--color-primary) !important;
-  border: 1px solid var(--color-primary-dark) !important;
-  color: #fff !important;
+  background-color: var(--primary-fill) !important;
+  border: 1px solid var(--primary-fill-hover) !important;
+  color: var(--on-primary) !important;
   font-weight: 600 !important;
 }
 
 .pageWrapper :global(.btn-outline-primary) {
   color: var(--color-primary) !important;
-  border-color: var(--color-primary) !important;
+  border-color: var(--primary-line) !important;
 }
 
 .pageWrapper :global(.btn-outline-primary:hover) {
-  background-color: var(--color-primary) !important;
-  color: #fff !important;
+  background-color: var(--primary-fill) !important;
+  color: var(--on-primary) !important;
 }
 
 /* 이미지 로딩 표시 */
@@ -442,7 +442,7 @@
   flex-direction: column;
   gap: 0;
   background: var(--card-bg);
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 12px;
   padding: 14px;
   box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -1px 0 rgba(0,0,0,0.05);
@@ -460,7 +460,7 @@
 
 /* sideDaily — 상자 형태 블록 */
 .sideDaily {
-  background: #f5f6f8;
+  background: #f5f5f8;
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 10px;
   padding: 10px 12px;
@@ -619,11 +619,11 @@
 .sideMaterialTitle {
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
-  background: var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
   padding: 8px 14px;
   margin: -14px -14px 10px -14px;
-  border-bottom: 2px solid var(--color-primary);
+  border-bottom: 2px solid var(--primary-line);
 }
 
 .sideMaterialRow {
@@ -726,7 +726,7 @@
 }
 
 .footerDaily .dailyToday {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   background: var(--color-primary-light);
   color: var(--color-primary);
   box-shadow: none;
@@ -837,7 +837,7 @@
 .footerDaily.dailyCardX4 { border-color: #9333ea !important; border-width: 2px !important; box-shadow: none !important; }
 
 .footerDaily .dailyDayBtn:hover {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   background: var(--color-primary-light);
   color: var(--color-primary);
 }
@@ -885,7 +885,7 @@
   flex-direction: column;
   gap: 0;
   background: var(--card-bg);
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-top: none;
   border-radius: 0 0 12px 12px;
   padding: 10px 12px;
@@ -912,12 +912,12 @@
   justify-content: space-between;
   margin: -10px -12px 10px;
   padding: 8px 14px;
-  background: var(--color-primary);
+  background: var(--primary-fill);
   border: none;
-  border-bottom: 2px solid var(--color-primary);
+  border-bottom: 2px solid var(--primary-line);
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-primary);
   cursor: pointer;
 }
 
@@ -1040,7 +1040,7 @@
 /* 캐릭터 카드 */
 .characterCard {
   position: relative;
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 12px;
   overflow: hidden;
   background: var(--card-bg);
@@ -1054,7 +1054,7 @@
   align-items: center;
   padding: 10px 14px;
   border-bottom: 1px solid var(--border-color);
-  background: var(--color-primary);
+  background: var(--primary-fill);
 }
 
 .characterName {
@@ -1344,7 +1344,7 @@
   position: absolute;
   top: 28px;
   right: 4px;
-  background: rgba(30, 30, 35, 0.95);
+  background: rgba(31, 31, 34, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 6px;
   padding: 4px;
@@ -1384,7 +1384,7 @@
 
 /* 카던 카드 (이미지 없음, 텍스트만) */
 .chaosCard {
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  background: linear-gradient(135deg, #232325 0%, #28282c 50%, #0f3460 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1746,7 +1746,7 @@
 /* 각 컨텐츠 블록 — 독립 상자 */
 .dailyBlock {
   flex: 1;
-  background: rgba(10, 10, 30, 0.9);
+  background: rgba(19, 19, 21, 0.9);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 2px solid rgba(255, 255, 255, 0.2);
@@ -2053,8 +2053,8 @@
 }
 
 .moreGoldCheck :global(.form-check-input:checked) {
-  background-color: var(--color-primary) !important;
-  border-color: var(--color-primary) !important;
+  background-color: var(--primary-fill) !important;
+  border-color: var(--primary-fill) !important;
 }
 
 .moreGoldCheck :global(.form-check-label) {
@@ -2123,8 +2123,8 @@
 }
 
 .pageWrapper :global(.form-check-input:checked) {
-  background-color: var(--color-primary) !important;
-  border-color: var(--color-primary-dark) !important;
+  background-color: var(--primary-fill) !important;
+  border-color: var(--primary-fill-hover) !important;
 }
 
 /* 모달 스타일 */
@@ -2159,7 +2159,7 @@
 /* 선택된 캐릭터 리스트 (드래그 정렬) */
 .selectedList {
   margin-bottom: 12px;
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -2167,8 +2167,8 @@
 .selectedListTitle {
   font-size: 12px;
   font-weight: 700;
-  color: #fff;
-  background: var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
   padding: 6px 10px;
 }
 
@@ -2208,8 +2208,8 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
   font-size: 11px;
   font-weight: 700;
   display: flex;
@@ -2254,9 +2254,9 @@
 
 /* 골드 획득 캐릭터 지정 (최대 6) */
 .orderGoldActive {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
+  background: var(--primary-fill);
+  color: var(--on-primary);
+  border-color: var(--primary-fill);
 }
 
 .orderRepBtn:disabled {
@@ -2286,12 +2286,12 @@
 }
 
 .characterSelectItem.selected {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   background: var(--color-primary-light);
 }
 
 .characterSelectItem.selectedRep {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   background: var(--color-accent-light);
 }
 
@@ -2319,8 +2319,8 @@
 }
 
 .characterSelectItem.selected .selectCheckbox {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
 }
 
 .selectInfo {
@@ -2397,7 +2397,7 @@
   width: 100%;
   padding: 14px 24px;
   background: #fff;
-  border: 1px solid #dadce0;
+  border: 1px solid #dadae0;
   border-radius: 10px;
   font-size: 15px;
   font-weight: 500;
@@ -2679,7 +2679,7 @@
   margin-bottom: 16px;
   padding: 10px 14px;
   background: var(--card-bg);
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
 }
@@ -2703,7 +2703,7 @@
 }
 
 .commonDayToday {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 .commonDayLabel {
@@ -3627,8 +3627,8 @@
 
 /* 1줄/2줄 배지 — 카드의 줄 번호와 1:1 대응임을 드러낸다 */
 .raidEditRowBadge {
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
   font-size: 11px;
   font-weight: 700;
   padding: 2px 8px;
@@ -3675,7 +3675,7 @@
 
 /* 카드에 바로 보이는 칸 강조 */
 .raidEditSlotVisible {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 /* 섹션 아래 목록 소제목 */
@@ -3774,9 +3774,9 @@
 }
 
 .raidEditDiffActive {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 .raidEditDiffLv {

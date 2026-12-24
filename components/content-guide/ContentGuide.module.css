@@ -28,7 +28,7 @@
   aspect-ratio: 1 / 1;
   border-radius: 12px;
   overflow: hidden;
-  background: #0d0f16;
+  background: #111112;
 }
 
 .heroImgTall {
@@ -53,15 +53,15 @@
   align-items: center;
   overflow: hidden;
   border-radius: 8px;
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--primary-line);
   font-size: 0.86rem;
   font-weight: 800;
 }
 
 .releaseLabel {
   padding: 0.2rem 0.55rem;
-  color: #fff;
-  background: var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
 }
 
 .releaseDate {

@@ -19,6 +19,9 @@ export const HELL_GRADES: { grade: HellGrade; powerMin: number }[] = [
   { grade: 9, powerMin: 16100 },
 ];
 export const isHellGrade = (v: number): v is HellGrade => Number.isInteger(v) && v >= 1 && v <= 9;
+// 패키지·익스트림의 티켓 평가가 기본으로 보는 등급 — 전투력 9,600 구간. 지옥 보상 페이지의 기본 선택과 같다.
+// 패키지 상세에서는 보는 사람이 다른 구간으로 바꿀 수 있다(TicketTiers.grade).
+export const TICKET_GRADE: HellGrade = 7;
 // 표를 고르는 키 — 아이템 레벨(시즌4까지) 또는 전투력 등급(시즌5). 숫자 범위가 안 겹쳐 한 인자로 받는다.
 export type HellLevelKey = HellItemLevel | HellGrade;
 
@@ -353,17 +356,18 @@ export const HERO_GEM_IDS = HERO_GEMS.map((g) => g.id);
 export type HeroGemPick = { id: string; name: string; short: string; icon: string; price: number };
 
 // 각인서 관련 상수
-export const ENGRAVING_IDS = ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505'];
-// 비추적 유물 각인서 31종 평균가 합 — 2026-09-07 거래소 전일 평균 거래가로 갱신
-// (수집기가 Stats[0].AvgPrice 를 쓰므로 추적 12종과 같은 "전일 평균 거래가" 열을 기준으로 적는다)
-// (속전속결602.3 중갑532.8 마나흐름502.2 바리케이드499.2 정기흡수485.3 구슬동자472.8 안정339.4
-//  선수필승328.8 승부사300.5 급소236.2 정밀단도231.4 마나효율225.5 긴급구조189.9 추진력186.9
-//  시선집중157.3 분쇄109.2 번개의분노104.9 달인의저력84.7 약자무시61.9 강령술44.3 폭발물36.3 불굴20.6
-//  탈출의명수13.4 최마증12.8 에테르12.2 위기모면10.2 강화방패8.7
-//  + 목록에 안 뜬 3종은 직전 값 유지: 여신의가호2.5 굳은의지2.2 실드관통1.9)
-// 부러진뼈는 이번 레이드 특수로 14.6 → 1,861.9 로 튄 일시적인 값이라 직전 값(14.6)을 그대로 쓴다.
-// 나머지가 전반적으로 내려서 직전 6,130(2026-08-07) 대비 -299.
-export const NON_TRACKED_ENGRAVING_SUM = 5831;
+// 2026-12-24: 속전속결(65204005)이 시세 수집 종목에 들어와 고정값 목록에서 이쪽으로 옮겼다 (13종)
+export const ENGRAVING_IDS = ['65203905', '65200505', '65203305', '65201005', '65203505', '65202805', '65203005', '65203705', '65203405', '65204105', '65200605', '65201505', '65204005'];
+// 시세를 수집하지 않는 유물 각인서 30종의 가격 합 — 2026-12-24 거래소 '전일 평균 거래가' 열 기준
+// (수집기가 Stats[0].AvgPrice 를 쓰므로 위 추적 13종과 같은 열로 맞춘다).
+// 2부 패치(12-23) 직후 값이 크게 뛰어 직전 5,831(09-07) → 20,721. 속전속결은 추적 목록으로 옮겨 여기서 빠졌다.
+// 패치 직후라 전일 평균과 최저가가 많이 벌어진 종목이 있다(시선 집중 4,484.6 / 최저 16,900, 정밀 단도 6,387.1 / 최저 19,600) — 시세가 자리 잡으면 다시 받아 넣을 것.
+//   정밀 단도 6,387.1 · 시선 집중 4,484.6 · 정기 흡수 2,168.0 · 중갑 착용 1,062.8 · 바리케이드 1,039.2 · 마나의 흐름 840.8
+//   구슬동자 637.3 · 안정된 상태 613.9 · 긴급구조 566.7 · 추진력 549.9 · 마나 효율 증가 399.3 · 급소 타격 301.0
+//   달인의 저력 232.8 · 선수필승 220.8 · 승부사 212.7 · 부러진 뼈 170.6 · 약자 무시 139.8 · 번개의 분노 118.6
+//   에테르 포식자 99.3 · 강령술 97.6 · 분쇄의 주먹 84.5 · 최대 마나 증가 73.2 · 폭발물 전문가 39.4 · 탈출의 명수 33.6
+//   위기 모면 30.8 · 굳은 의지 28.8 · 강화 방패 27.9 · 실드관통 22.1 · 여신의 가호 19.7 · 불굴 18.3
+export const NON_TRACKED_ENGRAVING_SUM = 20721;
 export const TOTAL_ENGRAVINGS = 43;
 
 // 일반 재련 비용 - 계승 무기 20→21 기준 (참조 15회분) — 특수재련 단가 산출용
@@ -391,6 +395,9 @@ export const CHAOS_STONE_ARMOR_PRICE = 300;     // 정련된 혼돈의 돌(방�
 export const LEGENDARY_CARD_PACK_PRICE = 8000;  // 전설 카드팩 1개
 export const CELESTIAL_TICKET_PRICE = 3000;     // 천상 도전권 1개
 export const ENGRAVING_RECIPE_PRICE = 0;        // 각인 비법서 1개 — 시세 미확인(거래소 추적 종목 아님). 값이 정해지면 여기만 고친다
+// 값을 매길 수 없는 보상 — 화면에는 0골드가 아니라 '가치 모름'으로 보인다. 기댓값 계산에서는 후보 자리만 차지하고 0골드로 친다.
+// 가격이 정해지면 위 상수를 채우고 여기서 뺀다.
+export const UNKNOWN_VALUE_REWARDS = new Set(['각인 비법서']);
 
 // 팔찌 상수
 export const BRACELET_USEFUL_PROB = 0.002188;
@@ -580,7 +587,8 @@ export const TICKET_TIER_LABELS = ['0~9', '10~19', '20~29', '30~39', '40~49', '5
 // 패키지 티켓 평가에 쓰는 층(단계). 갤러리 카드·효율순 정렬은 항상 기본값이고,
 // 상세 페이지에서만 사용자가 바꿀 수 있다(localStorage 에 기억).
 // 큐브 티켓은 "6장 = 영웅 지옥 티켓 1장" 교환이라 영웅 층을 따른다.
-export type TicketTiers = { hellLegendary: number; hellHeroic: number; narakLegendary: number };
+// grade = 전투력 등급(시즌5). 없으면 TICKET_GRADE — 예전에 저장된 설정에는 이 값이 없다
+export type TicketTiers = { hellLegendary: number; hellHeroic: number; narakLegendary: number; grade?: HellGrade };
 export const DEFAULT_TICKET_TIERS: TicketTiers = { hellLegendary: 7, hellHeroic: 6, narakLegendary: 2 };
 
 /** 패키지 아이템 ID(fixed_…)가 지옥/나락/큐브 티켓이면 1장 가치, 아니면 null */
@@ -592,10 +600,10 @@ export function calcTicketUnitByItemId(
   noPeon: boolean = false,
 ): number | null {
   switch (itemId) {
-    case 'fixed_hell-legendary-ticket': return calcTicketAverage('hell', tiers.hellLegendary, prices, bcRate, true, noPeon);
-    case 'fixed_hell-heroic-ticket': return calcTicketAverage('hell', tiers.hellHeroic, prices, bcRate, true, noPeon);
-    case 'fixed_naraka-legendary-ticket': return calcTicketAverage('narak', tiers.narakLegendary, prices, bcRate, true, noPeon);
-    case 'fixed_cube-ticket': return calcTicketAverage('hell', tiers.hellHeroic, prices, bcRate, true, noPeon) / 6;
+    case 'fixed_hell-legendary-ticket': return calcTicketAverage('hell', tiers.hellLegendary, prices, bcRate, true, noPeon, tiers.grade);
+    case 'fixed_hell-heroic-ticket': return calcTicketAverage('hell', tiers.hellHeroic, prices, bcRate, true, noPeon, tiers.grade);
+    case 'fixed_naraka-legendary-ticket': return calcTicketAverage('narak', tiers.narakLegendary, prices, bcRate, true, noPeon, tiers.grade);
+    case 'fixed_cube-ticket': return calcTicketAverage('hell', tiers.hellHeroic, prices, bcRate, true, noPeon, tiers.grade) / 6;
     default: return null;
   }
 }
@@ -658,7 +666,9 @@ export function calcBoxExpectedGold(
   return Math.floor(calcPickBestExpected(values, boxCount));
 }
 
-// 티켓(열쇠) 1장 골드 가치 = 상자 3개 중 택1 기댓값 — 패키지·익스트림의 티켓 평가는 1750 표 고정이라 레벨 인자를 두지 않는다
+// 티켓(열쇠) 1장 골드 가치 = 상자 3개 중 택1 기댓값.
+// 패키지·익스트림의 티켓 평가는 시즌5 표를 본다 — 등급을 안 넘기면 TICKET_GRADE(전투력 9,600 구간).
+// 층(단계)은 DEFAULT_TICKET_TIERS: 전설 지옥 70~79층 / 영웅 지옥 60~69층 / 전설 나락 20~29층, 큐브 티켓 6장 = 영웅 지옥 1장.
 export function calcTicketAverage(
   mode: 'hell' | 'narak',
   tier: number,
@@ -666,6 +676,7 @@ export function calcTicketAverage(
   bcRate: number,
   excludeAbilityStone: boolean = true,
   noPeon: boolean = false,
+  grade: HellGrade = TICKET_GRADE,
 ): number {
-  return calcBoxExpectedGold(mode, tier, prices, bcRate, { excludeAbilityStone, noPeon });
+  return calcBoxExpectedGold(mode, tier, prices, bcRate, { excludeAbilityStone, noPeon, level: grade });
 }

@@ -100,7 +100,7 @@
 .commonRateGroup {
   display: flex;
   flex-direction: column;
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 10px;
   background: var(--card-bg);
   overflow: hidden;
@@ -196,7 +196,7 @@
 
 .commonRateInput:focus {
   outline: none;
-  border-bottom-color: var(--color-primary);
+  border-bottom-color: var(--primary-line);
 }
 
 /* 상자 맨 아래 상태 띠 — "공통 환율 적용 중" 라벨 + 해제 버튼 (적용 중일 때만) */
@@ -292,7 +292,7 @@
 }
 
 .liveBtn:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--primary-line);
   outline-offset: 2px;
 }
 
@@ -551,7 +551,7 @@
   background-repeat: no-repeat;
   background-position: right 0.6rem center;
   background-size: 10px 7px;
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 8px;
   color: var(--color-primary-dark);
   padding: 0.42rem 1.8rem 0.42rem 0.7rem;
@@ -574,7 +574,7 @@
 }
 
 .filterSelect:focus {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   outline: none;
   box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
 }
@@ -594,8 +594,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: #fff;
-  background: var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
   border: none;
   border-radius: 8px;
   padding: 0.5rem 1.2rem;
@@ -605,8 +605,8 @@
 }
 
 .registerLink:hover {
-  background: var(--color-primary-dark);
-  color: #fff;
+  background: var(--primary-fill-hover);
+  color: var(--on-primary);
 }
 
 /* 갤러리 그리드 */
@@ -719,7 +719,7 @@
 }
 
 .pageBtn:hover:not(:disabled) {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   color: var(--color-accent);
 }
 
@@ -729,15 +729,15 @@
 }
 
 .pageBtnActive {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 /* 현재 페이지 버튼은 다시 눌러도 아무 일 없지만(handlePageChange 가 무시) 흐려지면 안 된다 */
 .pageBtnActive:hover:not(:disabled) {
   color: #fff;
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 .pageGap {
@@ -996,7 +996,7 @@
 }
 
 .quantityInput:focus {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   outline: none;
   box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.15);
 }
@@ -1062,7 +1062,7 @@
 }
 
 .formInput:focus {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   outline: none;
   box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
 }
@@ -1086,20 +1086,20 @@
 }
 
 .typeButton:hover {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   color: var(--color-accent);
 }
 
 .typeButtonActive {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 .typeButtonActive:hover {
-  background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-  color: #fff;
+  background: var(--primary-fill-hover);
+  border-color: var(--primary-fill-hover);
+  color: var(--on-primary);
 }
 
 /* 가격 통화 토글 */
@@ -1125,20 +1125,20 @@
 }
 
 .priceCurrencyBtn:hover {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   color: var(--color-accent);
 }
 
 .priceCurrencyBtnActive {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 .priceCurrencyBtnActive:hover {
-  background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-  color: #fff;
+  background: var(--primary-fill-hover);
+  border-color: var(--primary-fill-hover);
+  color: var(--on-primary);
 }
 
 .bcPriceRow {
@@ -1243,7 +1243,7 @@
 }
 
 .salePeriodInput:focus {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   outline: none;
   box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
 }
@@ -1415,8 +1415,8 @@
 }
 
 .tradeModeBtnActive {
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 /* 페온 가치 제거 토글 — 환율 카드 아래 한 줄 */
@@ -1453,7 +1453,7 @@
 }
 
 .ratioInput:focus {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   outline: none;
   box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
 }
@@ -1474,9 +1474,9 @@
 
 /* 등록 버튼 */
 .registerButton {
-  color: #fff;
-  background: var(--color-primary);
-  border: 2px solid var(--color-primary);
+  color: var(--on-primary);
+  background: var(--primary-fill);
+  border: 2px solid var(--primary-fill);
   border-radius: 10px;
   padding: 0.6rem 2rem;
   font-size: 0.95rem;
@@ -1486,8 +1486,8 @@
 }
 
 .registerButton:hover {
-  background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
+  background: var(--primary-fill-hover);
+  border-color: var(--primary-fill-hover);
 }
 
 .registerButton:disabled {
@@ -1667,7 +1667,7 @@
 }
 
 .typeBadgeNormal {
-  background: rgba(107, 114, 128, 0.12);
+  background: rgba(110, 110, 125, 0.12);
   color: var(--text-muted);
 }
 
@@ -1946,12 +1946,12 @@
 }
 
 .itemCardCheckLabel:hover .itemCardCheckBox {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 .itemCardCheckInput:checked + .itemCardCheckBox {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
 }
 
 .itemCardCheckIcon {
@@ -2187,7 +2187,7 @@
 }
 
 .itemCardChoiceBtnActive {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   background: rgba(249, 115, 22, 0.08);
   color: var(--text-primary);
   font-weight: 600;
@@ -2212,7 +2212,7 @@
 }
 
 .itemCardChoiceSelect:focus {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   outline: none;
 }
 
@@ -2244,7 +2244,7 @@
 .detailCard {
   position: relative;
   background: var(--card-bg);
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   border-radius: 12px;
   padding: 1.25rem;
   overflow: hidden;
@@ -2257,7 +2257,7 @@
   left: 0;
   right: 0;
   height: 4px;
-  background: var(--color-primary);
+  background: var(--primary-fill);
   border-radius: 12px 12px 0 0;
 }
 
@@ -2427,7 +2427,7 @@
 }
 
 .resultRateInput:focus-within {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 .resultRateIcon {
@@ -2548,7 +2548,7 @@
   border-radius: 6px;
   font-size: 0.72rem;
   font-weight: 600;
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--primary-line);
   cursor: pointer;
   text-decoration: none;
   background: var(--card-bg);
@@ -2558,8 +2558,8 @@
 }
 
 .editBtn:hover {
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 .deleteBtn {
@@ -3172,13 +3172,13 @@
 
 .choiceOptionSelected {
   background: rgba(249, 115, 22, 0.08);
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   color: var(--text-primary);
   font-weight: 600;
 }
 
 .choiceOptionSelected::before {
-  background: var(--color-primary);
+  background: var(--primary-fill);
 }
 
 .choiceOptionIcon {
@@ -3238,7 +3238,7 @@
 }
 
 .choiceSelect:focus {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   outline: none;
 }
 
@@ -3324,7 +3324,7 @@
 
 .catalogSearch:focus {
   outline: none;
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
 }
 
@@ -3392,9 +3392,9 @@
 
 .catalogTabActive,
 .catalogTabActive:hover {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: #fff;
+  border-color: var(--primary-fill);
+  background: var(--primary-fill);
+  color: var(--on-primary);
   box-shadow: 0 2px 6px -1px rgba(249, 115, 22, 0.45);
 }
 
@@ -3419,7 +3419,7 @@
 .catalogSectionTitle {
   margin: 0;
   padding-left: 0.6rem;
-  border-left: 3px solid var(--color-primary);
+  border-left: 3px solid var(--primary-line);
   font-size: 0.95rem;
   font-weight: 800;
   line-height: 1.2;
@@ -3485,7 +3485,7 @@
 }
 
 .catalogEmptyBtn:hover {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   color: var(--color-accent);
 }
 
@@ -3512,7 +3512,7 @@
 }
 
 .availableItem:hover {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   background: rgba(249, 115, 22, 0.05);
   box-shadow: var(--shadow-md);
   transform: translateY(-1px);
@@ -3531,8 +3531,8 @@
   height: 20px;
   padding: 0 5px;
   border-radius: 10px;
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
   font-size: 0.7rem;
   font-weight: 700;
   display: flex;
@@ -3811,7 +3811,7 @@
 }
 
 .gachaItemCardHighlight {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   background: rgba(249, 115, 22, 0.08);
   box-shadow: 0 0 16px rgba(249, 115, 22, 0.35);
 }
@@ -3977,8 +3977,8 @@
   padding: 1rem 2rem;
   font-size: 1.3rem;
   font-weight: 800;
-  color: #fff;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: var(--on-primary);
+  background: linear-gradient(135deg, var(--primary-fill), var(--primary-fill-hover));
   border: none;
   border-radius: 10px;
   cursor: pointer;
@@ -4072,14 +4072,14 @@
   font-weight: 700;
   color: var(--color-accent);
   background: transparent;
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--primary-line);
   border-radius: 10px;
   cursor: pointer;
 }
 
 .gachaRerollButton:hover {
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 /* ─── 10회 가챠 버튼 ─── */
@@ -4398,7 +4398,7 @@
 }
 
 .azenaChip:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--primary-line);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -4456,7 +4456,7 @@
 }
 
 .azenaTile:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--primary-line);
   outline-offset: 2px;
   border-radius: 8px;
 }

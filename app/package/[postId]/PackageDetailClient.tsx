@@ -22,6 +22,10 @@ import {
   isTicketItemId,
   DEFAULT_TICKET_TIERS,
   TICKET_TIER_LABELS,
+  TICKET_GRADE,
+  HELL_GRADES,
+  isHellGrade,
+  type HellGrade,
   type TicketTiers,
 } from '@/lib/hell-reward-calc';
 import {
@@ -212,12 +216,15 @@ function BenefitBadge({ v }: { v: number }) {
 
 // 티켓 층 선택 — 글에 해당 티켓이 있을 때만 그 항목을 그린다. 큐브 티켓은 영웅 층을 따른다.
 const TICKET_TIERS_LS_KEY = 'pkgTicketTiers';
-const TICKET_TIER_KEY: Record<string, keyof TicketTiers> = {
+type TicketTierKey = 'hellLegendary' | 'hellHeroic' | 'narakLegendary';
+const TICKET_TIER_KEY: Record<string, TicketTierKey> = {
   'fixed_hell-legendary-ticket': 'hellLegendary',
   'fixed_hell-heroic-ticket': 'hellHeroic',
   'fixed_cube-ticket': 'hellHeroic',
   'fixed_naraka-legendary-ticket': 'narakLegendary',
 };
+// 전투력 구간 라벨 — 그 구간의 전투력 하한 (지옥 보상 페이지 버튼과 같은 숫자)
+const HELL_GRADE_LABELS = HELL_GRADES.map(({ powerMin }) => powerMin.toLocaleString('ko-KR'));
 const isValidTier = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < TICKET_TIER_LABELS.length;
 function readTicketTiers(): TicketTiers {
   try {
@@ -228,6 +235,8 @@ function readTicketTiers(): TicketTiers {
       hellLegendary: isValidTier(o?.hellLegendary) ? o.hellLegendary : DEFAULT_TICKET_TIERS.hellLegendary,
       hellHeroic: isValidTier(o?.hellHeroic) ? o.hellHeroic : DEFAULT_TICKET_TIERS.hellHeroic,
       narakLegendary: isValidTier(o?.narakLegendary) ? o.narakLegendary : DEFAULT_TICKET_TIERS.narakLegendary,
+      // 전투력 구간 — 저장값이 없으면(예전 설정) 기본 구간
+      grade: isHellGrade(o?.grade) ? o.grade : TICKET_GRADE,
     };
   } catch {
     return DEFAULT_TICKET_TIERS;
@@ -342,9 +351,18 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
   useEffect(() => { setTicketTiers(readTicketTiers()); }, []);
   // 페온 가치 제거 — 갤러리 카드와 같은 뷰어 설정(localStorage). 젬·티켓·페온·어빌리티스톤 키트의 페온 몫이 0이 된다
   const [noPeon, setNoPeon] = useNoPeon();
-  const updateTicketTier = (key: keyof TicketTiers, tier: number) => {
+  const updateTicketTier = (key: 'hellLegendary' | 'hellHeroic' | 'narakLegendary', tier: number) => {
     setTicketTiers((prev) => {
       const next = { ...prev, [key]: tier };
+      try { localStorage.setItem(TICKET_TIERS_LS_KEY, JSON.stringify(next)); } catch { /* 사생활 모드 */ }
+      return next;
+    });
+  };
+  // 전투력 구간 — 티켓 종류와 무관하게 하나만 둔다(내 캐릭터의 구간이라 티켓마다 다를 수 없다)
+  const ticketGrade: HellGrade = ticketTiers.grade ?? TICKET_GRADE;
+  const updateTicketGrade = (grade: HellGrade) => {
+    setTicketTiers((prev) => {
+      const next = { ...prev, grade };
       try { localStorage.setItem(TICKET_TIERS_LS_KEY, JSON.stringify(next)); } catch { /* 사생활 모드 */ }
       return next;
     });
@@ -1032,25 +1050,43 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
   // 층별 티켓 1장 가치 — 셀렉트 항목마다 가격을 같이 보여준다. 11층 × 3종, 시세·환율이 바뀔 때만 다시 센다
   const ticketTierPrices = useMemo(() => {
     const table = (mode: 'hell' | 'narak') =>
-      TICKET_TIER_LABELS.map((_, i) => (bcRate > 0 ? calcTicketAverage(mode, i, latestPrices, bcRate, true, noPeon) : 0));
+      TICKET_TIER_LABELS.map((_, i) => (bcRate > 0 ? calcTicketAverage(mode, i, latestPrices, bcRate, true, noPeon, ticketGrade) : 0));
     const hell = table('hell');
-    return { hellLegendary: hell, hellHeroic: hell, narakLegendary: table('narak') } as Record<keyof TicketTiers, number[]>;
-  }, [latestPrices, bcRate, noPeon]);
+    return { hellLegendary: hell, hellHeroic: hell, narakLegendary: table('narak') } as Record<TicketTierKey, number[]>;
+  }, [latestPrices, bcRate, noPeon, ticketGrade]);
 
   // 티켓 아이템 카드 안 층 선택 — 티켓이 아니면 null. 큐브 티켓은 영웅 지옥 층을 같이 쓴다(1장 = 영웅 티켓 1/6)
   const renderTicketTierSelect = (itemId: string, itemName: string) => {
     const key = TICKET_TIER_KEY[itemId];
     if (!key) return null;
     const div = itemId === 'fixed_cube-ticket' ? 6 : 1;
+    // 전투력 구간 목록의 가격 — 지금 고른 층에서 구간마다 1장 가치
+    const mode = key === 'narakLegendary' ? 'narak' : 'hell';
+    const gradePrices = pricesReady && bcRate > 0
+      ? HELL_GRADES.map(({ grade }) => calcTicketAverage(mode, ticketTiers[key], latestPrices, bcRate, true, noPeon, grade) / div)
+      : [];
     return (
-      <TicketTierPicker
-        className={styles.itemCardTier}
-        labels={TICKET_TIER_LABELS}
-        prices={pricesReady ? ticketTierPrices[key].map((p) => p / div) : []}
-        value={ticketTiers[key]}
-        onChange={(t) => updateTicketTier(key, t)}
-        name={itemName}
-      />
+      <div className={styles.itemCardTier} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.35rem' }}>
+        <TicketTierPicker
+          labels={HELL_GRADE_LABELS}
+          prices={gradePrices}
+          value={ticketGrade - 1}
+          onChange={(i) => updateTicketGrade(HELL_GRADES[i].grade)}
+          name={itemName}
+          unit=""
+          prefix="전투력 "
+          head="전투력"
+          pillPrice={false}
+          title="전투력 구간마다 지옥 보상 수량이 다르다 — 내 캐릭터의 구간"
+        />
+        <TicketTierPicker
+          labels={TICKET_TIER_LABELS}
+          prices={pricesReady ? ticketTierPrices[key].map((p) => p / div) : []}
+          value={ticketTiers[key]}
+          onChange={(t) => updateTicketTier(key, t)}
+          name={itemName}
+        />
+      </div>
     );
   };
 

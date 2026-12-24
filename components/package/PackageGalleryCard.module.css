@@ -18,7 +18,7 @@
   --gc-input-bg: var(--card-body-bg-blue);
   --gc-shadow: var(--shadow-md);
 
-  border: 1.5px solid var(--color-primary);
+  border: 1.5px solid var(--primary-line);
   box-shadow: var(--gc-shadow);
 
   /* 화면 밖 카드는 레이아웃·페인트를 통째로 건너뛴다 — "더 보기"로 카드가 수백 장
@@ -287,14 +287,14 @@
   line-height: 1.2;
   text-align: center;
   color: #fff;
-  background: #334155;
+  background: #404048;
   border-radius: 0 0 9px 9px;
   white-space: nowrap;
 }
 
 :global([data-theme="dark"]) .itemProbBadge {
-  color: #0f172a;
-  background: #cbd5e1;
+  color: #1b1b1e;
+  background: #d4d4d8;
 }
 
 /* ─── 구성품 이름표 — 올려놓았을 때만 ───
@@ -563,7 +563,7 @@
 
 /* 고른 표시는 확정 구성품과 같은 체크박스(.itemCheckBoxChecked)를 그대로 쓴다 — 색도 --color-accent 로 같다 */
 .bonusCell:hover .itemCheckBox {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 /* 체크박스 (아이콘 우상단 오버레이) */
@@ -583,12 +583,12 @@
 }
 
 .itemCheckBoxChecked {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
 }
 
 .itemCell:hover .itemCheckBox {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 .itemCheckIcon {
@@ -878,7 +878,7 @@
 .shareSeg {
   min-width: 0;
   flex: 0 0 auto;
-  background: var(--seg-color, var(--color-primary));
+  background: var(--seg-color, var(--primary-fill));
 }
 
 /* 환산 줄 왼쪽 현금 숫자 — 현금은 검정 bold (골드 금색과 명확히 구분) */
@@ -940,7 +940,7 @@
 }
 
 .bottomRate:focus-within {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 /* 하단 줄에서는 환율 입력의 상자(배경·테두리)를 빼고 인라인으로 컴팩트하게 */
@@ -1097,7 +1097,7 @@
 }
 
 .rateRow:focus-within {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 .rateIconGold {
@@ -1158,7 +1158,7 @@
 
 /* ─── 가챠 아이템 셀 상태 ─── */
 .itemCellHighlight {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
   box-shadow: 0 0 10px rgba(249, 115, 22, 0.5);
   transition: none;
 }
@@ -1207,8 +1207,8 @@
   padding: 0.55rem;
   font-size: 0.9rem;
   font-weight: 800;
-  color: #fff;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: var(--on-primary);
+  background: linear-gradient(135deg, var(--primary-fill), var(--primary-fill-hover));
   border: none;
   border-radius: 10px;
   cursor: pointer;
@@ -1280,7 +1280,7 @@
   font-weight: 700;
   color: var(--color-accent);
   background: transparent;
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--primary-line);
   border-radius: 5px;
   cursor: pointer;
 }
@@ -1685,9 +1685,9 @@
 
 /* 열린 동안은 눌린 상태 — 테두리 색 그대로 안까지 채운다 (발 줄 반응 알약과 같은 문법) */
 .chartBadgeBtnOpen {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  border-color: var(--primary-fill);
+  color: var(--on-primary);
 }
 
 /* 해제/복원 — 머리 줄의 부차 동작이라 회색 알약. 판매 종료 카드에서만 뜬다 */
@@ -1812,7 +1812,7 @@
 /* 툴팁 — 시세 차트 툴팁과 같은 문법 (카드 배경 + 라인색 테두리 + 진한 숫자) */
 .chartTooltip {
   background: var(--card-bg);
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--primary-line);
   border-radius: 8px;
   padding: 0.45rem 0.65rem;
   box-shadow: var(--shadow-md);

@@ -1,0 +1,263 @@
+/* 지옥 보상 — 카드를 누르면 열리는 상세 패널.
+   배치: 머리(그림 · 이름 · 수량 | 합계) / 상자 보상 줄 | 층 기본 보상 줄.
+   계산 근거를 문장 한 덩어리로 적지 않고 "무엇 몇 개 · 개당 얼마 → 얼마" 한 줄씩 세운다.
+   색 · 서체는 페이지가 쓰는 변수만 쓴다(hell-reward.module.css 와 같은 것). */
+
+.panel {
+  /* 목록 그리드의 한 칸이 아니라 줄 전체 — 펼친 카드가 속한 줄 바로 아래에 열린다 */
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem 1.05rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+}
+
+/* ─── 머리 — 무엇을 받는지 + 그래서 얼마인지 ─── */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.headInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.headName {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headQty {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.headTotal {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+}
+
+.headTotalLabel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.headTotalVal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--gold-text);
+  white-space: nowrap;
+}
+
+/* 값을 매길 수 없는 보상 */
+.unknown {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+/* ─── 본문 — 상자 보상 | 층 기본 보상 ─── */
+.groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem 1.4rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* 묶음이 하나뿐이면(나락) 전체 폭 */
+.groups > :only-child {
+  grid-column: 1 / -1;
+}
+
+.group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-bottom: 0.35rem;
+}
+
+.groupTitle {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.groupSub {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.groupSum {
+  margin-left: auto;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* 한 줄 = 그림 · (무엇 몇 개 / 개당 얼마) · 골드 */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 52px;
+  padding: 0.4rem 0.65rem;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+}
+
+.row + .row {
+  margin-top: 0.35rem;
+}
+
+.rowIcon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.rowLabel {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowFormula {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowGold {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* 숫자 서체 — 페이지의 골드 숫자와 같은 Outfit 스택 */
+.headTotalVal,
+.groupSum,
+.rowGold {
+  font-family: var(--font-num), var(--font-mono), 'Noto Sans KR', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 768px) {
+  .panel {
+    gap: 0.75rem;
+    padding: 0.85rem 0.8rem 0.9rem;
+  }
+
+  .groups {
+    grid-template-columns: 1fr;
+    padding-top: 0.75rem;
+  }
+
+  .headName {
+    font-size: 0.98rem;
+  }
+
+  .headTotalVal {
+    font-size: 1.25rem;
+  }
+
+  .row {
+    gap: 0.5rem;
+    padding: 0.4rem 0.5rem;
+  }
+
+  .rowIcon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .rowLabel {
+    font-size: 0.86rem;
+  }
+
+  .rowGold {
+    font-size: 0.92rem;
+  }
+}
+
+/* ─── 전투력 구간 고르기 — 설정 패널의 한 줄 (상세 패널은 아니지만 페이지 CSS 를 건드리지 않으려고 여기 둔다) ───
+   칸 모양 · 눌린 색은 페이지 CSS 의 segBtn 그대로, 여기서는 배열과 여백만 잡는다 */
+.gradeTrack {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+}
+
+/* 페이지 CSS 의 .segBtn 과 같은 무게라 불러오는 순서에 따라 질 수 있다 — 한 단계 올려 둔다 */
+.gradeTrack .gradeBtn {
+  padding: 0.7rem 0.3rem;
+  font-size: 1rem;
+}
+
+@media (max-width: 768px) {
+  /* 9칸을 한 줄에 넣으면 숫자가 잘린다 — 5칸 + 4칸 */
+  .gradeTrack {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .gradeTrack .gradeBtn {
+    padding: 0.6rem 0.2rem;
+    font-size: 0.92rem;
+  }
+}

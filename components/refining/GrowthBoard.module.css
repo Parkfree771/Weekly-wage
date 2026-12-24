@@ -34,13 +34,13 @@
 
 [data-theme="dark"] .page {
   --ink: #f5f5f7;
-  --ink-2: #a1a1a6;
-  --ink-3: #6e6e73;
+  --ink-2: #aeaeb2;
+  --ink-3: #8e8e93;
   --ground: #000000;
   --surface: #1c1c1e;
   --fill: #2c2c2e;
   --fill-2: #3a3a3c;
-  --line: rgba(255, 255, 255, 0.18);
+  --line: #38383a;
   --accent: #f5f5f7;
   --on-accent: #000000;
   --blue: #2997ff;
@@ -49,7 +49,7 @@
   --red: #ff453a;
   --gold: #f5c542;
   --purple: #bf8bff;
-  --lift: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --lift: 0 0 0 1px #2c2c2e, 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 /* PC(≥1024px)는 body 가 zoom 0.85 로 줄어 있어(globals.css) 이 판의 글자 · 칸이 전부 작게 보였다.

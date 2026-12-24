@@ -24,11 +24,11 @@
 
 .pill:hover,
 .pillOpen {
-  border-color: var(--color-primary);
+  border-color: var(--primary-line);
 }
 
 .pill:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--primary-line);
   outline-offset: 2px;
 }
 

@@ -19,6 +19,16 @@ type Props = {
   /** 버튼에 붙는 짧은 이름 (툴팁·접근성) */
   name: string;
   className?: string;
+  /** 아래 넷은 층이 아닌 것(전투력 구간)을 고를 때만 넘긴다. 안 넘기면 층 선택 그대로다 */
+  /** 라벨 뒤에 붙는 말 (기본 '층') */
+  unit?: string;
+  /** 알약 라벨 앞에 붙는 말 (예: '전투력 ') */
+  prefix?: string;
+  /** 목록 첫 열 머리 · 접근성 이름 (기본 '층' / '층수') */
+  head?: string;
+  /** 알약에 가격을 같이 적을지 (기본 true) */
+  pillPrice?: boolean;
+  title?: string;
 };
 
 const fmt = (n: number) => Math.floor(n).toLocaleString('ko-KR');
@@ -26,7 +36,8 @@ const ROW_H = 32;
 const PAD = 8;
 const GAP = 4;
 
-export default function TicketTierPicker({ labels, prices, value, onChange, name, className }: Props) {
+export default function TicketTierPicker({ labels, prices, value, onChange, name, className, unit = '층', prefix = '', head = '층', pillPrice = true, title = '층마다 지옥 보상 기댓값이 다르다 — 이 티켓을 쓸 층' }: Props) {
+  const what = head === '층' ? '층수' : head;
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -102,11 +113,11 @@ export default function TicketTierPicker({ labels, prices, value, onChange, name
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${name} 층수 선택`}
-        title="층마다 지옥 보상 기댓값이 다르다 — 이 티켓을 쓸 층"
+        aria-label={`${name} ${what} 선택`}
+        title={title}
       >
-        <span className={styles.pillTier}>{labels[value]}층</span>
-        {hasPrice && <span className={styles.pillPrice}>{fmt(prices[value])}G</span>}
+        <span className={styles.pillTier}>{prefix}{labels[value]}{unit}</span>
+        {hasPrice && pillPrice && <span className={styles.pillPrice}>{fmt(prices[value])}G</span>}
         <span className={styles.chevron} aria-hidden="true" />
       </button>
 
@@ -116,11 +127,11 @@ export default function TicketTierPicker({ labels, prices, value, onChange, name
           className={`${styles.list} ${pos.up ? styles.listUp : ''}`}
           style={{ top: pos.top, left: pos.left, width: pos.width }}
           role="listbox"
-          aria-label={`${name} 층수`}
+          aria-label={`${name} ${what}`}
           onKeyDown={onListKey}
         >
           <div className={styles.head}>
-            <span>층</span>
+            <span>{head}</span>
             {hasPrice && <span>1장 가치</span>}
           </div>
           {labels.map((label, i) => {
@@ -135,7 +146,7 @@ export default function TicketTierPicker({ labels, prices, value, onChange, name
                 className={`${styles.row} ${selected ? styles.rowOn : ''}`}
                 onClick={() => pick(i)}
               >
-                <span className={styles.rowTier}>{label}층</span>
+                <span className={styles.rowTier}>{label}{unit}</span>
                 {hasPrice && <span className={styles.rowPrice}>{fmt(prices[i])}G</span>}
               </button>
             );

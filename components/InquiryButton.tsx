@@ -150,7 +150,7 @@ export default function InquiryButton({
                   onClick={close}
                   style={{
                     padding: '8px 20px', borderRadius: '8px', border: 'none',
-                    background: 'var(--color-primary)', color: '#fff', fontWeight: 700, cursor: 'pointer',
+                    background: 'var(--primary-fill)', color: 'var(--on-primary)', fontWeight: 700, cursor: 'pointer',
                   }}
                 >
                   닫기
@@ -180,7 +180,7 @@ export default function InquiryButton({
                     disabled={status === 'sending'}
                     style={{
                       padding: '8px 20px', borderRadius: '8px', border: 'none',
-                      background: 'var(--color-primary)', color: '#fff', fontWeight: 700,
+                      background: 'var(--primary-fill)', color: 'var(--on-primary)', fontWeight: 700,
                       cursor: status === 'sending' ? 'default' : 'pointer',
                       opacity: status === 'sending' ? 0.7 : 1,
                     }}

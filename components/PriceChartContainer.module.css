@@ -63,7 +63,7 @@
 
 .catTab:focus-visible,
 .itemRow:focus-visible {
-  outline: 2px solid var(--cat, var(--color-primary));
+  outline: 2px solid var(--cat, var(--primary-line));
   outline-offset: 2px;
 }
 
@@ -214,19 +214,19 @@
 }
 
 .catTile:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--primary-line);
   outline-offset: 2px;
 }
 
 .catTileOn,
 .catTileOn:hover {
-  background: var(--color-primary);
+  background: var(--primary-fill);
   box-shadow: none;
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .catTileOn .catTileText small {
-  color: #dbe1fa;
+  color: #e8e8ed;
 }
 
 .itemRow {
@@ -323,7 +323,7 @@
 
 .segBtn:focus-visible,
 .toggleBtn:focus-visible {
-  outline: 2px solid var(--cat, var(--color-primary));
+  outline: 2px solid var(--cat, var(--primary-line));
   outline-offset: 2px;
 }
 

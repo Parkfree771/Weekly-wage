@@ -68,7 +68,7 @@
   cursor: pointer;
 }
 
-.growBtns button:hover:not(:disabled), .modes button:hover { border-color: var(--color-primary); }
+.growBtns button:hover:not(:disabled), .modes button:hover { border-color: var(--primary-line); }
 .growBtns button:disabled { opacity: 0.35; cursor: default; }
 
 .growResult {
@@ -110,7 +110,7 @@
 
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 360px; }
 .modes button { font-family: inherit; font-size: 0.95rem; }
-.modes .modeOn, .modes .modeOn:hover { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+.modes .modeOn, .modes .modeOn:hover { border-color: var(--primary-fill); background: var(--primary-fill); color: var(--on-primary); }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin: 0; }
 .stats div { display: flex; flex-direction: column; gap: 4px; padding: 0.85rem 1rem; border-radius: 12px; background: var(--color-primary-light); }
@@ -121,7 +121,7 @@
 
 /* 등급별 확률 막대 — 칸 너비가 확률 */
 .gradeBar { display: flex; border-radius: 10px; overflow: hidden; }
-.gradeBar span { min-width: 0; padding: 0.45rem 0.2rem; font-size: 0.78rem; font-weight: 800; color: #14161b; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.gradeBar span { min-width: 0; padding: 0.45rem 0.2rem; font-size: 0.78rem; font-weight: 800; color: #171718; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 
 @media (max-width: 700px) {
   .grow { grid-template-columns: 1fr; }

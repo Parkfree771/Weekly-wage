@@ -151,15 +151,15 @@
 
 .profileImage {
   border-radius: 50%;
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--primary-line);
 }
 
 .profilePlaceholder {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--primary-fill);
+  color: var(--on-primary);
   display: flex;
   align-items: center;
   justify-content: center;

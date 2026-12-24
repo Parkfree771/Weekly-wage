@@ -231,12 +231,12 @@ const STONE_KIT_CONTENTS: CraftContent[] = [
 
 // 희귀 지옥 열쇠 — 패키지가 영웅·전설 티켓을 매기는 그 함수(calcTicketAverage)를 그대로 쓴다.
 // 패키지는 영웅 6단계(60~69층)·전설 7단계(70~79층)를 기본으로 잡는데, 희귀는 그보다 낮은
-// 4단계(40~49층) 1750 지옥 평균으로 본다. 상자 3개 중 택 1 기댓값이라 목록 평균이 아니다.
+// 4단계(40~49층) 시즌5 전투력 9,600 구간(lib TICKET_GRADE) 지옥 기댓값으로 본다. 상자 3개 중 택 1 기댓값이라 목록 평균이 아니다.
 // 안에 든 젬·팔찌의 페온 몫까지 패키지와 같은 기준으로 넣는다 (아래 환율 입력값).
 const HELL_RARE_TIER = 4;
 const HELL_RARE_KEY_CONTENTS: CraftContent[] = [
   {
-    name: `희귀 지옥 열쇠 (1750 · ${TICKET_TIER_LABELS[HELL_RARE_TIER]}층 기댓값)`,
+    name: `희귀 지옥 열쇠 (전투력 9,600 · ${TICKET_TIER_LABELS[HELL_RARE_TIER]}층 기댓값)`,
     icon: '/hell-rare-ticket.webp',
     amount: 1,
     goldOf: (prices, bcRate) => calcTicketAverage('hell', HELL_RARE_TIER, prices, bcRate, true, false),
