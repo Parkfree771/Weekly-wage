@@ -12,7 +12,7 @@ import {
   GRADES, MAX_POLISH, itemLevelOf, POLISH_GOLD, POLISH_MAT_COUNT,
   CONVERT_GOLD, CONVERT_MAT_COUNT, FLASH_CHANCE, POLISH_OPTION_POOL, POLISH_DEFAULT_OPTIONS,
   REFINE_MIN, REFINE_MAX, refineBaseProb, JANGIN_ACCUMULATE_DIVIDER,
-  REFINE_COST, NEEDLE_COUNT, NEEDLE_BONUS_RATE,
+  REFINE_COST, NEEDLE_COUNT, auxBonusRate,
   MAX_PHASE, SATURATION_MAX, INFUSE_LINES, TRANSMUTE_TRIES, INFUSE_GOLD, INFUSE_MAT_COUNT,
   TRANSMUTE_GOLD, TRANSMUTE_MAT_COUNT, SATURATION_GAIN, PHASE_BONUS, PHASE_LUCKY_CHANCE,
   OPTION_GRADES, OPTION_GRADE_COLORS, OPTION_GRADE_WEIGHTS, OPTION_GRADE_POWER,
@@ -482,11 +482,11 @@ function RefineTab({ start }: { start?: SimStart }) {
   const slot = REFINE_SLOTS.find(s => s.key === sel)!;
   const st = data[sel];
   const atMax = st.stage >= REFINE_MAX;
-  const unknown = st.stage < REFINE_MIN;
   const base = refineBaseProb(st.stage);
-  const prob = st.jangin >= 1 ? 1 : Math.min(1, base + (needle ? base * NEEDLE_BONUS_RATE : 0));
+  const unknown = base <= 0;
   // 방송 예시는 투구라 파란 재료. 무기 쪽(무기·완갑)은 빨간 재료
   const isWeaponSide = slot.group === '무기';
+  const prob = st.jangin >= 1 ? 1 : Math.min(1, base + (needle ? base * auxBonusRate(isWeaponSide) : 0));
 
   const attempt = (times: number) => {
     if (unknown) return;
@@ -495,7 +495,7 @@ function RefineTab({ start }: { start?: SimStart }) {
     for (let i = 0; i < times && s.stage < REFINE_MAX; i++) {
       tries++;
       const b = refineBaseProb(s.stage);
-      const p = s.jangin >= 1 ? 1 : Math.min(1, b + (needle ? b * NEEDLE_BONUS_RATE : 0));
+      const p = s.jangin >= 1 ? 1 : Math.min(1, b + (needle ? b * auxBonusRate(isWeaponSide) : 0));
       if (Math.random() < p) {
         s = { stage: s.stage + 1, jangin: 0 };
         okAt = i;

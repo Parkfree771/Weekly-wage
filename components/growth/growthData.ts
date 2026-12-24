@@ -186,7 +186,11 @@ export const POLISH_DEFAULT_OPTIONS = [
 //        말로 밝힌 규칙을 따랐다. 공식 확률표가 나오면 REFINE_PROB 를 그 값으로 바꿀 것.
 export const REFINE_MIN = 11;
 export const REFINE_MAX = 25;
-export const refineBaseProb = (stage: number) => (SUCCESSION_BASE_PROBABILITY[stage] ?? 0) * 2;
+// [화면] 2026-12-24 인게임(허리띠 슬롯 0 → 21단계): 0 ~ 4단계 30.00% (장인의 기운 +13.95%), 5 ~ 10단계 20.00% (+9.30%). 모두 성공률 ÷ 2.15.
+//        6 · 7단계는 화면이 없지만 앞뒤(5 · 8단계)가 20% 라 20% 로 둔다.
+//        11 ~ 22단계는 10 · 10 · 8 · 8 · 8 · 6 · 6 · 6 · 3 · 3 · 2 · 2% 로 아래 규칙(계승 확률 × 2)과 전부 일치한다. 23 · 24단계만 화면이 없다(규칙대로 1%).
+const REFINE_PROB_SEEN: Record<number, number> = { 0: 0.3, 1: 0.3, 2: 0.3, 3: 0.3, 4: 0.3, 5: 0.2, 6: 0.2, 7: 0.2, 8: 0.2, 9: 0.2, 10: 0.2 };
+export const refineBaseProb = (stage: number) => REFINE_PROB_SEEN[stage] ?? (SUCCESSION_BASE_PROBABILITY[stage] ?? 0) * 2;
 export { JANGIN_ACCUMULATE_DIVIDER };
 // [예시] 1회 비용 — 화면 값(재료 118 / 7, 실링 22,567, 골드 1,565)을 전 단계에 씀
 export const REFINE_COST = { blue: 118, orange: 7, silver: 22567, gold: 1565 };
@@ -195,25 +199,107 @@ export const NEEDLE_COUNT = 20;
 // [역산] 선택 재료의 추가 확률 = 기본 확률 × 2.
 //        공지 화면(img/02): 완갑 21→22, 불씨 체크 상태 6.00%. 무기 쪽 기본 확률이 방어구와 같은 2.00% 라면 +4.00%p 다.
 //        방어구에서 바늘을 체크한 화면이 나오면 이 값을 확정할 것.
-export const NEEDLE_BONUS_RATE = 2;
+// [화면] 2026-12-24 인게임(허리띠): 바늘 체크 시 0→1 30.00% → 60.00% (장인의 기운 +27.90%), 5→6 20.00% → 40.00% (+18.60%), 20→21 3.00% → 6.00% (+2.79%). 방어구의 추가 확률 = 기본 확률 × 1 로 확정.
+// [화면] 2026-12-24 인게임 영상(무기): 불씨 체크 시 14→15 · 15→16 이 16.00% (기본 8.00%), 장인의 기운 +7.44% (= 16 ÷ 2.15). 불씨도 바늘과 같이 기본 확률 × 1 추가.
+//        완갑도 같다 — 7→8 · 8→9 불씨 체크 40.00% (기본 20.00%). 위 공지 화면의 완갑 21단계 6.00% 는 이 규칙이면 4.00% 여야 해서 맞지 않는다(21단계 화면이 나오면 확인할 것)
+const NEEDLE_BONUS = 1, EMBER_BONUS = 1;
+export const auxBonusRate = (weaponSide: boolean) => (weaponSide ? EMBER_BONUS : NEEDLE_BONUS);
 
 // 2026-12-23 인게임 화면 (docs/season3-patchnote-2026-12-23 img/34, 35) — 방어구, 선택 재료 미체크:
 //   21→22 = 2.00%, 22→23 = 2.00%, 장인의 기운 +0.93% (= 2.00 ÷ 2.15). 위 refineBaseProb 규칙(계승 확률 × 2)과 두 점 모두 일치한다.
 // 1회 비용 — [화면] 값이 있는 단계는 그대로, 없는 단계는 같은 쪽의 가장 가까운 단계 값을 쓴다([예시]).
 //   mat = 파괴석(무기 · 완갑) 또는 수호석(방어구), fusion = 루멘테르 융화 재료, aux = 위대한 불씨 또는 바늘
+// [규칙] 11단계 이상(완갑은 전 단계)의 골드 · 융화 재료 = floor(예전 재련 표의 골드 · 상급 아비도스 × 배율).
+//   예전 표 = lib/refiningData.ts SUCCESSION_*_MATERIAL_COSTS · lib/wangapData.ts (키가 도전 단계라 현재 단계 + 1 을 본다).
+//   배율은 예전 기본 확률 구간마다 하나: 5% 1.2555 / 4% 1.2135 / 3% 1.1666 / 1.5% 1.0885 / 1% 1.0602 / 0.5% 1.0308, 완갑 15% 1.5165 / 10% 1.4103.
+//   방어구 11 ~ 24단계 · 무기 11 ~ 19단계는 골드 · 융화 재료 41개 중 40개가 맞는다(방어구 18단계 골드만 5,191 이 아니라 5,170).
+//   완갑은 반만 맞는다 — 0 ~ 3 · 7 · 21단계는 맞고 4 ~ 6 · 8 · 9단계는 규칙보다 낮거나 다르다(같은 값이 이어지는 구간). 완갑은 이 규칙으로 채우지 말 것
+//   재료석 · 실링 · 선택 재료 개수는 이 규칙으로 안 나온다 — 화면 값이 필요하다.
 export interface RefineCost { mat: number; fusion: number; aux: number; silver: number; gold: number; }
-const REFINE_COST_SEEN: Record<'weapon' | 'armor', Record<number, RefineCost>> = {
+// 성공률은 세 쪽이 같고(무기 17단계 6% · 19단계 3%, 완갑 7단계 20%), 비용만 무기 · 완갑 · 방어구가 따로다
+export type RefineCostKind = 'weapon' | 'wangap' | 'armor';
+const REFINE_COST_SEEN: Record<RefineCostKind, Record<number, RefineCost>> = {
   weapon: {
+    // 인게임 영상 2026-12-24 (무기 0 → 14단계 연속). 성공률 · 장인의 기운은 방어구와 전 단계 같다(30 · 20 · 10 · 8%).
+    // 0 ~ 11단계는 방어구처럼 파괴석 · 실링 · 골드가 전 단계 ÷ 0.95(올림), 융화 재료 +1. 12단계부터 실링 고정
+    0: { mat: 273, fusion: 10, aux: 20, silver: 43717, gold: 2888 },
+    1: { mat: 288, fusion: 11, aux: 20, silver: 46018, gold: 3040 },
+    2: { mat: 304, fusion: 12, aux: 20, silver: 48441, gold: 3201 },
+    3: { mat: 320, fusion: 13, aux: 20, silver: 50991, gold: 3370 },
+    // [계산] 4 · 6단계는 화면 글자에 가려 파괴석 · 융화 재료가 안 보였다 — 앞뒤 단계와 위 규칙으로 채운 값(실링 · 골드는 화면 값)
+    4: { mat: 337, fusion: 14, aux: 20, silver: 53675, gold: 3548 },
+    5: { mat: 355, fusion: 15, aux: 20, silver: 56500, gold: 3735 },
+    6: { mat: 374, fusion: 16, aux: 20, silver: 59474, gold: 3932 },
+    7: { mat: 394, fusion: 17, aux: 20, silver: 62605, gold: 4139 },
+    8: { mat: 415, fusion: 18, aux: 20, silver: 65900, gold: 4357 },
+    9: { mat: 437, fusion: 19, aux: 20, silver: 69369, gold: 4587 },
+    10: { mat: 461, fusion: 20, aux: 25, silver: 73020, gold: 4829 },
+    11: { mat: 486, fusion: 22, aux: 25, silver: 76864, gold: 5084 },
+    12: { mat: 542, fusion: 26, aux: 25, silver: 76864, gold: 5649 },
+    13: { mat: 574, fusion: 27, aux: 25, silver: 76864, gold: 6006 },
+    // 14단계는 화면 글자에 가려 파괴석 · 융화 재료가 안 보였다(실링 · 골드 · 불씨는 화면 값).
+    //   융화 재료 30 = [규칙] floor(예전 상급 아비도스 25 × 1.2135) — 아래 '예전 표 × 배율' 규칙.
+    //   파괴석 626 = [추정] 같은 4% 구간 13 · 15단계의 비율(예전 파괴석 결정 × 0.2758)로 넣은 값, ±1 틀릴 수 있다
+    14: { mat: 626, fusion: 30, aux: 25, silver: 76864, gold: 6552 },
+    15: { mat: 678, fusion: 32, aux: 25, silver: 76864, gold: 7099 },   // 인게임 영상 2026-12-24 (무기)
+    17: { mat: 766, fusion: 37, aux: 30, silver: 76864, gold: 8049 },   // 인게임 2026-12-24 (무기)
+    19: { mat: 822, fusion: 40, aux: 30, silver: 76864, gold: 8653 },   // 인게임 영상 2026-12-24 (무기)
+  },
+  wangap: {
+    // 인게임 영상 2026-12-24 (완갑 0 → 10단계 연속). 성공률은 방어구와 같다(0 ~ 4단계 30%, 5 ~ 9단계 20%).
+    // 7 · 8단계 화면은 불씨를 체크한 40.00%(장인의 기운 +18.60%) — 기본 20% 의 2배. 완갑도 불씨 배율이 무기와 같다.
+    // 파괴석이 4 → 5단계에서 562 → 528 로 한 번 줄고(불씨는 30 → 40개로 는다), 골드는 4 · 5단계 8,981, 7 ~ 9단계 9,604 로 같은 값이 이어진다
+    0: { mat: 502, fusion: 33, aux: 30, silver: 318224, gold: 7885 },
+    1: { mat: 516, fusion: 34, aux: 30, silver: 318224, gold: 8189 },
+    2: { mat: 532, fusion: 36, aux: 30, silver: 318224, gold: 8507 },
+    3: { mat: 546, fusion: 37, aux: 30, silver: 318224, gold: 8841 },
+    4: { mat: 562, fusion: 38, aux: 30, silver: 318224, gold: 8981 },
+    5: { mat: 528, fusion: 38, aux: 40, silver: 318224, gold: 8981 },
+    6: { mat: 548, fusion: 39, aux: 40, silver: 318224, gold: 9337 },
+    7: { mat: 566, fusion: 40, aux: 40, silver: 318224, gold: 9604 },
+    8: { mat: 584, fusion: 40, aux: 40, silver: 318224, gold: 9604 },
+    9: { mat: 614, fusion: 40, aux: 40, silver: 318224, gold: 9604 },
     21: { mat: 652, fusion: 57, aux: 50, silver: 381575, gold: 12757 }, // 공지 화면 img/02 (완갑)
   },
   armor: {
-    11: { mat: 118, fusion: 7, aux: 20, silver: 22567, gold: 1565 },    // 11-20 방송 화면 (투구)
+    0: { mat: 254, fusion: 2, aux: 20, silver: 26190, gold: 1747 },     // 인게임 2026-12-24 (허리띠)
+    1: { mat: 268, fusion: 3, aux: 20, silver: 27569, gold: 1839 },     // 인게임 2026-12-24 (허리띠)
+    2: { mat: 283, fusion: 4, aux: 20, silver: 29020, gold: 1936 },     // 인게임 2026-12-24 (허리띠)
+    3: { mat: 298, fusion: 5, aux: 20, silver: 30548, gold: 2038 },     // 인게임 2026-12-24 (허리띠)
+    4: { mat: 314, fusion: 6, aux: 20, silver: 32156, gold: 2146 },     // 인게임 2026-12-24 (허리띠)
+    5: { mat: 331, fusion: 7, aux: 20, silver: 33849, gold: 2259 },     // 인게임 2026-12-24 (허리띠)
+    // [계산] 6 · 7단계는 화면이 없다. 0 ~ 11단계는 수호석 · 실링 · 골드가 전 단계 ÷ 0.95(올림), 융화 재료가 단계 + 2 인데,
+    //        5단계에서 이 규칙으로 두 번 넘긴 값이 8단계 화면 값(388 / 39,482 / 2,636)과 정확히 이어진다
+    6: { mat: 349, fusion: 8, aux: 20, silver: 35631, gold: 2378 },
+    7: { mat: 368, fusion: 9, aux: 20, silver: 37507, gold: 2504 },
+    8: { mat: 388, fusion: 10, aux: 20, silver: 39482, gold: 2636 },    // 인게임 2026-12-24 (허리띠) — 이하 20단계까지 같은 출처
+    9: { mat: 409, fusion: 11, aux: 20, silver: 41560, gold: 2775 },
+    10: { mat: 431, fusion: 12, aux: 25, silver: 43748, gold: 2922 },
+    11: { mat: 454, fusion: 13, aux: 25, silver: 46051, gold: 3076 },
+    12: { mat: 502, fusion: 15, aux: 25, silver: 46051, gold: 3389 },
+    13: { mat: 520, fusion: 15, aux: 25, silver: 46051, gold: 3579 },
+    14: { mat: 574, fusion: 18, aux: 25, silver: 46051, gold: 3943 },
+    15: { mat: 616, fusion: 19, aux: 25, silver: 46051, gold: 4247 },
+    16: { mat: 636, fusion: 19, aux: 30, silver: 46051, gold: 4433 },
+    17: { mat: 684, fusion: 22, aux: 30, silver: 46051, gold: 4783 },
+    18: { mat: 718, fusion: 23, aux: 30, silver: 46051, gold: 5170 },
+    19: { mat: 746, fusion: 23, aux: 30, silver: 46051, gold: 5170 },
+    20: { mat: 774, fusion: 25, aux: 30, silver: 46816, gold: 5551 },
     21: { mat: 794, fusion: 26, aux: 40, silver: 46816, gold: 5778 },   // 인게임 img/35 (견갑)
     22: { mat: 842, fusion: 27, aux: 40, silver: 46816, gold: 6096 },   // 인게임 img/34 (투구)
+    // [외부] 인벤 12-23 업데이트 정리글 · loasplit.co.kr/refining 에 같은 값으로 올라온 두 단계(성공률 1%, 장인의 기운 +0.46%).
+    //        수호석 · 융화 재료 · 골드만 있고 바늘 · 실링은 없어 22단계 값을 그대로 썼다([예시]). 직접 본 화면이 나오면 바꿀 것
+    23: { mat: 854, fusion: 28, aux: 40, silver: 46816, gold: 6287 },
+    24: { mat: 900, fusion: 30, aux: 40, silver: 46816, gold: 6597 },
   },
 };
-export function refineCostOf(weaponSide: boolean, stage: number): RefineCost {
-  const seen = REFINE_COST_SEEN[weaponSide ? 'weapon' : 'armor'];
+// 표에는 있지만 화면으로 확정하지 못한 단계 — 무기 14(파괴석이 가려져 추정), 완갑 21(공지 화면 값, 선택 재료 확률이 실제와 다르게 찍혀 있었다)
+const REFINE_COST_UNSURE: Record<RefineCostKind, number[]> = { weapon: [14], wangap: [21], armor: [] };
+// 그 단계의 1회 비용을 화면 값(또는 0 ~ 11단계 증가 규칙으로 정확히 계산한 값)으로 알고 있는지
+export const refineCostKnown = (kind: RefineCostKind, stage: number) =>
+  stage in REFINE_COST_SEEN[kind] && !REFINE_COST_UNSURE[kind].includes(stage);
+export function refineCostOf(kind: RefineCostKind, stage: number): RefineCost {
+  const seen = REFINE_COST_SEEN[kind];
   const stages = Object.keys(seen).map(Number);
   const nearest = stages.reduce((a, b) => (Math.abs(b - stage) < Math.abs(a - stage) ? b : a));
   return seen[nearest];

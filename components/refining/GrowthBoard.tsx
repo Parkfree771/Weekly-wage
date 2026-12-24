@@ -19,8 +19,8 @@ import {
   ICON, GRADES, GRADE_COLORS, MAX_POLISH, itemLevelOf,
   POLISH_MAT_COUNT, CONVERT_MAT_COUNT, FLASH_CHANCE,
   POLISH_GOLD_ESTHER, polishGoldOf, convertGoldOf, TUNE_STONE, polishPoolOf, POLISH_VALUE_STEPS, POLISH_EFFECT_DEFAULTS, POLISH_EFFECTS, type PolishKind, type PolishEffectDef,
-  REFINE_MIN, REFINE_MAX, refineBaseProb, JANGIN_ACCUMULATE_DIVIDER, refineCostOf,
-  NEEDLE_BONUS_RATE,
+  REFINE_MIN, REFINE_MAX, refineBaseProb, JANGIN_ACCUMULATE_DIVIDER, refineCostOf, refineCostKnown, type RefineCostKind,
+  auxBonusRate,
   MAX_PHASE, INFUSE_LINES, TRANSMUTE_TRIES, INFUSE_MAT_COUNT,
   TRANSMUTE_MAT_COUNT, PHASE_STEPS, PHASE_BONUS,
   INFUSE_GRADES, INFUSE_GRADE_COLORS, INFUSE_GRADE_CHANCE, INFUSE_EFFECTS, INFUSE_MAT,
@@ -85,6 +85,14 @@ const POLISH_KIND_LABEL: Record<PolishKind, string> = {
   relic: '티어 4 고대 성물 · 인장', acc: '티어 4 고대 장신구 6종',
 };
 // 연마 비용 · 조율석이 갈리는 묶음 — 무기 · 완갑 / 방어구 / 장신구 / 보구
+const costKindOf = (s: SlotDef): RefineCostKind => (s.key === 'wangap' ? 'wangap' : s.weaponSide ? 'weapon' : 'armor');
+// 재련 탭 — 1회 비용이 확정된 단계만 연다(growthData refineCostKnown). 무기 · 완갑은 일부 단계만 확정이라 나머지는 '준비 중'.
+// refineReach = 지금 단계에서 비용이 확정된 단계만 밟아 올릴 수 있는 가장 높은 목표(지금 단계와 같으면 올릴 수 없다)
+const refineReach = (s: SlotDef, stage: number) => {
+  let g = stage;
+  while (g < REFINE_MAX && refineCostKnown(costKindOf(s), g)) g++;
+  return g;
+};
 const kindOf = (s: SlotDef): PolishKind => (s.weaponSide ? 'weapon' : s.side === 'left' ? 'armor' : s.relic ? 'relic' : 'acc');
 
 // ---------------------------------------------------------------------
@@ -152,9 +160,9 @@ function boardFrom(gear: Record<string, CurrentGear>): Board {
       icon: g.icon, grade, gradeLabel: grade < 0 ? g.grade : undefined,
       base: g.level == null ? null : g.level - g.polish * 5,
       polish, options, stage: g.refine, phase, saved: saved.length > 0 ? saved : null,
-      // 불러오자마자 비용이 보이게 목표를 바로 다음 단계로 잡아 둔다 (확률을 모르는 0~10단계 재련은 뺀다)
+      // 불러오자마자 비용이 보이게 목표를 바로 다음 단계로 잡아 둔다
       polishTarget: g.level != null && polish < MAX_POLISH ? polish + 1 : null,
-      target: g.refine >= REFINE_MIN && g.refine < REFINE_MAX ? g.refine + 1 : null,
+      target: s.side === 'left' && refineReach(s, g.refine) > g.refine ? g.refine + 1 : null,
       phaseTarget: phase < MAX_PHASE ? phase + 1 : null,
     });
   }
@@ -175,14 +183,14 @@ const gradeColor = (st: SlotState) => (st.grade >= 0 ? GRADE_COLORS[st.grade] : 
 const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
 const fmt2 = (n: number) => n.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const refineProb = (stage: number, boost: boolean) => {
+const refineProb = (stage: number, boost: boolean, weaponSide: boolean) => {
   const b = refineBaseProb(stage);
-  return Math.min(1, b + (boost ? b * NEEDLE_BONUS_RATE : 0));
+  return Math.min(1, b + (boost ? b * auxBonusRate(weaponSide) : 0));
 };
 // 한 단계를 올리는 데 드는 평균 시도 횟수.
 // 실패하면 장인의 기운이 (성공률 / 2.15) 만큼 쌓이고, 100% 가 되면 다음 시도는 반드시 성공한다.
-function expectedTries(stage: number, boost: boolean): number | null {
-  const p = refineProb(stage, boost);
+function expectedTries(stage: number, boost: boolean, weaponSide: boolean): number | null {
+  const p = refineProb(stage, boost, weaponSide);
   if (p <= 0) return null;
   let e = 0, alive = 1, jangin = 0;
   while (alive > 1e-12) {
@@ -192,6 +200,40 @@ function expectedTries(stage: number, boost: boolean): number | null {
     jangin += p / JANGIN_ACCUMULATE_DIVIDER;
   }
   return e;
+}
+
+// 선택 재료 최적화 — 한 단계를 올릴 때 선택 재료를 어느 시도에 써야 평균 골드가 가장 적은지.
+// 실패하면 장인의 기운이 (그 시도의 성공률 / 2.15) 만큼 쌓이므로, 선택 재료를 쓴 실패는 장인의 기운도 그만큼 더 쌓는다.
+// 상태 = 지금까지 쌓인 장인의 기운(선택 재료 없는 실패 1회분을 1칸으로 센다). 뒤(100%)에서부터 칸마다
+// '쓴다 / 안 쓴다' 중 남은 평균 비용이 적은 쪽을 고른다 — 시뮬레이션이 아니라 기댓값을 그대로 계산한 값이다.
+// base = 선택 재료 없는 1회 비용(골드 환산), aux = 선택 재료 1회분 값. uses = 선택 재료를 쓰는 평균 횟수.
+// 선택 재료는 장인의 기운이 적을 때 값어치가 크다(100% 가 가까우면 어차피 곧 확정이라) — 그래서 결론은 '처음 n회만 쓴다' 꼴이 된다.
+// count = 계속 실패한다고 할 때 선택 재료를 쓰는 시도 수, all = 100% 가 될 때까지 매번 쓰는지
+function bestAuxPlan(stage: number, weaponSide: boolean, base: number, aux: number): { tries: number; uses: number; count: number; all: boolean } | null {
+  const p = refineBaseProb(stage);
+  if (p <= 0) return null;
+  const q = [p, refineProb(stage, true, weaponSide)];
+  const step = [1, Math.max(1, Math.round(q[1] / p))];
+  const full = Math.ceil((1 - 1e-9) / (p / JANGIN_ACCUMULATE_DIVIDER));   // 장인의 기운 100% 가 되는 칸
+  const cost = new Array<number>(full + 1).fill(base);                    // 100% 면 다음 1회로 끝난다
+  const use = new Array<boolean>(full + 1).fill(false);
+  for (let j = full - 1; j >= 0; j--) {
+    const plain = base + (1 - q[0]) * cost[Math.min(full, j + step[0])];
+    const boosted = base + aux + (1 - q[1]) * cost[Math.min(full, j + step[1])];
+    use[j] = boosted < plain;
+    cost[j] = Math.min(plain, boosted);
+  }
+  // 고른 대로 따라가며 평균 시도 횟수 · 선택 재료 사용 횟수를 센다
+  let tries = 0, uses = 0, alive = 1, j = 0, all = true, count = 0;
+  while (j < full && alive > 1e-12) {
+    const a = use[j] ? 1 : 0;
+    tries += alive;
+    if (a) { uses += alive; count++; } else all = false;
+    alive *= 1 - q[a];
+    j += step[a];
+  }
+  if (j >= full) tries += alive;
+  return { tries, uses, count, all };
 }
 
 // 한 위상을 올리는 데 드는 평균 주입 횟수 (변성 없이 주입만 할 때).
@@ -380,7 +422,7 @@ function StageSelect({ value, options, onChange, tone, label }: {
 // ---------------------------------------------------------------------
 // 본체
 // ---------------------------------------------------------------------
-interface CharInfo { name: string; className: string; image?: string; nowLevel: number; }
+interface CharInfo { name: string; className: string; image?: string; nowLevel: number; server?: string; combat?: string; charLevel?: number; }
 interface Used { gold: number; silver: number; stone: Record<string, number>; tries: number; }
 const noUse = (): Used => ({ gold: 0, silver: 0, stone: {}, tries: 0 });
 
@@ -389,7 +431,14 @@ export default function GrowthBoard() {
   const [board, setBoard] = useState<Board>(emptyBoard);
   const [char, setChar] = useState<CharInfo | null>(null);
   const [sel, setSel] = useState<Record<TabKey, string | null>>({ polish: null, refine: null, infuse: null });
-  const [boost, setBoost] = useState(false);
+  // 선택 재료 사용 여부 — 방어구(위대한 바늘)와 무기 · 완갑(위대한 불씨)을 따로 켠다
+  const [boostBy, setBoostBy] = useState({ armor: false, weapon: false });
+  const boostOf = (s: SlotDef) => boostBy[s.weaponSide ? 'weapon' : 'armor'];
+  const toggleBoost = (side: 'armor' | 'weapon') => setBoostBy(v => ({ ...v, [side]: !v[side] }));
+  // 방어구 선택 재료(위대한 바늘) 최적화 — 켜면 단계마다 평균 골드가 가장 적게 드는 쪽으로 쓴다(시세 기준)
+  const [needleOpt, setNeedleOpt] = useState(false);
+  // 재련 탭 일괄 목표에서 마지막으로 누른 단계 (묶음별)
+  const [bulkPick, setBulkPick] = useState<Partial<Record<RefineCostKind, number | null>>>({});
   const [used, setUsed] = useState<Record<TabKey, Used>>({ polish: noUse(), refine: noUse(), infuse: noUse() });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   // 거래소 시세 (아이템 id → 골드). 못 받으면 재료값만 빠지고 나머지는 그대로 동작한다
@@ -424,7 +473,8 @@ export default function GrowthBoard() {
     try {
       const res = await fetch(`/api/lostark?characterName=${encodeURIComponent(q)}&siblings=0`);
       const data = (await res.json()) as {
-        profile?: (ApiProfile & { CharacterImage?: string }) | null; equipment?: ApiEquip[] | null; message?: string;
+        profile?: (ApiProfile & { CharacterImage?: string; ServerName?: string; CombatPower?: string | null; CharacterLevel?: number }) | null;
+        equipment?: ApiEquip[] | null; message?: string;
       };
       if (res.status === 404) throw new Error('캐릭터를 찾을 수 없습니다.');
       if (!res.ok) throw new Error(data.message || '캐릭터 정보를 가져오는데 실패했습니다.');
@@ -434,10 +484,12 @@ export default function GrowthBoard() {
       setChar({
         name: data.profile.CharacterName, className: data.profile.CharacterClassName, image: data.profile.CharacterImage || undefined,
         nowLevel: Number(String(data.profile.ItemAvgLevel).replace(/,/g, '')),
+        server: data.profile.ServerName, combat: data.profile.CombatPower || undefined, charLevel: data.profile.CharacterLevel,
       });
       const first = (list: SlotDef[]) => list.find(s => next[s.key])?.key ?? null;
       setSel({ polish: first(ALL), refine: first(LEFT), infuse: first(RIGHT) });
       setUsed({ polish: noUse(), refine: noUse(), infuse: noUse() });
+      setBulkPick({});
       setMsg(null);
       addToHistory(q);
     } catch (err) {
@@ -467,16 +519,6 @@ export default function GrowthBoard() {
     else if (e.key === 'Enter' && sugIdx >= 0) { e.preventDefault(); pick(suggestions[sugIdx]); }
     else if (e.key === 'Escape') setShowSug(false);
   };
-  const clear = () => {
-    setBoard(emptyBoard());
-    setChar(null);
-    setName('');
-    setError(null);
-    setSel({ polish: null, refine: null, infuse: null });
-    setUsed({ polish: noUse(), refine: noUse(), infuse: noUse() });
-    setMsg(null);
-  };
-
   // ----- 공통 -----
   const active = (s: SlotDef) => tab === 'polish' || (tab === 'refine' ? s.side === 'left' : s.side === 'right');
   const curKey = sel[tab];
@@ -531,14 +573,14 @@ export default function GrowthBoard() {
 
   // ----- 재련 -----
   const attempt = (times: number) => {
-    if (!st || !slot || !curKey || st.stage >= REFINE_MAX || st.stage < REFINE_MIN) return;
+    if (!st || !slot || !curKey || st.stage >= REFINE_MAX || refineBaseProb(st.stage) <= 0) return;
     // 성공하면 바로 멈추므로 한 번 돌리는 동안 단계(= 1회 비용)는 그대로다
-    const cost = refineCostOf(!!slot.weaponSide, st.stage);
+    const cost = refineCostOf(costKindOf(slot), st.stage);
     let s = { stage: st.stage, jangin: st.jangin };
     let tries = 0, ok = false;
     for (let i = 0; i < times && s.stage < REFINE_MAX; i++) {
       tries++;
-      const p = s.jangin >= 1 ? 1 : refineProb(s.stage, boost);
+      const p = s.jangin >= 1 ? 1 : refineProb(s.stage, boostOf(slot), !!slot.weaponSide);
       if (Math.random() < p) { s = { stage: s.stage + 1, jangin: 0 }; ok = true; break; }
       s = { stage: s.stage, jangin: Math.min(1, s.jangin + p / JANGIN_ACCUMULATE_DIVIDER) };
     }
@@ -548,7 +590,7 @@ export default function GrowthBoard() {
       stone: {
         [slot.weaponSide ? 'red' : 'blue']: cost.mat * tries,
         fusion: cost.fusion * tries,
-        ...(boost ? { [slot.weaponSide ? 'ember' : 'needle']: cost.aux * tries } : {}),
+        ...(boostOf(slot) ? { [slot.weaponSide ? 'ember' : 'needle']: cost.aux * tries } : {}),
       },
     });
     setMsg(ok ? { ok: true, text: `성공 — ${s.stage}단계` } : { ok: false, text: tries > 1 ? `실패 ${tries}회` : '실패' });
@@ -565,6 +607,8 @@ export default function GrowthBoard() {
     };
     let levelAfter: number | null = null;
     let unknown = false;
+    // 최적화를 켰을 때 단계별 결론 — 매번 쓴다 / 처음 몇 회만 쓴다 / 안 쓴다
+    const optStages: Record<number, { kind: 'all' | 'part' | 'none'; count: number }> = {};
 
     if (tab === 'polish') {
       for (const s of ALL) {
@@ -582,20 +626,32 @@ export default function GrowthBoard() {
       if (lv.every((l): l is number => l != null)) levelAfter = lv.reduce((a, l) => a + l, 0) / lv.length;
     } else if (tab === 'refine') {
       let red = 0, blue = 0, fusion = 0, ember = 0, needle = 0;
+      const price = (icon: string) => prices[MAT_PRICE_ID[icon]] ?? 0;
       for (const s of LEFT) {
         const v = board[s.key];
-        if (!v || v.target == null || v.target <= v.stage) continue;
+        if (!v || v.target == null || v.target <= v.stage || v.target > refineReach(s, v.stage)) continue;
         let tries = 0, gold = 0, silver = 0;
         for (let g = v.stage; g < v.target; g++) {
-          const e = expectedTries(g, boost);
+          const c = refineCostOf(costKindOf(s), g);
+          const boost = boostBy[s.weaponSide ? 'weapon' : 'armor'];
+          // e = 평균 시도 횟수, auxTries = 그중 선택 재료를 쓰는 횟수
+          let e: number | null, auxTries: number;
+          if (!s.weaponSide && needleOpt && price('great_needle') > 0) {
+            const r = bestAuxPlan(g, false, c.gold + c.mat * price('life_guardian') + c.fusion * price('fusion'), c.aux * price('great_needle'));
+            e = r?.tries ?? null;
+            auxTries = r?.uses ?? 0;
+            if (r) optStages[g] = { kind: r.count === 0 ? 'none' : r.all ? 'all' : 'part', count: r.count };
+          } else {
+            e = expectedTries(g, boost, !!s.weaponSide);
+            auxTries = boost && e != null ? e : 0;
+          }
           if (e == null) { unknown = true; continue; }
-          const c = refineCostOf(!!s.weaponSide, g);
           tries += e;
           gold += e * c.gold;
           silver += e * c.silver;
           fusion += e * c.fusion;
-          if (s.weaponSide) { red += e * c.mat; if (boost) ember += e * c.aux; }
-          else { blue += e * c.mat; if (boost) needle += e * c.aux; }
+          if (s.weaponSide) { red += e * c.mat; ember += auxTries * c.aux; }
+          else { blue += e * c.mat; needle += auxTries * c.aux; }
         }
         rows.push({ slot: s, from: v.stage, to: v.target, tries, gold, silver });
       }
@@ -618,13 +674,13 @@ export default function GrowthBoard() {
       add(INFUSE_MAT.acc.icon, INFUSE_MAT.acc.name, coreAcc);
     }
     return {
-      rows, mats, levelAfter, unknown,
+      rows, mats, levelAfter, unknown, optStages,
       matGold: mats.reduce((a, x) => a + x.gold, 0),
       tries: rows.reduce((a, r) => a + r.tries, 0),
       gold: rows.reduce((a, r) => a + r.gold, 0),
       silver: rows.reduce((a, r) => a + r.silver, 0),
     };
-  }, [board, boost, tab, prices]);
+  }, [board, boostBy, needleOpt, tab, prices]);
 
   // ----- 옵션 목표 비용 — 고른 칸의 목표 -----
   const [polishGoals, setPolishGoals] = useState<Record<string, PolishGoal[]>>({});
@@ -927,9 +983,10 @@ export default function GrowthBoard() {
 
     if (tab === 'refine') {
       const max = st.stage >= REFINE_MAX;
-      const unknown = st.stage < REFINE_MIN;
-      const prob = st.jangin >= 1 ? 1 : refineProb(st.stage, boost);
-      const cost = refineCostOf(!!slot.weaponSide, st.stage);
+      const unknown = refineBaseProb(st.stage) <= 0;
+      const boost = boostOf(slot);
+      const prob = st.jangin >= 1 ? 1 : refineProb(st.stage, boost, !!slot.weaponSide);
+      const cost = refineCostOf(costKindOf(slot), st.stage);
       const gain = !max && !unknown && st.jangin < 1 ? Math.min(1 - st.jangin, prob / JANGIN_ACCUMULATE_DIVIDER) : 0;
       return (
         <>
@@ -948,7 +1005,7 @@ export default function GrowthBoard() {
             <b>{max ? '최고 단계' : unknown ? '-' : `${(prob * 100).toFixed(2)}%`}</b>
             <div className={styles.gBar}><i style={{ width: `${Math.min(100, st.jangin * 100)}%` }} /></div>
           </div>
-          {unknown && !max && <p className={styles.gNote}>0 ~ 10단계는 확률이 확인되지 않아 돌려 볼 수 없습니다</p>}
+          {unknown && !max && <p className={styles.gNote}>6 ~ 10단계는 확률이 확인되지 않아 돌려 볼 수 없습니다</p>}
           <div className={styles.gMats}>
             <div className={styles.gMatGroup}>
               <span className={styles.gMatTitle}>필수 재료</span>
@@ -967,7 +1024,7 @@ export default function GrowthBoard() {
             </div>
             <div className={styles.gMatGroup}>
               <span className={styles.gMatTitle}>선택 재료</span>
-              <button type="button" aria-pressed={boost} className={`${styles.gMat} ${styles.gMatPick} ${boost ? styles.gMatPickOn : ''}`} onClick={() => setBoost(v => !v)}>
+              <button type="button" aria-pressed={boost} className={`${styles.gMat} ${styles.gMatPick} ${boost ? styles.gMatPickOn : ''}`} onClick={() => toggleBoost(slot.weaponSide ? 'weapon' : 'armor')}>
                 <i className={styles.gCheck} aria-hidden="true">{boost ? '✓' : ''}</i>
                 <img src={ICON(slot.weaponSide ? 'great_ember' : 'great_needle')} alt="" />
                 <b>{fmt(cost.aux)}</b>
@@ -1277,24 +1334,26 @@ export default function GrowthBoard() {
     }
     if (tab === 'refine') {
       const cur = slot && active(slot) && st ? st.stage : -1;
+      // 선택 재료 배율이 무기 쪽(불씨)과 방어구(바늘)가 달라 고른 칸 기준으로 보여 준다
+      const ws = !!(slot && active(slot) && slot.weaponSide);
       return (
         <>
-          <div className={styles.probHead}><h2>재련 확률 정보</h2><span>슬롯 재련 11 ~ 25단계</span></div>
+          <div className={styles.probHead}><h2>재련 확률 정보</h2><span>슬롯 재련 0 ~ 25단계 ({ws ? '무기 · 완갑' : '방어구'})</span></div>
           <ul className={styles.probRules}>
             <li>성공률은 단계마다 고정입니다. 실패해도 성공률은 오르지 않고 장인의 기운만 쌓입니다.</li>
             <li>실패 1회마다 장인의 기운이 성공률 ÷ {JANGIN_ACCUMULATE_DIVIDER} 만큼 쌓이고, 100%가 되면 다음 시도는 반드시 성공합니다.</li>
-            <li>선택 재료(위대한 불씨 · 위대한 바늘)를 쓰면 성공률이 기본의 {NEEDLE_BONUS_RATE + 1}배가 됩니다. 0 ~ 10단계 확률은 아직 확인되지 않았습니다.</li>
+            <li>선택 재료(위대한 불씨 · 위대한 바늘)를 쓰면 성공률이 기본의 {auxBonusRate(ws) + 1}배가 됩니다.</li>
           </ul>
           <div className={styles.tableWrap}>
             <table className={`${styles.table} ${styles.probTable}`}>
               <thead><tr><th>단계</th><th>재련 성공률</th><th>선택 재료 사용 시</th><th>실패 1회당 장인의 기운</th><th>평균 시도</th><th>선택 재료 사용 시 평균</th></tr></thead>
               <tbody>
-                {Array.from({ length: REFINE_MAX - REFINE_MIN }, (_, i) => REFINE_MIN + i).map(g => (
+                {Array.from({ length: REFINE_MAX }, (_, i) => i).filter(g => refineBaseProb(g) > 0).map(g => (
                   <tr key={g} className={g === cur ? styles.probNow : ''}>
                     <td>{g} → {g + 1}</td>
-                    <td>{pct2(refineProb(g, false))}</td><td>{pct2(refineProb(g, true))}</td>
-                    <td>+{pct2(refineProb(g, false) / JANGIN_ACCUMULATE_DIVIDER)}</td>
-                    <td>{expectedTries(g, false)?.toFixed(1)}회</td><td>{expectedTries(g, true)?.toFixed(1)}회</td>
+                    <td>{pct2(refineProb(g, false, ws))}</td><td>{pct2(refineProb(g, true, ws))}</td>
+                    <td>+{pct2(refineProb(g, false, ws) / JANGIN_ACCUMULATE_DIVIDER)}</td>
+                    <td>{expectedTries(g, false, ws)?.toFixed(1)}회</td><td>{expectedTries(g, true, ws)?.toFixed(1)}회</td>
                   </tr>
                 ))}
               </tbody>
@@ -1343,6 +1402,203 @@ export default function GrowthBoard() {
               ))}
             </tbody>
           </table>
+        </div>
+      </>
+    );
+  };
+
+  // ----- 재련 탭 — 예전 재련 평균 시뮬의 구성 그대로: 장비 카드(현재 → 목표) · 묶음별 일괄 목표 · 예상 소모 재료 -----
+  const refineBoard = () => {
+    const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+    // 장비 한 칸 = 그림 | 이름 · 현재 → 목표 숫자 | − / +
+    const card = (s: SlotDef) => {
+      const v = board[s.key];
+      const common = {
+        role: 'button' as const,
+        tabIndex: 0,
+        'aria-pressed': curKey === s.key,
+        onClick: () => choose(s),
+        onKeyDown: (e: KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(s); } },
+      };
+      if (!v) {
+        return (
+          <div key={s.key} {...common} className={`${styles.rRow} ${styles.rRowEmpty}`} aria-label={`${s.label} 칸 비어 있음`}>
+            <span className={styles.rWho}>
+              <span className={styles.rowIcon}><em>{s.label}</em></span>
+              <span className={styles.rName}><b>{s.label}</b></span>
+            </span>
+            <span className={styles.rHint}>눌러서 장비 놓기</span>
+            <span className={styles.rowAdd} aria-hidden="true">+</span>
+          </div>
+        );
+      }
+      const max = v.stage >= REFINE_MAX;
+      // 비용이 확정된 단계까지만 목표로 잡을 수 있다. 지금 단계부터 모르면 '준비 중'
+      const reach = refineReach(s, v.stage);
+      const closed = !max && reach === v.stage;
+      const setTarget = (n: number | null) => patch(s.key, { target: n != null && n > v.stage ? Math.min(n, reach) : null });
+      return (
+        <div key={s.key} {...common} className={`${styles.rRow} ${!max && v.target == null ? styles.rRowIdle : ''} ${closed ? styles.rRowClosed : ''}`}>
+          <span className={styles.rWho}>
+            <span className={styles.rowIcon} style={{ ['--grade' as string]: gradeColor(v) }}>{v.icon ? <img src={v.icon} alt="" /> : <em>{s.label}</em>}</span>
+            <span className={styles.rName}>
+              <b>{s.label}</b>
+              {/* 현재 단계 숫자가 곧 고르기 칸이다 — 눌러서 바꾼다 */}
+              <span className={styles.rGoalText} onClick={e => e.stopPropagation()}>
+                <span className={styles.rNowBox}>
+                  <select
+                    value={v.stage}
+                    aria-label={`${s.label} 현재 재련 단계`}
+                    title="현재 단계 바꾸기"
+                    onChange={e => { const n = Number(e.target.value); patch(s.key, { stage: n, jangin: 0, target: v.target != null && v.target > n && v.target <= refineReach(s, n) ? v.target : null }); }}
+                  >
+                    {range(0, REFINE_MAX).map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </span>
+                {max || closed ? null : v.target == null ? <em>목표 없음</em> : <><i aria-hidden="true">→</i><b>{v.target}</b><small>+{v.target - v.stage}</small></>}
+              </span>
+            </span>
+          </span>
+          {/* 최고 단계는 더 올릴 게 없다 — 버튼 대신 표시만 */}
+          {max ? <span className={styles.rMaxTag}>최고 단계</span> : closed ? <span className={styles.rMaxTag} title="이 단계의 재련 비용이 아직 확인되지 않았습니다">준비 중</span> : (
+          <div className={styles.rGoal} onClick={e => e.stopPropagation()}>
+            <button type="button" className={styles.rPm} aria-label={`${s.label} 목표 한 단계 내리기`} disabled={v.target == null} onClick={() => setTarget(v.target! - 1)}>−</button>
+            <button type="button" className={styles.rPm} aria-label={`${s.label} 목표 한 단계 올리기`} disabled={(v.target ?? v.stage) >= reach} title={reach < REFINE_MAX && (v.target ?? v.stage) >= reach ? `${reach}단계 이후는 비용이 아직 확인되지 않았습니다` : undefined} onClick={() => setTarget((v.target ?? v.stage) + 1)}>+</button>
+          </div>
+          )}
+        </div>
+      );
+    };
+
+    // 묶음별 일괄 목표 — 고른 버튼을 다시 누르면 해제
+    const bulkRow = (kind: RefineCostKind, label: string, list: number[]) => {
+      const slots = LEFT.filter(s => costKindOf(s) === kind && board[s.key]);
+      // 그 단계까지 비용이 확정된 칸만 대상이다
+      const below = (n: number) => slots.filter(s => board[s.key]!.stage < n && refineReach(s, board[s.key]!.stage) >= n);
+      // 지금 단계보다 높은 목표만 보여 준다 — 올릴 장비가 없는 단계는 버튼을 두지 않는다
+      list = list.filter(n => below(n).length > 0);
+      if (list.length === 0) return null;
+      // 직접 누른 버튼만 켜진 모양으로 둔다 — 불러올 때 자동으로 잡힌 '다음 단계' 목표와 우연히 맞아도 켜지지 않게
+      const isOn = (n: number) => bulkPick[kind] === n && below(n).length > 0 && below(n).every(s => board[s.key]!.target === n);
+      const setTo = (n: number | null) => setBoard(b => {
+        const next = { ...b };
+        for (const s of slots) { const v = b[s.key]!; next[s.key] = { ...v, target: n != null && n > v.stage && refineReach(s, v.stage) >= n ? n : null }; }
+        return next;
+      });
+      return (
+        <div key={kind} className={styles.rBulkRow} data-kind={kind}>
+          <span className={styles.rBulkLabel}>{label}</span>
+          <div className={styles.rBulkBtns}>
+            {list.map(n => (
+              <button key={n} type="button" aria-pressed={isOn(n)}
+                className={`${styles.rBulkBtn} ${isOn(n) ? styles.rBulkOn : ''}`}
+                onClick={() => { const off = isOn(n); setTo(off ? null : n); setBulkPick(v => ({ ...v, [kind]: off ? null : n })); }}>{n}</button>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    const mat = (icon: string) => plan.mats.find(m => m.icon === icon);
+    // 선택 재료 최적화 — 카드 아래 미사용 / 사용 / 최적화 중 최적화를 고르면 단계별 결론을 목록으로 보여 준다
+    const canOpt = (prices[MAT_PRICE_ID.great_needle] ?? 0) > 0;
+    const optOn = needleOpt && canOpt;
+    const optList = Object.entries(plan.optStages).map(([g, o]) => ({ stage: Number(g), ...o })).sort((x, y) => x.stage - y.stage);
+    const base = ['life_guardian', 'life_destruction', 'fusion'].map(mat).filter((m): m is NonNullable<typeof m> => !!m);
+    const hasArmor = plan.rows.some(r => !r.slot.weaponSide), hasWeapon = plan.rows.some(r => r.slot.weaponSide);
+    // 선택 재료 카드 — 안 쓰면 0개로 두고 카드 아래에서 켜고 끈다
+    const auxCard = (side: 'armor' | 'weapon', icon: string, name: string) => {
+      const m = mat(icon);
+      const opt = side === 'armor' && optOn;
+      return (
+        <Col xs={6} md={3} style={{ minWidth: 0 }}>
+          <MaterialCard icon={ICON(icon)} name={name} amount={Math.round(m?.count ?? 0)} color="#34d399" cost={m && m.gold > 0 ? m.gold : undefined} reserveCostSpace
+            footer={
+              <div className={`${styles.rSeg} ${side === 'armor' ? styles.rSeg3 : ''}`} role="group" aria-label={`${name} 사용`}>
+                <button type="button" aria-pressed={!opt && !boostBy[side]} className={!opt && !boostBy[side] ? styles.rSegOn : ''} onClick={() => { setNeedleOpt(false); if (boostBy[side]) toggleBoost(side); }}>미사용</button>
+                <button type="button" aria-pressed={!opt && boostBy[side]} className={!opt && boostBy[side] ? styles.rSegOn : ''} onClick={() => { setNeedleOpt(false); if (!boostBy[side]) toggleBoost(side); }}>사용</button>
+                {side === 'armor' && <button type="button" aria-pressed={opt} disabled={!canOpt} title={canOpt ? '지금 시세로 단계마다 가장 싼 사용법을 계산해 적용합니다' : '위대한 바늘 시세를 불러오지 못했습니다'} className={opt ? styles.rSegOn : ''} onClick={() => setNeedleOpt(true)}>최적화</button>}
+              </div>
+            } />
+        </Col>
+      );
+    };
+
+    return (
+      <>
+        <div className={styles.plan}>
+          <div className={styles.resultHead}><h2>장비 슬롯 재련</h2></div>
+          <div className={styles.rList}>
+            {LEFT.map(card)}
+          </div>
+          {LEFT.some(s => board[s.key]) && (
+            <div className={styles.rBulk}>
+              {bulkRow('armor', '방어구', range(1, REFINE_MAX))}
+              {bulkRow('weapon', '무기', range(1, REFINE_MAX))}
+              {bulkRow('wangap', '완갑', range(1, REFINE_MAX))}
+            </div>
+          )}
+        </div>
+
+        <div className={styles.plan}>
+          <div className={styles.resultHead}><h2>예상 소모 재료</h2></div>
+          {plan.rows.length === 0 ? (
+            <p className={styles.planEmpty}>{filled ? '슬롯마다 목표 단계를 고르면 필요한 재료와 골드가 나옵니다' : '캐릭터를 불러오거나 빈 칸을 눌러 장비를 놓으세요'}</p>
+          ) : (
+            <>
+              <p className={styles.planNote}>
+                평균 {plan.tries.toFixed(1)}회 시도
+              </p>
+              <Row className="g-3 justify-content-center">
+                {base.map(x => (
+                  <Col key={x.name} xs={6} md={3} style={{ minWidth: 0 }}>
+                    <MaterialCard icon={ICON(x.icon!)} name={x.name} amount={Math.round(x.count)} color="#818cf8" cost={x.gold > 0 ? x.gold : undefined} reserveCostSpace />
+                  </Col>
+                ))}
+                <Col xs={6} md={3} style={{ minWidth: 0 }}>
+                  <MaterialCard icon="/shilling.webp" name="실링" amount={Math.round(plan.silver)} color="#9ca3af" reserveCostSpace />
+                </Col>
+              </Row>
+              <div className={styles.rGroup}>선택 재료</div>
+              <Row className="g-3 justify-content-center">
+                {hasArmor && auxCard('armor', 'great_needle', '위대한 바늘')}
+                {hasWeapon && auxCard('weapon', 'great_ember', '위대한 불씨')}
+              </Row>
+              {optOn && optList.length > 0 && (
+                <div className={styles.rOptList}>
+                  {optList.map(o => (
+                    <div key={o.stage} className={`${styles.rOptRow} ${o.kind === 'none' ? styles.rOptNone : ''}`}>
+                      <b>{o.stage} → {o.stage + 1}</b>
+                      <img src={ICON('great_needle')} alt="" />
+                      <span>{o.kind === 'none' ? '미사용' : o.kind === 'all' ? '매번 사용' : `1~${o.count}회차 사용`}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className={styles.rGroup}>골드</div>
+              <Row className="g-3 justify-content-center">
+                <Col xs={6} md={3} style={{ minWidth: 0 }}>
+                  <MaterialCard icon="/gold.webp" name="누르는 골드" amount={Math.round(plan.gold)} color="#f59e0b" reserveCostSpace />
+                </Col>
+                <Col xs={6} md={3} style={{ minWidth: 0 }}>
+                  <MaterialCard icon="/gold.webp" name="총 소모 골드" amount={Math.round(plan.gold + plan.matGold)} color="#f59e0b" style={{ borderColor: '#f59e0b' }} reserveCostSpace />
+                </Col>
+              </Row>
+              <details className={styles.fold}>
+                <summary>슬롯별 내역</summary>
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <thead><tr><th>슬롯</th><th>구간</th><th>평균 횟수</th><th>실링</th><th>골드</th></tr></thead>
+                    <tbody>
+                      {plan.rows.map(r => (
+                        <tr key={r.slot.key}><td>{r.slot.label}</td><td>{r.from} → {r.to}</td><td>{r.tries.toFixed(1)}</td><td>{fmt(r.silver)}</td><td>{fmt(r.gold)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </>
+          )}
         </div>
       </>
     );
@@ -1400,23 +1656,29 @@ export default function GrowthBoard() {
         </header>
         {error && <p className={styles.error} role="alert">{error}</p>}
 
-        {/* 캐릭터 줄 — 검색했을 때만 */}
+        {/* 캐릭터 판 — 검색했을 때만 */}
         {char && (
-          <div className={styles.char}>
-            {char.image && <span className={styles.charImg}><img src={char.image} alt="" /></span>}
-            <div className={styles.charName}>
-              <b>{char.name}</b>
-              <span>{char.className}</span>
+          <div className={styles.charCard}>
+            <div className={styles.char}>
+              {char.image && <span className={styles.charImg}><img src={char.image} alt="" /></span>}
+              <div className={styles.charName}>
+                <b>{char.name}</b>
+                <span>{char.className}{char.server ? ` · ${char.server}` : ''}</span>
+              </div>
+              <dl className={styles.charStats}>
+                <div><dt>아이템 레벨</dt><dd className={styles.charNow}>{fmt2(char.nowLevel)}</dd></div>
+                {char.combat && <div><dt>전투력</dt><dd>{char.combat}</dd></div>}
+                {char.charLevel != null && <div><dt>전투 레벨</dt><dd>{char.charLevel}</dd></div>}
+              </dl>
             </div>
-            <dl className={styles.charStats}>
-              <div><dt>검색 시점</dt><dd>{fmt2(char.nowLevel)}</dd></div>
-              {avgLevel != null && <div><dt>아이템 레벨</dt><dd className={styles.charNow}>{fmt2(avgLevel)}</dd></div>}
-            </dl>
-            <button type="button" className={styles.clear} onClick={clear}>비우기</button>
           </div>
         )}
 
+        {/* 재련 탭은 구성이 다르다 — 장비 카드 · 일괄 목표 · 예상 소모 재료 */}
+        {tab === 'refine' && refineBoard()}
+
         {/* 본판 — 왼쪽 8칸 | 작업 화면 | 오른쪽 8칸 */}
+        {tab !== 'refine' && (
         <div className={styles.body} data-tab={tab}>
           <div className={`${styles.col} ${tab === 'infuse' ? styles.colOff : ''}`}>
             <div className={styles.colHead}><span>장비</span><em>슬롯 재련</em></div>
@@ -1434,18 +1696,19 @@ export default function GrowthBoard() {
             )}
           </div>
 
-          <div className={`${styles.col} ${tab === 'refine' ? styles.colOff : ''}`}>
+          <div className={styles.col}>
             <div className={styles.colHead}><span>장신구 · 보구</span><em>마력 주입</em></div>
             <div className={styles.rows}>{RIGHT.map(row)}</div>
           </div>
         </div>
+        )}
 
-        {/* 판 아래 — 탭마다 다르다. 연마 · 재련 = 목표 단계까지 평균 / 마력 주입 = 옵션 목표 기댓값 */}
+        {/* 판 아래 — 탭마다 다르다. 연마 = 목표 단계까지 / 마력 주입 = 옵션 목표 기댓값 */}
         {tab !== 'refine' && <div className={styles.plan}>{goalResult()}</div>}
-        {tab !== 'infuse' && (
+        {tab === 'polish' && (
         <div className={styles.plan}>
           <div className={styles.resultHead}>
-            <h2>{tab === 'polish' ? '연마 단계 목표까지 (전체 칸)' : '목표까지 평균'}</h2>
+            <h2>연마 단계 목표까지 (전체 칸)</h2>
             {filled && (
               <div className={styles.chips}>
                 {quick.map(n => <button key={n} type="button" className={styles.chip} onClick={() => setAllTargets(n)}>전체 {n}{unit}</button>)}
@@ -1459,9 +1722,9 @@ export default function GrowthBoard() {
           ) : (
             <>
               <p className={styles.planNote}>
-                {tab === 'polish' ? `연마 ${fmt(plan.tries)}회` : `평균 ${plan.tries.toFixed(1)}회 시도`}
+                {`연마 ${fmt(plan.tries)}회`}
                 {tab === 'polish' && plan.levelAfter != null && avgLevel != null && ` · 아이템 레벨 ${fmt2(plan.levelAfter)} (+${(plan.levelAfter - avgLevel).toFixed(2)})`}
-                {plan.unknown ? ' · 0~10단계 구간은 확률 미확인이라 제외' : ''}
+                {plan.unknown ? ' · 6~10단계 구간은 확률 미확인이라 제외' : ''}
               </p>
               <Row className="g-3 justify-content-center">
                 {plan.mats.map(x => (
@@ -1481,29 +1744,20 @@ export default function GrowthBoard() {
                   <MaterialCard icon="/gold.webp" name="총 소모 골드" amount={Math.round(plan.gold + plan.matGold)} color="#f59e0b" style={{ borderColor: '#f59e0b' }} reserveCostSpace />
                 </Col>
               </Row>
-              {tab === 'refine' && (
-                <ul className={styles.matList}>
-                  <li className={styles.matSwitch}>
-                    <img src={ICON('great_ember')} alt="" />
-                    <span>보조 재료 사용<small>위대한 불씨 · 위대한 바늘</small></span>
-                    <button type="button" role="switch" aria-checked={boost} aria-label="보조 재료 사용" className={`${styles.switch} ${boost ? styles.switchOn : ''}`} onClick={() => setBoost(v => !v)}><i /></button>
-                  </li>
-                </ul>
-              )}
 
               <details className={styles.fold}>
               <summary>칸별 내역</summary>
               <div className={styles.tableWrap}>
                 <table className={styles.table}>
                   <thead>
-                    <tr><th>칸</th><th>구간</th><th>{tab === 'polish' ? '횟수' : '평균 횟수'}</th>{plan.silver > 0 && <th>실링</th>}<th>골드</th></tr>
+                    <tr><th>칸</th><th>구간</th><th>횟수</th>{plan.silver > 0 && <th>실링</th>}<th>골드</th></tr>
                   </thead>
                   <tbody>
                     {plan.rows.map(r => (
                       <tr key={r.slot.key}>
                         <td>{r.slot.label}</td>
                         <td>{r.from} → {r.to}</td>
-                        <td>{tab === 'polish' ? r.tries : r.tries.toFixed(1)}</td>
+                        <td>{r.tries}</td>
                         {plan.silver > 0 && <td>{fmt(r.silver)}</td>}
                         <td>{fmt(r.gold)}</td>
                       </tr>
@@ -1517,10 +1771,12 @@ export default function GrowthBoard() {
         </div>
         )}
         {/* 확률 정보 — 공식 확률 공개 기준 */}
+        {tab !== 'refine' && (
         <details className={`${styles.plan} ${styles.fold}`}>
           <summary>확률표 보기</summary>
           {probInfo()}
         </details>
+        )}
       </section>
     </div>
   );
