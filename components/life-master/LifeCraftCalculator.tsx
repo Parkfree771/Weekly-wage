@@ -15,7 +15,7 @@ import styles from './LifeCraftCalculator.module.css';
 // 맨 아래 결과 칸에 총 제작 개수 · 총 판매 금액 · 순익.
 interface Recipe { id: string; name: string; icon: string; crystal: number; goldCost: number; output: number; }
 const RECIPES: Recipe[] = [
-  { id: '66420015', name: '루멘테르 융화 재료', icon: '/growth/fusion.png', crystal: 200, goldCost: 520, output: 10 },
+  { id: '66420015', name: '루멘테르 융화 재료', icon: '/growth/fusion.png', crystal: 120, goldCost: 520, output: 10 },
   { id: '66420003', name: '보구 마력핵', icon: '/growth/core_relic.png', crystal: 900, goldCost: 1800, output: 10 },
   { id: '66420001', name: '장신구 마력핵', icon: '/growth/core_acc.png', crystal: 300, goldCost: 600, output: 10 },
 ];
