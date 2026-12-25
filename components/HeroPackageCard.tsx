@@ -51,7 +51,7 @@ export default function HeroPackageCard({ post }: { post: PackagePost }) {
         <span className={styles.pkgTitle}>{post.title}</span>
       </span>
       <span className={styles.pkgBody}>
-        <span className={`${styles.pkgItems} ${ordered.length > 4 ? styles.pkgItemsOver : ''} ${ordered.length > 5 ? styles.pkgItemsOverWide : ''}`}>
+        <span className={`${styles.pkgItems} ${ordered.length > 4 ? styles.pkgItemsOver : ''}`}>
           {shown.map((it, i) => {
             const icon = iconOf(it);
             return (
@@ -63,12 +63,11 @@ export default function HeroPackageCard({ post }: { post: PackagePost }) {
               </span>
             );
           })}
-          {/* 데스크톱 · 좁은 폰 4칸: 넘치면 아이콘 3개 + 4번째 칸 "+N" / 넓은 폰(400px~) 5칸: 아이콘 4개 + 5번째 칸 "+N".
-              어느 칸을 켤지는 CSS 가 화면 폭으로 고른다 */}
-          {ordered.length > 4 && <span className={`font-numeric ${styles.pkgMoreMobile}`}>+{ordered.length - 3}</span>}
-          {ordered.length > 5 && <span className={`font-numeric ${styles.pkgMoreMobile} ${styles.pkgMoreWide}`}>+{ordered.length - 4}</span>}
+          {/* 4칸: 넘치면 아이콘 3개 + 4번째 칸 "+N" (데스크톱 · 모바일 같은 규칙) */}
+          {ordered.length > 4 && <span className={`font-numeric ${styles.pkgMoreBox}`}>+{ordered.length - 3}</span>}
         </span>
         <span className={styles.pkgNumbers}>
+          <span className={styles.pkgPriceLabel}>패키지 가격</span>
           <span className={`font-numeric ${styles.pkgPrice}`}>{post.royalCrystalPrice.toLocaleString('ko-KR')}원</span>
           <span className={styles.pkgBenefitLabel}>{label}</span>
           <span

@@ -187,7 +187,7 @@
 }
 
 /* 넘칠 때 마지막 칸 — 아이콘 칸과 같은 크기의 칸에 "+N" */
-.pkgMoreMobile {
+.pkgMoreBox {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -201,16 +201,17 @@
   color: var(--text-secondary);
 }
 
-/* 넓은 폰용 "+N"(4개 보일 때) — 그 밖에선 숨김 */
-.pkgMoreWide {
-  display: none;
-}
 
 .pkgNumbers {
   flex-shrink: 0;
   display: grid;
   justify-items: end;
   gap: 1px;
+}
+
+/* "패키지 가격" 라벨 — 모바일 카드에서만 쓴다 */
+.pkgPriceLabel {
+  display: none;
 }
 
 .pkgPrice {
@@ -348,16 +349,16 @@
     scroll-padding-left: 12px;
   }
 
-  /* 카드 폭 = (화면 폭 - 페이지 좌우 여백 12×2 - 카드 간격 12) / 2 — 맨 위 본문 폭을 정확히 반으로 나눠
-     어떤 폰이든 2장이 본문 양 끝까지 딱 채우고, 나머지는 가로로 넘긴다(스크롤 막대 없음).
-     모든 카드 같은 크기(줄어들지 않게 flex-shrink 0).
-     위에서부터: 제목(한 줄) / 구성 아이템 4칸(폭 꽉 채움) / 가격·이득률 — 빈 데가 없게 (앱 MarketHero 와 같은 구성) */
+  /* 카드 폭 = (화면 폭 - 페이지 좌우 여백 12×2 - 카드 간격 12) / 2 — 어떤 폰이든 2장이 본문 양 끝까지 딱 채우고,
+     나머지는 가로로 넘긴다. 위에서부터: 제목(한 줄) / 구성품 그림 4칸 / 왼쪽 패키지 가격 · 오른쪽 이득률.
+     높이는 내용이 정한다 — 고정 높이였을 땐 그림 줄과 가격 줄 사이가 떴다. 아바타 카드는 옆 카드 높이로 늘어난다 */
   .pkg {
     flex: 0 0 calc((100vw - 36px) / 2);
     width: calc((100vw - 36px) / 2);
     max-width: none;
-    height: 124px;
-    gap: 6px;
+    height: auto;
+    min-height: 124px;
+    gap: 7px;
     padding: 9px;
     border-radius: 12px;
   }
@@ -371,8 +372,7 @@
     display: none;
   }
 
-  /* 글자 크기는 카드 폭(= 화면 폭의 절반)에 비례(vw) — 폰 크기가 달라도 카드 안 비율이 같게 보인다.
-     360px 폰 ≈ 13px, 430px 폰 ≈ 15px. 위아래 한계는 clamp 로 */
+  /* 글자 크기는 카드 폭(= 화면 폭의 절반)에 비례(vw) — 폰 크기가 달라도 카드 안 비율이 같게 보인다 */
   .pkgTitle {
     font-size: clamp(0.78rem, 3.6vw, 0.95rem);
     line-height: 1.25;
@@ -383,20 +383,15 @@
     flex-direction: column;
     align-items: stretch;
     justify-content: space-between;
-    gap: 6px;
+    gap: 7px;
   }
 
-  /* 구성 아이템 — 4칸 같은 폭으로 카드 폭을 꽉 채운다(폰 폭에서). 한 칸 최대 40 — 넓은 화면에서 카드 밖으로 넘치지 않게 */
+  /* 구성품 그림 — 4칸 같은 폭으로 카드 폭을 채운다(한 칸 최대 40). 넘치면 그림 3개 + 4번째 칸 "+N" (데스크톱과 같은 규칙) */
   .pkgItems {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 40px));
     gap: 5px;
     overflow: hidden;
-  }
-
-  .pkgItem:nth-child(n + 5),
-  .pkgItemsOver .pkgItem:nth-child(4) {
-    display: none;
   }
 
   .pkgItem img {
@@ -407,49 +402,49 @@
     padding: 2px;
   }
 
-  /* 넘칠 때 4번째 칸 — 아이콘 칸과 같은 칸에 "+N" */
-  .pkgMoreMobile {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .pkgMoreBox {
     width: auto;
     height: auto;
     aspect-ratio: 1;
     border-radius: 8px;
-    border: 1px solid var(--border-color);
-    background: var(--hero-well);
     font-size: clamp(0.7rem, 3.1vw, 0.82rem);
-    font-weight: 800;
+  }
+
+  /* 맨 아래 — 왼쪽: "패키지 가격" 아래 가격 / 오른쪽: "이득률" 아래 % */
+  .pkgNumbers {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "plabel blabel" "price benefit";
+    align-items: end;
+    column-gap: 6px;
+    row-gap: 1px;
+  }
+
+  .pkgPriceLabel {
+    display: block;
+    grid-area: plabel;
+    justify-self: start;
+    font-size: clamp(0.6rem, 2.7vw, 0.72rem);
+    font-weight: 700;
     color: var(--text-secondary);
   }
 
-  /* 넓은 폰용 "+N"(4개 보일 때) — 좁은 폰에선 숨김 */
-  .pkgMoreWide {
-    display: none;
-  }
-
-  /* 맨 아래 — 가격·라벨은 왼쪽 두 줄, 이득률은 오른쪽 */
-  .pkgNumbers {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "price benefit" "label benefit";
-    justify-items: start;
-    align-items: end;
-    column-gap: 6px;
-  }
-
-  .pkgPrice { grid-area: price; }
-  .pkgBenefitLabel { grid-area: label; }
-
   .pkgPrice {
-    font-size: clamp(0.68rem, 3vw, 0.8rem);
+    grid-area: price;
+    justify-self: start;
+    font-size: clamp(0.8rem, 3.6vw, 0.95rem);
+    font-weight: 700;
+    color: var(--text-primary);
   }
 
   .pkgBenefitLabel {
+    grid-area: blabel;
+    justify-self: end;
     font-size: clamp(0.6rem, 2.7vw, 0.72rem);
   }
 
   .pkgBenefit {
     grid-area: benefit;
+    justify-self: end;
     font-size: clamp(0.98rem, 4.5vw, 1.2rem);
   }
 
@@ -490,35 +485,5 @@
 
   .arrow {
     display: none;
-  }
-}
-
-/* 넓은 폰(400px~, 갤럭시·프로맥스 등) — 카드가 넉넉해 구성 아이템 5칸: 넘치면 아이콘 4개 + 5번째 칸 "+N" */
-@media (min-width: 400px) and (max-width: 767.98px) {
-  .pkgItems {
-    grid-template-columns: repeat(5, minmax(0, 40px));
-    gap: 4px;
-  }
-
-  .pkgItem:nth-child(n + 5) {
-    display: flex;
-  }
-
-  .pkgItemsOver .pkgItem:nth-child(4) {
-    display: flex;
-  }
-
-  .pkgItem:nth-child(n + 6),
-  .pkgItemsOverWide .pkgItem:nth-child(5) {
-    display: none;
-  }
-
-  /* 좁은 폰용 "+N"(3개 기준) 은 끄고, 넓은 폰용(4개 기준)을 켠다 */
-  .pkgMoreMobile {
-    display: none;
-  }
-
-  .pkgMoreWide {
-    display: flex;
   }
 }
