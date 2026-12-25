@@ -75,7 +75,6 @@ const RELIC_CORE_COMPONENTS = [
 const MATERIAL_IMAGES: { [key: string]: string } = {
   '생명의 파괴석': '/growth/life_destruction.png',
   '생명의 수호석': '/growth/life_guardian.png',
-  '운명의 성장 주화': '/destiny-growth-coin.png',
   '고대 무기 조율석': '/growth/tune_weapon.png',
   '고대 방어구 조율석': '/growth/tune_blue.png',
   '고대 보구 조율석': '/growth/tune_purple.png',

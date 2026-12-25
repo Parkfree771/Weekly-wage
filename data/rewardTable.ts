@@ -40,8 +40,6 @@ export const MATERIAL_IDS = {
   // lib/items-to-track.ts 의 추적 목록에도 같은 id 로 들어 있어 latest_prices.json 에 시세가 실린다.
   LIFE_DESTRUCTION_STONE: 66420011, // 생명의 파괴석 (묶음 1)
   LIFE_GUARDIAN_STONE: 66420012, // 생명의 수호석 (묶음 1)
-  // 운명의 성장 주화: 거래소 '운명의 성장 주화 I'. 2026-12-24 부터 시세를 수집한다(lib/items-to-track.ts)
-  GROWTH_COIN: 66112802, // 운명의 성장 주화 (묶음 1)
   // 가격을 추적할 수 없는 것 — id 0 = 가격 계산 제외
   // 조율석 4종: 거래소에 없다(판매 · 거래 불가)
   TUNE_WEAPON: 0, // 고대 무기 조율석
@@ -69,7 +67,6 @@ export const MATERIAL_NAMES = {
   HAND_OF_DEATH: '죽음의 손',
   LIFE_DESTRUCTION_STONE: '생명의 파괴석',
   LIFE_GUARDIAN_STONE: '생명의 수호석',
-  GROWTH_COIN: '운명의 성장 주화',
   TUNE_WEAPON: '고대 무기 조율석',
   TUNE_ARMOR: '고대 방어구 조율석',
   TUNE_RELIC: '고대 보구 조율석',
@@ -131,13 +128,13 @@ const m = (key: MatKey, amount: number): MaterialReward => ({
 // · 한 레이드가 동료 모드(노말 · 하드 · 마스터)와 파티 모드(하드 · 마스터 · 나이트메어)로 나뉜다. 성당은 나이트메어가 없다.
 // · 하드 · 마스터는 두 모드의 골드 · 재료가 같고 귀속 여부만 다르다. 동료 모드와 지평의 성당은 전액 캐릭터 귀속 골드.
 // · 군단장 · 카제로스 레이드(종막 ~ 서막)는 2부에서 골드 · 더보기 · 재련 재료가 빠져 표에서 내렸다. 베히모스는 보상 미확인이라 같이 내렸다.
-// · 클리어 보상의 성장 주화는 더보기에 없다. 조율석은 클리어와 더보기가 같은 수량.
+// · 조율석은 클리어와 더보기가 같은 수량.
 // · 코어 · 고통의 가시 · 은총의 파편 · 사령의 잔영 · 죽음의 손은 2부 관문 보상 창에 더 이상 없다.
 type GateSpec = Omit<RaidTableGate, 'boundGold'>;
-// 한 관문 — clear = [생명의 파괴석, 생명의 수호석, 운명의 성장 주화] / more = [생명의 파괴석, 생명의 수호석] / extra = 클리어 · 더보기 공통(조율석)
-const g = (gate: number, gold: number, moreGold: number, clear: [number, number, number], more: [number, number], extra: MaterialReward[] = []): GateSpec => ({
+// 한 관문 — clear = [생명의 파괴석, 생명의 수호석] / more = [생명의 파괴석, 생명의 수호석] / extra = 클리어 · 더보기 공통(조율석)
+const g = (gate: number, gold: number, moreGold: number, clear: [number, number], more: [number, number], extra: MaterialReward[] = []): GateSpec => ({
   gate, gold, moreGold,
-  clear: [m('LIFE_DESTRUCTION_STONE', clear[0]), m('LIFE_GUARDIAN_STONE', clear[1]), m('GROWTH_COIN', clear[2]), ...extra],
+  clear: [m('LIFE_DESTRUCTION_STONE', clear[0]), m('LIFE_GUARDIAN_STONE', clear[1]), ...extra],
   more: [m('LIFE_DESTRUCTION_STONE', more[0]), m('LIFE_GUARDIAN_STONE', more[1]), ...extra],
 });
 // bound = 총 골드 중 귀속 비율 (동료 모드 · 성당 = 1)
@@ -147,23 +144,23 @@ const raid = (e: Omit<RaidTableEntry, 'gates'> & { bound: number; gates: GateSpe
 };
 
 const BEL = { group: '벨가르딘', excelName: '벨가르딘', image: '/raids/belgardin.webp' };
-const BEL_NIGHTMARE = [g(1, 30000, 9600, [45, 135, 1700], [70, 210]), g(2, 45000, 14400, [70, 210, 2700], [110, 330], [m('TUNE_WEAPON', 2), m('TUNE_ARMOR', 6)])];
+const BEL_NIGHTMARE = [g(1, 30000, 9600, [45, 135], [70, 210]), g(2, 45000, 14400, [70, 210], [110, 330], [m('TUNE_WEAPON', 2), m('TUNE_ARMOR', 6)])];
 // 마스터 2관문의 무기 조율석은 창에 개수가 안 찍혀 있어 1개로 읽었다
-const BEL_MASTER = [g(1, 24800, 7940, [40, 120, 1700], [65, 195]), g(2, 37200, 11900, [60, 180, 2700], [90, 270], [m('TUNE_WEAPON', 1), m('TUNE_ARMOR', 3)])];
-const BEL_HARD = [g(1, 20000, 6400, [35, 105, 1700], [60, 180]), g(2, 30000, 9600, [50, 150, 2700], [80, 240])];
-const BEL_NORMAL = [g(1, 16000, 5120, [20, 60, 1700], [30, 90]), g(2, 24000, 7680, [30, 90, 2700], [50, 150])];
+const BEL_MASTER = [g(1, 24800, 7940, [40, 120], [65, 195]), g(2, 37200, 11900, [60, 180], [90, 270], [m('TUNE_WEAPON', 1), m('TUNE_ARMOR', 3)])];
+const BEL_HARD = [g(1, 20000, 6400, [35, 105], [60, 180]), g(2, 30000, 9600, [50, 150], [80, 240])];
+const BEL_NORMAL = [g(1, 16000, 5120, [20, 60], [30, 90]), g(2, 24000, 7680, [30, 90], [50, 150])];
 
 const CERKA = { group: '세르카', excelName: '세르카', image: '/raids/cerka.webp' };
 // 나이트메어 2관문 클리어 보상에는 장비 1종이 더 있다(이름 미확인 — 표에는 넣지 않았다)
-const CERKA_NIGHTMARE = [g(1, 25600, 8190, [40, 120, 1300], [70, 210]), g(2, 38400, 12290, [60, 180, 2100], [90, 270], [m('TUNE_RELIC', 2), m('TUNE_ACC', 6)])];
-const CERKA_MASTER = [g(1, 20000, 6400, [35, 105, 1300], [60, 180]), g(2, 30000, 9600, [50, 150, 2100], [80, 240])];
-const CERKA_HARD = [g(1, 16500, 5280, [20, 60, 1300], [35, 105]), g(2, 25500, 8160, [30, 90, 2100], [50, 150])];
-const CERKA_NORMAL = [g(1, 13500, 4320, [15, 45, 1300], [30, 90]), g(2, 16500, 5280, [25, 75, 2100], [40, 120])];
+const CERKA_NIGHTMARE = [g(1, 25600, 8190, [40, 120], [70, 210]), g(2, 38400, 12290, [60, 180], [90, 270], [m('TUNE_RELIC', 2), m('TUNE_ACC', 6)])];
+const CERKA_MASTER = [g(1, 20000, 6400, [35, 105], [60, 180]), g(2, 30000, 9600, [50, 150], [80, 240])];
+const CERKA_HARD = [g(1, 16500, 5280, [20, 60], [35, 105]), g(2, 25500, 8160, [30, 90], [50, 150])];
+const CERKA_NORMAL = [g(1, 13500, 4320, [15, 45], [30, 90]), g(2, 16500, 5280, [25, 75], [40, 120])];
 
 const CATH = { group: '성당', excelName: '지평의 성당', image: '/raids/cathedral-2.webp' };
-const CATH_MASTER = [g(1, 20000, 6400, [35, 105, 1300], [60, 180]), g(2, 30000, 9600, [50, 150, 2100], [80, 240])];
-const CATH_HARD = [g(1, 16000, 5120, [20, 60, 1300], [35, 105]), g(2, 24000, 7680, [30, 90, 2100], [50, 150])];
-const CATH_NORMAL = [g(1, 13500, 4320, [15, 45, 1300], [30, 90]), g(2, 16500, 5280, [25, 75, 2100], [40, 120])];
+const CATH_MASTER = [g(1, 20000, 6400, [35, 105], [60, 180]), g(2, 30000, 9600, [50, 150], [80, 240])];
+const CATH_HARD = [g(1, 16000, 5120, [20, 60], [35, 105]), g(2, 24000, 7680, [30, 90], [50, 150])];
+const CATH_NORMAL = [g(1, 13500, 4320, [15, 45], [30, 90]), g(2, 16500, 5280, [25, 75], [40, 120])];
 
 // 같은 그룹 · 같은 레벨에서는 파티 모드가 먼저 온다 — 자동 선택(lib/raid-gold.ts)이 유통 골드가 있는 쪽을 먼저 집는다
 export const RAID_TABLE: RaidTableEntry[] = [
