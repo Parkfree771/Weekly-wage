@@ -9,8 +9,6 @@ import PackageGalleryCard from '@/components/package/PackageGalleryCard';
 import AvatarFeatureCard from '@/components/package/AvatarFeatureCard';
 import av from '@/components/package/Avatar.module.css';
 import ClosedShopCard from '@/components/package/ClosedShopCard';
-import { useNoPeon } from '@/components/package/useNoPeon';
-import PeonBasisButton from '@/components/package/PeonBasisButton';
 // package-service(→ Firestore SDK ~250KB)는 정적 import 하지 않는다 — 목록은 서버(ISR)가
 // 통째로 넘겨주므로, 그 서버 조회가 실패했을 때만 지연 로드한다.
 import { fetchLatestPrices } from '@/lib/price-history-client';
@@ -147,7 +145,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
 
   const applyLivePrices = useCallback(async () => {
     if (liveLoading) return;
-    // 켜져 있으면 끈다(평균가로 복귀). 캐시는 그대로 남아 다시 켤 때 10분 안이면 조회하지 않는다
+    // 켜져 있으면 끈다(평균가로 복귀). 캐시는 그대로 남아 다시 켤 때 30분 안이면 조회하지 않는다
     if (livePrices) {
       setLiveOn(false);
       setLivePrices(null);
@@ -182,7 +180,8 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
   const [commonRateText, setCommonRateText] = useState<string>('');
   const commonWonPer100Gold = clampRate(parseFloat(commonRateText) || 0);
   // 페온 가치 제거 — 카드 안 토글로 바뀌는 뷰어 설정. 효율순 정렬이 카드 숫자와 같은 기준을 쓰도록 여기서도 읽는다
-  const [noPeon, setNoPeon] = useNoPeon();
+  // 목록은 항상 페온 제거 기준 — 포함으로 바꿔 보는 건 상세 화면에서 한다(2026-12-25, 목록의 토글 제거)
+  const noPeon = true;
   // 카드 6장 재계산·재정렬은 키 입력보다 한 박자 늦게 — 입력칸 반응성은 유지하고 무거운 작업만 미룬다
   const deferredCommonRate = useDeferredValue(commonWonPer100Gold);
   // 하단 데스크톱 배너의 뷰포트 판정 (d-md-block 과 같은 768px 기준)
@@ -596,7 +595,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
             {/* 계산 기준 두 개 — 최저가(어느 시세를 쓰나) · 페온 제거(페온을 값으로 치나).
                 둘 다 이 화면 전체에 걸리는 설정이라 한 묶음으로 세운다. */}
             <div className={styles.basisGroup}>
-            {/* 시세 기준 — 기본 "평균가"(1시간 거래 평균), 누르면 "현재가"(거래소 최저 매물, 5분 캐시).
+            {/* 시세 기준 — 기본 "평균가"(오늘 거래 평균, 매시 갱신), 누르면 "현재가"(거래소 최저 매물, 30분 캐시).
                 "최저가" 라 부르면 눌렀는데 값이 오를 때(매물이 평균보다 비쌀 때) 이름과 거꾸로 읽혀
                 오르내림을 암시하지 않는 이름으로 바꿨다. 글자는 지금 적용 중인 기준을 말하고,
                 켜짐은 채움색·오른쪽 점이 알린다. */}
@@ -605,7 +604,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
               className={`${styles.liveBtn} ${livePrices ? styles.liveBtnOn : ''} ${liveLoading ? styles.liveSpinning : ''}`}
               onClick={applyLivePrices}
               disabled={liveLoading}
-              aria-label={livePrices ? '현재가(거래소 최저 매물가)로 계산 중 — 누르면 1시간 평균가로 돌아갑니다' : '현재가(거래소 최저 매물가)로 계산'}
+              aria-label={livePrices ? '현재가(거래소 최저 매물가)로 계산 중 — 누르면 평균가로 돌아갑니다' : '현재가(거래소 최저 매물가)로 계산'}
             >
               {/* 시계방향 원형 화살표 — 위 반원 끝에 오른쪽 위 화살촉, 아래 반원 끝에 왼쪽 아래 화살촉 */}
               <svg
@@ -623,16 +622,15 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 <path d="M3.5 12a8.5 8.5 0 0 0 14.6 5.9L21 15" />
                 <path d="M21 20.5V15h-5.5" />
               </svg>
-              <span className={styles.liveLabel}>{livePrices ? '10분 현재가' : '1시간 평균가'}</span>
+              <span className={styles.liveLabel}>{livePrices ? '현재가' : '평균가'}</span>
               <i className={styles.liveDot} />
               <span className={styles.basisTip} aria-hidden="true">
                 <strong className={styles.basisTipHead}>
-                  {livePrices ? '10분 현재가' : '1시간 평균가'}
+                  {livePrices ? '현재가' : '평균가'}
                 </strong>
-                {livePrices ? '거래소 최저 매물가 · 10분마다 갱신 · 누르면 1시간 평균가로 돌아갑니다' : '1시간 거래 평균가 · 누르면 현재가로 계산합니다'}
+                {livePrices ? '거래소 최저 매물가 · 30분마다 갱신 · 누르면 평균가로 돌아갑니다' : '오늘 거래 평균가 · 매시 갱신 · 누르면 현재가로 계산합니다'}
               </span>
             </button>
-            <PeonBasisButton active={noPeon} onChange={setNoPeon} />
             </div>
             {/* prefetch 끔: 화면에 보이는 순간 세그먼트별로 6건이 나갔다(2026-09-18 실측).
                 등록은 로그인한 사람만 가끔 누르는 링크라 마우스를 올릴 때 받는 걸로 충분하다. */}

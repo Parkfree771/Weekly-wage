@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { characterCdnTag, purgeCharacterCdn } from '@/lib/purge-cdn';
 import { isLostArkMaintenance } from '@/lib/lostark-maintenance';
 
+// 전투력을 따로 불러오는 원정대 캐릭터 수 — 주간 골드가 인정되는 캐릭터 수와 같다
+const EXPEDITION_POWER_LIMIT = 6;
+
 // GET 요청을 처리하는 함수
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -13,6 +16,9 @@ export async function GET(request: Request) {
   const skipSiblings = searchParams.get('siblings') === '0';
   // 원정대 검색은 siblings 만 쓴다 — 프로필·장비를 부르지 않아 외부 API 호출이 3회에서 1회로 준다.
   const siblingsOnly = searchParams.get('siblingsOnly') === '1';
+  // 레이드 클골 정리: 원정대 목록 + 캐릭터별 전투력. 원정대 목록(siblings)에는 전투력이 없어서
+  // 검색한 캐릭터와 같은 서버의 아이템 레벨 상위 6명(주간 골드 인정 수)만 프로필을 따로 부른다 — 외부 API 최대 7회.
+  const expeditionPower = searchParams.get('expeditionPower') === '1';
 
   if (!characterName) {
     return NextResponse.json({ message: '캐릭터명을 입력해주세요.' }, { status: 400 });
@@ -64,6 +70,46 @@ export async function GET(request: Request) {
         );
       }
       return NextResponse.json({ siblings: await response.json() }, { headers: cdnHeaders });
+    }
+
+    if (expeditionPower) {
+      const response = await fetch(siblingsUrl, options);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        return NextResponse.json(
+          { message: errorData?.Message || '캐릭터 정보를 가져오는 데 실패했습니다.' },
+          { status: response.status },
+        );
+      }
+      type Sibling = { ServerName: string; CharacterName: string; CharacterClassName: string; ItemAvgLevel: string };
+      const siblings = ((await response.json()) as Sibling[] | null) ?? [];
+      const num = (v?: string | null) => parseFloat((v ?? '').replace(/,/g, '')) || 0;
+      const me = siblings.find((c) => c.CharacterName.toLowerCase() === characterName.toLowerCase());
+      const top = siblings
+        .filter((c) => !me || c.ServerName === me.ServerName)
+        .sort((a, b) => num(b.ItemAvgLevel) - num(a.ItemAvgLevel))
+        .slice(0, EXPEDITION_POWER_LIMIT);
+      const characters = await Promise.all(top.map(async (c) => {
+        let combatPower: number | null = null;
+        try {
+          const res = await fetch(
+            `https://developer-lostark.game.onstove.com/armories/characters/${encodeURIComponent(c.CharacterName)}/profiles`,
+            options,
+          );
+          if (res.ok) {
+            const profile = (await res.json()) as { CombatPower?: string | null } | null;
+            if (profile?.CombatPower) combatPower = num(profile.CombatPower);
+          }
+        } catch { /* 이 캐릭터만 전투력 없이 내려간다 */ }
+        return {
+          name: c.CharacterName,
+          server: c.ServerName,
+          className: c.CharacterClassName,
+          itemLevel: num(c.ItemAvgLevel),
+          combatPower,
+        };
+      }));
+      return NextResponse.json({ characters }, { headers: cdnHeaders });
     }
 
     let profileData: unknown;

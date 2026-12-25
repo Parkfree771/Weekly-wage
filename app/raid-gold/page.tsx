@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import Image from 'next/image';
 import type { MaterialReward, RaidTableEntry } from '@/data/rewardTable';
 import { PriceProvider, usePriceData } from '@/contexts/PriceContext';
-import { RAID_GROUPS, raidGold } from '@/lib/raid-gold';
+import { GOLD_BY_DIFFICULTY, GOLD_RAID_SLOTS, POWER_BRACKETS, RAID_ENTRIES, RAID_GROUPS, pickByPower, raidGold, sumGold } from '@/lib/raid-gold';
 // 모양은 성장 페이지(components/refining/GrowthBoard.module.css)와 같은 틀 — 회색 바탕 위 흰 판, 가는 구분선
 import styles from './raid-gold.module.css';
 
@@ -50,6 +50,22 @@ const DIFF_COLORS: Record<string, string> = {
 };
 const diffStyle = (diff: string) => ({ '--diff': DIFF_COLORS[diff] ?? 'var(--ink-2)' }) as CSSProperties;
 
+// 난이도 배지 — 좁은 칸에 쓰는 짧은 이름. 뒤에 입장 모드(파티 · 동료)를 붙여 구분한다
+const DIFF_SHORT: Record<string, string> = { '나이트메어': '나메', '마스터': '마스터', '하드': '하드', '노말': '노말' };
+function RaidName({ entry, short = false }: { entry: RaidTableEntry; short?: boolean }) {
+  const diff = baseDiff(entry.difficulty);
+  return (
+    <span className={styles.raidName}>
+      <b>{short ? entry.group : entry.excelName}</b>
+      <span className={styles.badge} style={diffStyle(diff)}>{DIFF_SHORT[diff] ?? diff}</span>
+      <small className={entry.mode === '동료' ? styles.modeBuddy : ''}>{entry.mode}</small>
+    </span>
+  );
+}
+
+// 원정대 검색 결과 한 줄 (app/api/lostark?expeditionPower=1)
+type PowerChar = { name: string; server: string; className: string; itemLevel: number; combatPower: number | null };
+
 // 골드 코인 — 귀속은 주간 레이드와 같이 코인 색을 돌려 구분한다
 function Gold({ children, bound = false, className = '' }: { children: ReactNode; bound?: boolean; className?: string }) {
   return (
@@ -57,6 +73,59 @@ function Gold({ children, bound = false, className = '' }: { children: ReactNode
       <Image src="/gold.webp" alt="" width={20} height={18} className={bound ? styles.boundCoin : ''} unoptimized />
       {children}
     </span>
+  );
+}
+
+// 캐릭터 줄의 레이드 칸 — 누르면 아래로 목록이 열린다. 목록 줄마다 레이드 · 난이도 · 입장 모드와 총 골드
+function PickMenu({ label, value, options, onChange }: {
+  label: string; value: string; options: RaidTableEntry[]; onChange: (name: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  const entry = options.find((e) => e.name === value);
+  const choose = (name: string) => { onChange(name); setOpen(false); };
+  return (
+    <div className={styles.pickBox} ref={box}>
+      <button
+        type="button"
+        className={`${styles.pick} ${open ? styles.pickOpen : ''}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={label}
+      >
+        {entry ? <RaidName entry={entry} short /> : <span className={styles.pickNone}>선택 안 함</span>}
+        <i className={styles.pickCaret} />
+      </button>
+      {open && (
+        <ul className={styles.menu} role="listbox">
+          {options.map((e, k) => (
+            <li key={e.name} className={k > 0 && options[k - 1].group !== e.group ? styles.menuSep : ''}>
+              <button type="button" role="option" aria-selected={e.name === value} className={e.name === value ? styles.menuOn : ''} onClick={() => choose(e.name)}>
+                <RaidName entry={e} short />
+                <Gold>{fmt(raidGold(e).total)}</Gold>
+              </button>
+            </li>
+          ))}
+          <li className={styles.menuSep}>
+            <button type="button" role="option" aria-selected={!entry} className={!entry ? styles.menuOn : ''} onClick={() => choose('')}>
+              <span className={styles.pickNone}>선택 안 함</span>
+            </button>
+          </li>
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -84,6 +153,55 @@ function RaidGoldInner() {
     const d = new Date();
     setPriceDate(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`);
   }, []);
+
+  // 원정대 검색 — 캐릭터마다 전투력으로 갈 수 있는 추천 레이드 2개와 골드
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [chars, setChars] = useState<PowerChar[] | null>(null);
+  const search = async (e: FormEvent) => {
+    e.preventDefault();
+    const name = query.trim();
+    if (!name || searching) return;
+    setSearching(true);
+    setSearchError('');
+    try {
+      const res = await fetch(`/api/lostark?characterName=${encodeURIComponent(name)}&expeditionPower=1`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !Array.isArray(data?.characters) || data.characters.length === 0) {
+        setChars(null);
+        setSearchError(data?.message || '캐릭터를 찾을 수 없습니다.');
+      } else {
+        setChars(data.characters);
+        setPickEdits({});
+      }
+    } catch {
+      setChars(null);
+      setSearchError('캐릭터 정보를 가져오지 못했습니다.');
+    } finally {
+      setSearching(false);
+    }
+  };
+  // 캐릭터마다 고른 레이드(칸 2개). 안 건드린 캐릭터는 전투력 추천 그대로, 바꾸면 여기 담긴다 ('' = 안 감)
+  const [pickEdits, setPickEdits] = useState<Record<string, string[]>>({});
+  // 검색창 옆 파티 · 동료 — 누르면 모든 캐릭터의 레이드를 그 입장 모드 추천으로 맞춘다
+  const [allMode, setAllMode] = useState<Mode>('파티');
+  const applyAllMode = (m: Mode) => { setAllMode(m); setPickEdits({}); };
+  const charRows = (chars ?? []).map((c) => {
+    const power = c.combatPower ?? -1;
+    // 이 전투력으로 갈 수 있는 줄 전부 (파티 · 동료 모두)
+    const open = RAID_ENTRIES.map((r) => r.entry).filter((e) => power >= (e.power ?? 0));
+    const auto = pickByPower(power, allMode).map((e) => e.name);
+    const slots = Array.from({ length: GOLD_RAID_SLOTS }, (_, i) => (pickEdits[c.name] ?? auto)[i] ?? '');
+    const picks = slots.flatMap((name) => open.find((e) => e.name === name) ?? []);
+    return { ...c, open, slots, picks, gold: sumGold(picks) };
+  });
+  const setPick = (char: string, slots: string[], i: number, name: string) =>
+    setPickEdits((prev) => ({ ...prev, [char]: slots.map((cur, k) => (k === i ? name : cur)) }));
+  const charTotal = charRows.reduce(
+    (t, r) => ({ free: t.free + r.gold.free, bound: t.bound + r.gold.bound, total: t.total + r.gold.total }),
+    { free: 0, bound: 0, total: 0 },
+  );
 
   const group = RAID_GROUPS.find((g) => g.group === groupName) ?? RAID_GROUPS[0];
   // 난이도는 낮은 것부터 (entries 는 입장 레벨 내림차순). 기본은 가장 높은 난이도
@@ -177,6 +295,167 @@ function RaidGoldInner() {
     <div className={styles.page}>
       <h1 className={styles.h1}>레이드 클골 정리</h1>
 
+      {/* 원정대 검색 — 전투력으로 받는 주간 골드 */}
+      <div className={styles.board}>
+        <form className={styles.search} onSubmit={search}>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="캐릭터명"
+            aria-label="캐릭터명"
+            maxLength={12}
+          />
+          <button type="submit" disabled={searching || !query.trim()}>{searching ? '검색 중' : '검색'}</button>
+          <div className={styles.seg} role="group" aria-label="입장 모드 일괄 적용">
+            {MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`${styles.segBtn} ${m === allMode ? styles.segOn : ''}`}
+                onClick={() => applyAllMode(m)}
+                aria-pressed={m === allMode}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </form>
+        {searchError && <p className={styles.searchError}>{searchError}</p>}
+        {chars && (
+          <section className={styles.panel}>
+            <div className={styles.chars}>
+              <div className={`${styles.charRow} ${styles.charHead}`}>
+                <span>캐릭터</span>
+                <span>전투력</span>
+                <span>레이드 1</span>
+                <span>레이드 2</span>
+                <span>합계</span>
+              </div>
+              {charRows.map((r) => (
+                <div key={r.name} className={styles.charRow}>
+                  <span className={styles.charName}>
+                    <b>{r.name}</b>
+                    <small>{r.className} · Lv. {r.itemLevel.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</small>
+                  </span>
+                  <span className={styles.charPower}>{r.combatPower == null ? '-' : r.combatPower.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}</span>
+                  {/* 레이드 칸 2개 — 고른 레이드와 그 레이드에서 받는 유통 · 귀속 골드 */}
+                  {r.slots.map((name, i) => {
+                      if (r.open.length === 0) return <span key={i} className={styles.charRaid}>{i === 0 && <small>갈 수 있는 레이드 없음</small>}</span>;
+                      const entry = r.open.find((e) => e.name === name);
+                      // 같은 레이드를 두 칸에 넣을 수 없다 — 다른 칸이 고른 레이드는 목록에서 뺀다
+                      const taken = r.open.find((e) => e.name === r.slots[1 - i])?.group;
+                      const g = entry ? raidGold(entry) : null;
+                      return (
+                        <span key={i} className={styles.charRaid}>
+                        <PickMenu
+                          label={`${r.name} 레이드 ${i + 1}`}
+                          value={name}
+                          options={r.open.filter((e) => e.group !== taken)}
+                          onChange={(next) => setPick(r.name, r.slots, i, next)}
+                        />
+                        {g && (
+                          <span className={styles.raidGold}>
+                            <span><small>유통</small><Gold>{fmt(g.free)}</Gold></span>
+                            <span><small>귀속</small><Gold bound className={styles.bound}>{fmt(g.bound)}</Gold></span>
+                          </span>
+                        )}
+                        </span>
+                      );
+                  })}
+                  <span className={styles.charTotal}>
+                    <span><small>유통</small><Gold>{fmt(r.gold.free)}</Gold></span>
+                    <span><small>귀속</small><Gold bound className={styles.bound}>{fmt(r.gold.bound)}</Gold></span>
+                    <span className={styles.charTotalSum}><small>합</small><b>{fmt(r.gold.total)}</b></span>
+                  </span>
+                </div>
+              ))}
+              <div className={`${styles.charRow} ${styles.charSum}`}>
+                <span className={styles.charName}><b>합계</b></span>
+                <span />
+                <span />
+                <span />
+                <span className={styles.charTotal}>
+                  <span><small>유통</small><Gold>{fmt(charTotal.free)}</Gold></span>
+                  <span><small>귀속</small><Gold bound className={styles.bound}>{fmt(charTotal.bound)}</Gold></span>
+                  <span className={styles.charTotalSum}><small>합</small><b>{fmt(charTotal.total)}</b></span>
+                </span>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 두 표 — 전투력별 추천 레이드 | 난이도별 클리어 골드. 접어 둔다 */}
+        <details className={styles.fold}>
+        <summary>전투력별 추천 레이드 · 레이드 클리어 골드 표</summary>
+        <div className={styles.tables}>
+          <section className={styles.panel}>
+            <h2 className={styles.blockTitle}>전투력별 추천 레이드 2개</h2>
+            <p className={styles.blockSub}>거래가능 골드 우선, 같으면 총액 순</p>
+            <div className={styles.recos}>
+              {POWER_BRACKETS.map((b) => {
+                const sum = sumGold(b.picks);
+                return (
+                  <div key={b.min} className={styles.reco}>
+                    <b className={styles.recoPower}>{b.max == null ? `${fmt(b.min)} 이상` : `${fmt(b.min)}~${fmt(b.max)}`}</b>
+                    {[0, 1].map((i) => {
+                      const e = b.picks[i];
+                      if (!e) return <span key={i} className={styles.recoPick} />;
+                      const g = raidGold(e);
+                      return (
+                        <span key={i} className={styles.recoPick}>
+                          <RaidName entry={e} short />
+                          <small>총 {fmt(g.total)} (거래 {fmt(g.free)})</small>
+                        </span>
+                      );
+                    })}
+                    <span className={styles.recoSum}>
+                      <small>총액 {fmt(sum.total)}</small>
+                      <Gold>{fmt(sum.free)}</Gold>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className={styles.panel}>
+            <h2 className={styles.blockTitle}>레이드 클리어 골드</h2>
+            <p className={styles.blockSub}>전투력 높은 순 · 파티 모드 + 노말</p>
+            {GOLD_BY_DIFFICULTY.map((sec) => (
+              <div key={sec.difficulty} className={styles.tableWrap}>
+                <table className={`${styles.table} ${styles.goldTable}`}>
+                  <thead>
+                    <tr>
+                      <th style={diffStyle(sec.difficulty)}><b className={styles.diffHead}>{DIFF_SHORT[sec.difficulty]}</b></th>
+                      <th>전투력</th>
+                      <th>총액</th>
+                      <th>거래가능</th>
+                      <th>귀속</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sec.rows.map((e) => {
+                      const g = raidGold(e);
+                      return (
+                        <tr key={e.name}>
+                          <td><RaidName entry={e} /></td>
+                          <td>{fmt(e.power ?? 0)}</td>
+                          <td>{fmt(g.total)}</td>
+                          <td><Gold>{fmt(g.free)}</Gold></td>
+                          <td><Gold bound className={styles.bound}>{fmt(g.bound)}</Gold></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </section>
+        </div>
+        </details>
+      </div>
+
       <div className={styles.board}>
         {/* 고르는 줄 — 레이드 · 난이도 · 입장 모드 */}
         <div className={styles.top}>
@@ -232,7 +511,7 @@ function RaidGoldInner() {
               <span className={styles.cardShade} />
               <span className={styles.cardTitle}>
                 <b>{entry.excelName}</b>
-                <span>{diff} · {mode} · Lv. {entry.level}</span>
+                <span>{diff} · {mode} · 전투력 {fmt(entry.power ?? 0)}</span>
               </span>
             </div>
             <dl className={styles.sum}>

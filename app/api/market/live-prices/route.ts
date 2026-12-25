@@ -6,7 +6,7 @@ import { isLostArkMaintenance } from '@/lib/lostark-maintenance';
 // 기존 수집 파이프라인(cron collect-prices → latest_prices.json, 거래 평균가·1시간)과
 // 완전히 독립이다: 아무것도 저장하지 않고, 로아 검색 API 의 CurrentMinPrice 를
 // 그대로 응답한다. 공유 지점은 CDN durable 캐시 하나 —
-// TTL(600초) 안에는 몇 명이 누르든 함수 실행이 1회를 넘지 않는다.
+// TTL(1800초) 안에는 몇 명이 누르든 함수 실행이 1회를 넘지 않는다.
 //
 // 단위 규약: 검색 API 의 CurrentMinPrice 는 인게임 거래소 표시가와 같은 "묶음 가격"이다
 // (실측: 파괴석 결정 Bundle=100 → 100개 묶음 가격, 주머니·책·각인서 Bundle=1 → 개당).
@@ -187,11 +187,11 @@ export async function GET() {
     {
       headers: {
         // durable: 전 세계 공유 캐시 — TTL 안에는 몇 명이 누르든 함수 실행 1회.
-        // 600초(10분): 패키지 효율 페이지가 트래픽 대부분이라 이 함수는 시간당 최대 6회만 돈다.
+        // 1800초(30분): 이 함수는 시간당 최대 2회, 하루 최대 48회만 돈다 (2026-12-25 600 → 1800).
         // 클라이언트 쿨다운(LIVE_COOLDOWN_MS, 웹·앱)과 같은 값이어야 한다 — 쿨다운이 더 짧으면
         // 아직 신선한 캐시를 다시 받아 "눌렀는데 아무 변화 없음" 으로 보인다.
         // 브라우저 캐시는 0 — 버튼이 항상 CDN 까지는 가야 한다.
-        'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=600, stale-while-revalidate=600',
+        'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=1800, stale-while-revalidate=600',
         'Cache-Control': 'public, max-age=0, must-revalidate',
       },
     },

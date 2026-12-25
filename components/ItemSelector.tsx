@@ -15,7 +15,43 @@ import mStyles from './ItemSelector.module.css';
 // 나머지는 원본을 그대로 쓴다. 서버 HTML 에 실리는 img 라 onError 로 갈아끼우는 방식은 하이드레이션 전에
 // 에러가 나면 안 먹는다 — 그래서 없는 사본을 시도하지 않는 쪽으로 고른다.
 const PRICE_ITEM_ICON = new Map(PRICE_ITEMS.map((p) => [p.id, smallIcon(p.icon)]));
-export const chipIcon = (item: TrackedItem) => PRICE_ITEM_ICON.get(item.id) ?? item.icon;
+// 각인서 · 젬 — 배경이 구워진 그림(/engraving2*.webp, /gem-order-* · /gem-chaos-*) 대신 배경 없는 그림을 쓰고,
+// 칸 바탕에 같은 등급 색을 깐다. 구운 배경은 칸 안쪽 여백에서 끊기지만 칸 바탕은 끝까지 찬다.
+// 색은 원래 그림의 위 · 아래 끝 색 그대로다(각인서 = 유물 주황, 젬 = 어두운 보라, 성휘의 보석 = 베이지).
+// 성휘의 보석은 /gem-plain/seonghwi-{레벨}.png — 가운데 보석이 작은 쪽이 11레벨, 틀을 꽉 채우는 쪽이 12레벨이다.
+// 젬 그림은 문양으로 짝을 맞췄다 — public/gem-plain/{order|chaos}-{이름}.png 가 /gem-{order|chaos}-{이름}.webp 와 같은 문양이다.
+const ENGRAVING_BOOK = '/engraving-book.png';
+const ENGRAVING_BG = 'linear-gradient(180deg, #240f02, #af4502)';
+const GEM_PLAIN_DIR = '/gem-plain/';
+const GEM_BG = 'linear-gradient(180deg, #2c133e, #411755)';
+const SEONGHWI_PLAIN = `${GEM_PLAIN_DIR}seonghwi-`;
+// 보석 칸 바탕 — 등급 색. 고대 = 10레벨 광휘 · 11 · 12레벨 성휘, 유물 = 8 · 9레벨 광휘, 전설 = 7레벨 광휘.
+// 색은 게임 보석 칸 캡쳐(2026-12-25, 7 · 8 · 9 · 10레벨 광휘)의 바탕에서 땄다 — 왼쪽 위 어두운 색 → 오른쪽 아래 밝은 색.
+const JEWEL_BG = {
+  ancient: 'linear-gradient(135deg, #41392b, #d3c49a)',
+  relic: 'linear-gradient(135deg, #462510, #94451b)',
+  legendary: 'linear-gradient(135deg, #442e0f, #926020)',
+};
+const RADIANCE_GRADE: Record<string, keyof typeof JEWEL_BG> = { '7': 'legendary', '8': 'relic', '9': 'relic', '10': 'ancient' };
+export const chipIcon = (item: TrackedItem) => {
+  const icon = PRICE_ITEM_ICON.get(item.id) ?? item.icon;
+  if (!icon) return icon;
+  if (/^\/engraving2/.test(icon)) return ENGRAVING_BOOK;
+  const seonghwi = icon.match(/^\/gem-seonghwi-(\d+)/);
+  if (seonghwi) return `${SEONGHWI_PLAIN}${seonghwi[1]}.png`;
+  const gem = icon.match(/^\/gem-(order|chaos)-([a-z]+)/);
+  return gem ? `${GEM_PLAIN_DIR}${gem[1]}-${gem[2]}.png` : icon;
+};
+// 아이콘 칸(또는 img)에 깔 바탕 — 각인서 · 젬 · 보석만 등급 색, 나머지는 칸 기본 바탕 그대로
+export const iconBgStyle = (icon?: string): React.CSSProperties | undefined =>
+  icon === ENGRAVING_BOOK ? { background: ENGRAVING_BG }
+    : icon?.startsWith(SEONGHWI_PLAIN) ? { background: JEWEL_BG.ancient }
+    : icon?.startsWith(GEM_PLAIN_DIR) ? { background: GEM_BG }
+    : radianceBg(icon);
+const radianceBg = (icon?: string): React.CSSProperties | undefined => {
+  const grade = RADIANCE_GRADE[icon?.match(/^\/gem-radiance-(\d+)/)?.[1] ?? ''];
+  return grade ? { background: JEWEL_BG[grade] } : undefined;
+};
 
 // 모바일 즐겨찾기 시세 카드 이름 — 시세 표시 목록의 줄임말(파결·상비도스·10겁화·목걸이 상상·용숨 …),
 // 젬은 콜론 뒤(안정·견고 …), 줄임말이 없는 것만 원래 이름(카드에서 두 줄까지)
@@ -56,9 +92,28 @@ export const CATEGORY_ICON = Object.fromEntries(
   }),
 ) as Record<ItemCategory, string | undefined>;
 
+// 카테고리 그림 칸에 깔 바탕. 1부 시세는 그림(운명의 파괴석 결정)에 구워진 짙은 회색 바탕을 칸에도 깔아
+// 그림이 칸을 꽉 채운 것처럼 보이게 한다(색은 그 그림의 왼쪽 위 · 오른쪽 아래 끝 색). 아이템 목록의 같은 그림은 건드리지 않는다.
+const ARCHIVE_CATEGORY_BG = 'linear-gradient(135deg, #343434, #525552)';
+export const categoryBgStyle = (cat: ItemCategory): React.CSSProperties | undefined =>
+  cat === 'archive' ? { background: ARCHIVE_CATEGORY_BG } : iconBgStyle(CATEGORY_ICON[cat]);
+
 // ── 즐겨찾기 ──
 // 차트 카테고리 = 실제 아이템 카테고리 + 즐겨찾기(사용자가 고른 아이템 묶음, lib/favorite-items.ts).
 export type ChartCategory = ItemCategory | 'favorite';
+
+// 성장 재료 카테고리 버튼 그림 — 대표 재료 셋을 살짝 겹쳐 놓는다(뒤 왼쪽 파괴석 · 뒤 오른쪽 수호석 · 앞 가운데 융화 재료).
+// 칸(바탕 · 크기)은 부르는 쪽이 잡고, 여기서는 그 칸을 꽉 채우는 그림 묶음만 준다. 다른 카테고리는 null.
+const REFINE_STACK = ['/growth/life_destruction.png', '/growth/life_guardian.png', '/growth/fusion.png'];
+export const categoryStack = (cat: ChartCategory) =>
+  cat === 'refine' ? (
+    <span className={mStyles.stack}>
+      {REFINE_STACK.map((src) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={src} className={mStyles.stackImg} src={src} alt="" decoding="async" />
+      ))}
+    </span>
+  ) : null;
 type CategoryStyle = typeof CATEGORY_STYLES[ItemCategory];
 // 즐겨찾기 버튼·시트 색 — 별의 금색
 export const FAVORITE_STYLE: CategoryStyle = {
@@ -179,7 +234,7 @@ export function ItemChipBody({ item, quote, label }: { item: TrackedItem; quote?
   return (
     <span className={chipStyles.body}>
       {icon && (
-        <span className={chipStyles.iconTile}>
+        <span className={chipStyles.iconTile} style={iconBgStyle(icon)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={icon} alt="" width={30} height={30} loading="lazy" decoding="async" />
         </span>
@@ -294,7 +349,7 @@ export default function ItemSelector({
   const sheetIcon = (cat: ChartCategory) =>
     cat === 'favorite' ? <StarIcon size={24} /> : CATEGORY_ICON[cat] ? (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={CATEGORY_ICON[cat]} alt="" decoding="async" />
+      <img src={CATEGORY_ICON[cat]} style={categoryBgStyle(cat)} alt="" decoding="async" />
     ) : null;
 
   return (
@@ -314,9 +369,11 @@ export default function ItemSelector({
             >
               {cat === 'favorite' ? (
                 <span className={mStyles.tabStar}><StarIcon size={18} /></span>
+              ) : categoryStack(cat) ? (
+                <span className={`${mStyles.tabIcon} ${mStyles.stackBox}`}>{categoryStack(cat)}</span>
               ) : CATEGORY_ICON[cat] && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img className={mStyles.tabIcon} src={CATEGORY_ICON[cat]} alt="" decoding="async" />
+                <img className={mStyles.tabIcon} src={CATEGORY_ICON[cat]} style={categoryBgStyle(cat)} alt="" decoding="async" />
               )}
               {styleOf(cat).label}
               {cat === 'favorite' && <span className={mStyles.tabCount}>{favoriteItems.length}</span>}

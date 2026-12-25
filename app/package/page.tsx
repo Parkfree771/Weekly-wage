@@ -108,9 +108,25 @@ async function loadGallery(): Promise<GalleryData | null> {
 export default async function PackageGalleryPage() {
   const data = await loadGallery();
   return (
-    <PackageGalleryClient
-      initialPosts={data?.posts ?? null}
-      statsAt={data?.statsAt ?? null}
-    />
+    <>
+      <PackageGalleryClient
+        initialPosts={data?.posts ?? null}
+        statsAt={data?.statsAt ?? null}
+      />
+      {/* 전체 패키지 제목 목록 — 갤러리는 한 쪽에 6개만 그리고(나머지는 쪽 넘기기), 카드는 링크가 아니라
+          눌렀을 때 이동하는 방식이라, 검색 봇은 2쪽 이후 패키지 제목을 알 수 없었다.
+          화면에는 보이지 않는 목록이다 — 화면 낭독기와 검색 봇이 읽는다.
+          상세 글은 색인 제외(INDEX_USER_PACKAGE_POSTS)라 링크는 걸지 않는다 — 제목 검색은 이 갤러리 주소가 받는다. */}
+      {data?.posts?.length ? (
+        <nav className="visually-hidden" aria-label="로스트아크 패키지 효율 전체 목록">
+          <h2>로아 패키지 효율 전체 목록</h2>
+          <ul>
+            {data.posts.map((p) => (
+              <li key={p.id}>{p.title} 효율</li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+    </>
   );
 }

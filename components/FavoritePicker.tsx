@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getItemsByCategory, TRACKED_ITEMS, type ItemCategory, type TrackedItem } from '@/lib/items-to-track';
-import { CATEGORY_STYLES, CATEGORY_ICON, StarIcon, chipIcon } from './ItemSelector';
+import { CATEGORY_STYLES, CATEGORY_ICON, StarIcon, categoryBgStyle, chipIcon, iconBgStyle } from './ItemSelector';
 import { ColoredItemName } from '@/lib/components/ColoredItemName';
 import styles from './FavoritePicker.module.css';
 
@@ -69,7 +69,7 @@ export default function FavoritePicker({ favorites, onToggle, onReset, onClose }
       >
         {icon && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className={styles.itemIcon} src={icon} alt="" loading="lazy" decoding="async" />
+          <img className={styles.itemIcon} src={icon} style={iconBgStyle(icon)} alt="" loading="lazy" decoding="async" />
         )}
         <span className={styles.itemName}><ColoredItemName name={item.name} /></span>
         <span className={styles.itemStar} aria-hidden="true"><StarIcon filled={on} size={16} /></span>
@@ -104,7 +104,7 @@ export default function FavoritePicker({ favorites, onToggle, onReset, onClose }
                   <span key={item.id} className={styles.mineChip}>
                     {icon && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={icon} alt="" decoding="async" />
+                      <img src={icon} style={iconBgStyle(icon)} alt="" decoding="async" />
                     )}
                     <span className={styles.mineName}><ColoredItemName name={item.name} /></span>
                     <button type="button" className={styles.mineRemove} onClick={() => onToggle(item.id)} aria-label={`${item.name} 빼기`}>
@@ -148,7 +148,7 @@ export default function FavoritePicker({ favorites, onToggle, onReset, onClose }
               >
                 {c !== 'all' && CATEGORY_ICON[c] && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={CATEGORY_ICON[c]} alt="" decoding="async" />
+                  <img src={CATEGORY_ICON[c]} style={categoryBgStyle(c)} alt="" decoding="async" />
                 )}
                 {c === 'all' ? '전체' : CATEGORY_STYLES[c].label}
               </button>

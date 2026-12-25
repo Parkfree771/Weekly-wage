@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import { SITE_URL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
-  title: '로아 생활 제작 계산기 · 융화재료 손익 · 2부 생명의 결정',
-  description: '아비도스 융화재료 제작 손익을 실시간 거래소 시세로 계산합니다. 2부에서 생활 레벨 통합 · 생명의 결정으로 바뀌는 생활 변경 사항도 함께 정리했습니다.',
-  keywords: '로아 생활 제작, 로아 융화재료 제작, 로아 생활 효율, 로아 생명의 결정, 로아 2부 생활, 로아 생활 레벨 통합, 로아로골',
+  title: '로아 생활 제작 계산기 · 루멘테르 융화 재료 · 마력핵 손익',
+  description: '루멘테르 융화 재료, 보구 마력핵, 장신구 마력핵 제작 손익을 실시간 거래소 최저가로 계산합니다. 생명의 결정 소모량과 제작 비용, 판매 수수료를 뺀 순익을 한 화면에서 확인하세요.',
+  keywords: '로아 생활 제작, 로아 루멘테르 융화 재료, 로아 융화 재료 제작, 로아 보구 마력핵, 로아 장신구 마력핵, 로아 생명의 결정, 로아 2부 생활, 로아 생활 효율, 로아로골',
   openGraph: {
-    title: '로아로골 | 로아 생활 제작 계산기 · 융화재료 손익 · 2부 생명의 결정',
-    description: '아비도스 융화재료 제작 손익을 실시간 거래소 시세로 계산합니다. 2부에서 생활 레벨 통합 · 생명의 결정으로 바뀌는 생활 변경 사항도 함께 정리했습니다.',
+    title: '로아로골 | 로아 생활 제작 계산기 · 루멘테르 융화 재료 · 마력핵 손익',
+    description: '루멘테르 융화 재료, 보구 마력핵, 장신구 마력핵 제작 손익을 실시간 거래소 최저가로 계산합니다. 생명의 결정 소모량과 제작 비용, 판매 수수료를 뺀 순익을 한 화면에서 확인하세요.',
     url: '/life-master',
     siteName: '로아로골',
     images: [
@@ -23,8 +23,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: '로아로골 | 로아 생활 제작 계산기 · 융화재료 손익 · 2부 생명의 결정',
-    description: '아비도스 융화재료 제작 손익을 실시간 거래소 시세로 계산합니다. 2부에서 생활 레벨 통합 · 생명의 결정으로 바뀌는 생활 변경 사항도 함께 정리했습니다.',
+    title: '로아로골 | 로아 생활 제작 계산기 · 루멘테르 융화 재료 · 마력핵 손익',
+    description: '루멘테르 융화 재료, 보구 마력핵, 장신구 마력핵 제작 손익을 실시간 거래소 최저가로 계산합니다. 생명의 결정 소모량과 제작 비용, 판매 수수료를 뺀 순익을 한 화면에서 확인하세요.',
     images: ['/og-image.png'],
   },
   alternates: {
@@ -49,7 +49,7 @@ export default function LifeMasterLayout({
             "@type": "WebApplication",
             "name": "로아로골 - 생활 제작 계산기",
             "url": `${SITE_URL}/life-master`,
-            "description": "로아 융화재료 제작 손익을 실시간 거래소 가격으로 분석하고 2부 생활 변경(생명의 결정)을 정리",
+            "description": "루멘테르 융화 재료 · 보구 마력핵 · 장신구 마력핵 제작 손익을 실시간 거래소 최저가로 계산",
             "applicationCategory": "GameApplication",
             "operatingSystem": "Any",
             "offers": {
@@ -58,9 +58,9 @@ export default function LifeMasterLayout({
               "priceCurrency": "KRW"
             },
             "featureList": [
-                            "로아 융화재료 제작 손익 분석",
+                            "루멘테르 융화 재료 · 보구 마력핵 · 장신구 마력핵 제작 손익 계산",
               "로아 거래소 실시간 가격 반영",
-              "로아 2부 생활 변경 정리 (생활 레벨 통합 · 생명의 결정)"
+              "생명의 결정 소모량 · 제작 비용 감소 · 판매 수수료 반영"
             ]
           })
         }}

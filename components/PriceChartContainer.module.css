@@ -177,7 +177,8 @@
   height: 44px;
   padding: 3px;
   border-radius: 12px;
-  background: var(--card-bg);
+  /* 아이템 목록 칸처럼 옅은 회색 — 흰 바탕보다 재료 그림이 잘 보인다. 버튼 바탕(--bg-secondary)과 구분되게 한 톤 진하게 */
+  background: color-mix(in srgb, var(--text-primary) 13%, var(--card-bg));
   box-shadow: none;
 }
 

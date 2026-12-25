@@ -1,21 +1,22 @@
-'use client';
-
-import dynamic from 'next/dynamic';
-import { Container, Row, Col } from 'react-bootstrap';
 import AdBanner from '@/components/ads/AdBanner';
 import DesktopBannerAd from '@/components/ads/DesktopBannerAd';
+import HellRewardCalculator from '@/components/hell-reward/HellRewardCalculator';
+import { loadLatestPrices } from '@/lib/latest-prices-server';
 
-const HellRewardCalculator = dynamic(
-  () => import('@/components/hell-reward/HellRewardCalculator'),
-  { ssr: false }
-);
+// ISR: 시세를 서버에서 읽어 보상 목록과 골드 가치를 HTML 에 싣는다.
+// 예전에는 계산기를 브라우저에서만 그려(ssr: false) 검색 봇이 받는 본문이 제목 두 줄뿐이었다.
+// 브라우저는 뜬 뒤에 최신 시세를 한 번 더 받아 바꿔 끼우므로, 여기 값은 한 시간 묵어도 된다.
+export const revalidate = 3600;
 
-export default function HellRewardPage() {
+export default async function HellRewardPage() {
+  const prices = await loadLatestPrices();
+
   return (
     <div style={{ minHeight: '100vh', paddingBottom: '3rem' }}>
-      <Container fluid className="mt-3 mt-md-4" style={{ maxWidth: '900px', margin: '0 auto', padding: '0 1rem' }}>
-        <Row className="justify-content-center">
-          <Col xl={12} lg={12} md={12}>
+      {/* react-bootstrap 의 Container fluid · Row · Col(12) 과 같은 클래스 — 서버 컴포넌트라 클래스로 직접 쓴다 */}
+      <div className="container-fluid mt-3 mt-md-4" style={{ maxWidth: '900px', margin: '0 auto', padding: '0 1rem' }}>
+        <div className="row justify-content-center">
+          <div className="col-xl-12 col-lg-12 col-md-12">
             <div className="text-center mb-3" style={{ marginTop: 0 }}>
               <h1
                 style={{
@@ -26,23 +27,23 @@ export default function HellRewardPage() {
                   marginBottom: '0.5rem'
                 }}
               >
-                시즌<span style={{ color: '#dc2626' }}>5</span> 지옥 보상
+                낙원 시즌<span style={{ color: '#dc2626' }}>5</span> 지옥 보상
               </h1>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
                 층수별 보상을 실시간 시세 기반으로 골드 가치를 계산합니다
               </p>
             </div>
 
-            <HellRewardCalculator />
+            <HellRewardCalculator initialPrices={prices ?? undefined} />
 
             {/* 계산기 ↔ 가이드 경계 광고 — 결과를 다 본 뒤 읽을거리로 넘어가는 자리 */}
             <div className="d-block d-lg-none my-3">
               <AdBanner />
             </div>
             <DesktopBannerAd />
-          </Col>
-        </Row>
-      </Container>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

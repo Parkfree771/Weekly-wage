@@ -268,7 +268,7 @@ export default function AzenaBlessingDetail() {
   // 최저가 버튼 — 일반 상세와 같은 동작. 쿨다운 안이면 fetchLivePrices 가 캐시를 곧바로 돌려준다
   const applyLivePrices = useCallback(async () => {
     if (liveLoading) return;
-    // 켜져 있으면 끈다(평균가로 복귀). 캐시는 그대로 남아 다시 켤 때 10분 안이면 조회하지 않는다
+    // 켜져 있으면 끈다(평균가로 복귀). 캐시는 그대로 남아 다시 켤 때 30분 안이면 조회하지 않는다
     if (livePrices) {
       setLiveOn(false);
       setLivePrices(null);
@@ -459,7 +459,7 @@ export default function AzenaBlessingDetail() {
                   className={`${styles.liveBtn} ${styles.detailLiveBtn} ${livePrices ? styles.liveBtnOn : ''} ${liveLoading ? styles.liveSpinning : ''}`}
                   onClick={applyLivePrices}
                   disabled={liveLoading}
-                  aria-label={livePrices ? '현재가(거래소 최저 매물가)로 계산 중 — 누르면 1시간 평균가로 돌아갑니다' : '현재가(거래소 최저 매물가)로 계산'}
+                  aria-label={livePrices ? '현재가(거래소 최저 매물가)로 계산 중 — 누르면 평균가로 돌아갑니다' : '현재가(거래소 최저 매물가)로 계산'}
                 >
                   <svg
                     className={styles.liveIcon}
@@ -476,13 +476,13 @@ export default function AzenaBlessingDetail() {
                     <path d="M3.5 12a8.5 8.5 0 0 0 14.6 5.9L21 15" />
                     <path d="M21 20.5V15h-5.5" />
                   </svg>
-                  <span className={styles.liveLabel}>{livePrices ? '10분 현재가' : '1시간 평균가'}</span>
+                  <span className={styles.liveLabel}>{livePrices ? '현재가' : '평균가'}</span>
                   <i className={styles.liveDot} />
                   <span className={styles.basisTip} aria-hidden="true">
                     <strong className={styles.basisTipHead}>
-                      {livePrices ? '10분 현재가' : '1시간 평균가'}
+                      {livePrices ? '현재가' : '평균가'}
                     </strong>
-                    {livePrices ? '거래소 최저 매물가 · 10분마다 갱신 · 누르면 1시간 평균가로 돌아갑니다' : '1시간 거래 평균가 · 누르면 현재가로 계산합니다'}
+                    {livePrices ? '거래소 최저 매물가 · 30분마다 갱신 · 누르면 평균가로 돌아갑니다' : '오늘 거래 평균가 · 매시 갱신 · 누르면 현재가로 계산합니다'}
                   </span>
                 </button>
                 {/* 아제나엔 페온 몫이 없어 눌러도 값은 그대로 — 다른 패키지와 버튼 구성을 맞추려고 둔다 */}

@@ -198,13 +198,14 @@ const DISPLAY_NAMES: Record<string, string> = {
 // 구간 — 시즌5부터 아이템 레벨이 아니라 전투력 등급(1~9)이다. 버튼에는 그 등급의 전투력 하한을 적는다.
 // 표는 lib/hell-reward-calc 의 HELL_GRADES · *_S5. 시즌4까지의 1730/1750 표는 lib 에 남아 있다(패키지 티켓 평가용).
 
-export default function HellRewardCalculator() {
+// initialPrices — 서버(ISR)가 미리 읽은 시세. 있으면 첫 화면(과 HTML)에 보상 목록이 바로 그려진다
+export default function HellRewardCalculator({ initialPrices }: { initialPrices?: Record<string, number> }) {
   const [mode, setMode] = useState<ModeType>('hell');
   const [selectedLevel, setSelectedLevel] = useState<HellGrade>(7);   // 기본 = 전투력 9,600 구간
   const [selectedTier, setSelectedTier] = useState<number>(6);
   const [expandedReward, setExpandedReward] = useState<string | null>(null);
-  const [prices, setPrices] = useState<Record<string, number>>({});
-  const [priceLoading, setPriceLoading] = useState(true);
+  const [prices, setPrices] = useState<Record<string, number>>(initialPrices ?? {});
+  const [priceLoading, setPriceLoading] = useState(!initialPrices);
   // 환율 — /package 갤러리 카드와 같은 두 줄 입력 (골드100:로얄N원 ↔ 블크100=골드N 양방향 동기화)
   // 문자열로 드는 이유: number state 면 "16." 같은 타이핑 중간 상태가 지워져 소수 입력이 안 된다
   const [rateText, setRateText] = useState<string>('11');

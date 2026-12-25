@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { Row, Col } from 'react-bootstrap';
 import Image from 'next/image';
 import { TrackedItem, ItemCategory, getItemsByCategory, RefineAdditionalSubCategory, getItemsBySubCategory, REFINE_ADDITIONAL_SUBCATEGORIES, SUCCESSION_TO_NORMAL_MATERIAL_MAP, SUCCESSION_MATERIAL_START_DATE, findItemById, TRACKED_ITEMS, CANDLE_ITEM_IDS, HISTORY_PREDECESSOR } from '@/lib/items-to-track';
-import ItemSelector, { CATEGORY_STYLES, CATEGORY_ICON, ItemChipBody, StarIcon, sortByPriceDesc, styleOf, useItemQuotes, type ChartCategory, type ItemQuote } from './ItemSelector';
+import ItemSelector, { CATEGORY_STYLES, CATEGORY_ICON, ItemChipBody, categoryBgStyle, categoryStack, StarIcon, sortByPriceDesc, styleOf, useItemQuotes, type ChartCategory, type ItemQuote } from './ItemSelector';
 import { DEFAULT_FAVORITE_IDS, loadFavorites, saveFavorites } from '@/lib/favorite-items';
 import styles from './PriceChartContainer.module.css';
 const CompactPriceChart = dynamic(() => import('./CompactPriceChart'), { ssr: false });
@@ -661,11 +661,11 @@ export function PriceChartProvider({ children, initialQuotes }: {
                         onClick={() => handleSelectCategory(cat)}
                         aria-pressed={isSelected}
                       >
-                        <span className={styles.catIcon}>
-                          {CATEGORY_ICON[cat] && (
+                        <span className={styles.catIcon} style={categoryBgStyle(cat)}>
+                          {categoryStack(cat) ?? (CATEGORY_ICON[cat] && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={CATEGORY_ICON[cat]} alt="" width={40} height={40} decoding="async" />
-                          )}
+                          ))}
                         </span>
                         <span className={styles.catTileText}>
                           <b>{CATEGORY_STYLES[cat].label}</b>

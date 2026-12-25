@@ -108,7 +108,7 @@ TTL 300 은 그대로 두되, "따봉이 사라졌다 생기는" 문제는 캐�
 |---|---|---|
 | GET /api/price-data/latest | 전 페이지 (루트 레이아웃 preload) | durable 3600 + `price-latest` 태그 퍼지 → 사실상 시간당 1회 |
 | GET /api/price-data/history | 홈 시세 차트 | durable 3600 + `price-history` 태그 퍼지 |
-| GET /api/market/live-prices | 시세 갱신 버튼 | durable 300 + 클라 쿨다운 300초 (같은 값 유지 필수) |
+| GET /api/market/live-prices | 현재가 버튼 | durable 1800 + 클라 쿨다운 1800초 (같은 값 유지 필수, 2026-12-25) |
 | POST /api/market/batch-prices | 생활 계산기 수동 갱신 버튼 | unstable_cache 300초, 마운트 시 자동 호출 없음 |
 | GET /api/lostark | 캐릭터 검색·시뮬 불러오기 | durable 120 + 캐릭터 태그, refresh=1은 퍼지 후 no-store |
 | GET /api/package/stats | 갤러리 탭 복귀(마운트는 ISR 스냅샷이 낡았을 때만), 상세는 24h 재방문(view POST 생략분) | durable 300, **목록 전체 ID 를 정렬해 한 URL** — 웹·앱·모든 필터 조합이 캐시 1개 공유. 복귀 재조회도 300초 간격 |

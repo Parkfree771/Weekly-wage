@@ -1306,9 +1306,11 @@ export default function GrowthBoard() {
   );
 
   // ----- 확률 정보 — 공식 확률 공개 페이지의 표를 그대로 옮긴 것 (고른 칸 기준) -----
-  const probInfo = () => {
-    if (tab === 'polish') {
-      const kind: PolishKind = slot && active(slot) ? kindOf(slot) : 'weapon';
+  // t — 어느 탭의 표인가. 지금 탭이 아닌 표는 고른 칸과 무관하게 기본 부위로 그린다(검색 봇용으로 HTML 에만 싣는 표)
+  const probInfo = (t: TabKey = tab) => {
+    const own = t === tab;
+    if (t === 'polish') {
+      const kind: PolishKind = own && slot && active(slot) ? kindOf(slot) : 'weapon';
       const pool = POLISH_EFFECTS[kind];
       const range = (d: PolishEffectDef) => (d.pct ? `${d.min.toFixed(2)}% ~ ${d.max.toFixed(2)}%` : `${fmt(d.min)} ~ ${fmt(d.max)}`);
       const top = (d: PolishEffectDef) => (d.pct ? `${d.flash.toFixed(2)}%` : fmt(d.flash));
@@ -1337,11 +1339,11 @@ export default function GrowthBoard() {
         </>
       );
     }
-    if (tab === 'refine') {
-      const cur = slot && active(slot) && st ? st.stage : -1;
+    if (t === 'refine') {
+      const cur = own && slot && active(slot) && st ? st.stage : -1;
       // 선택 재료 배율이 무기 쪽(불씨)과 방어구(바늘)가 달라 고른 칸 기준으로 보여 준다
-      const ws = !!(slot && active(slot) && slot.weaponSide);
-      const pk: RefineCostKind = slot && active(slot) ? costKindOf(slot) : 'armor';
+      const ws = !!(own && slot && active(slot) && slot.weaponSide);
+      const pk: RefineCostKind = own && slot && active(slot) ? costKindOf(slot) : 'armor';
       return (
         <>
           <div className={styles.probHead}><h2>재련 확률 정보</h2><span>슬롯 재련 0 ~ 25단계 ({pk === 'weapon' ? '무기' : pk === 'wangap' ? '완갑' : '방어구'})</span></div>
@@ -1368,7 +1370,7 @@ export default function GrowthBoard() {
         </>
       );
     }
-    const curPhase = slot && active(slot) && st ? st.phase : -1;
+    const curPhase = own && slot && active(slot) && st ? st.phase : -1;
     return (
       <>
         <div className={styles.probHead}><h2>마력 주입 확률 정보</h2><span>슬롯 부위 · 줄 위치와 상관없이 같은 확률</span></div>
@@ -1821,6 +1823,11 @@ export default function GrowthBoard() {
           {probInfo()}
         </details>
         )}
+        {/* 다른 탭의 확률표 — 화면에는 탭을 바꿔야 나오지만 HTML 에는 같이 싣는다. 탭 하나만 그리면
+            검색 봇이 받는 본문에 나머지 두 탭(재련 · 연마 · 마력 주입)의 내용이 통째로 빠진다 */}
+        {TABS.filter(({ key }) => key !== tab).map(({ key }) => (
+          <div key={key} hidden>{probInfo(key)}</div>
+        ))}
       </section>
     </div>
   );

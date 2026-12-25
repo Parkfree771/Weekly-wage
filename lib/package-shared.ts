@@ -15,11 +15,20 @@ import type { PackageItem, PackagePost } from '@/types/package';
  * 그래서 새 이름으로 파일을 두고, 읽을 때 옛 경로를 여기서 새 경로로 바꿔 준다.
  */
 const RENEWED_ICONS: Record<string, string> = {
-  '/vkfwlwoqusghksrnjs.webp': '/bracelet-reconvert.webp', // 팔찌 재변환권
+  '/vkfwlwoqusghksrnjs.webp': '/bracelet-reconvert2.webp', // 팔찌 재변환권
   '/slskqm.webp': '/ninav-blessing.webp',                 // 니나브의 축복
   '/vkrhltngh.webp': '/crystal-choice-pouch.webp',        // 파결·수결 선택/묶음
   '/vkrhltjrtnghtjr.webp': '/stone-choice-pouch.webp',    // 파괴석·수호석 선택 주머니 (반반 합성 → 겹친 그림)
   '/engraving.webp': '/engraving2.webp',                  // 유물 각인서
+  // 2026-12-25 캡쳐·저해상 그림을 원본 아이콘으로 교체
+  '/hell-legendary-ticket.webp': '/hell-legendary-ticket2.webp',
+  '/naraka-legendary-ticket.webp': '/naraka-legendary-ticket2.webp',
+  '/bracelet-reconvert.webp': '/bracelet-reconvert2.webp',
+  '/gem-reset-ticket.webp': '/gem-reset-ticket2.webp',
+  '/fixed-hero-gem-select.webp': '/fixed-hero-gem-select2.webp',
+  '/pet-support.webp': '/pet-support2.webp',
+  '/pet-function.webp': '/pet-function2.webp',
+  '/legendary-cardpack.webp': '/legendary-cardpack2.webp',
 };
 
 /**
@@ -44,7 +53,8 @@ export function renewIcon<T extends string | undefined>(icon: T): T {
 export function renewPostIcons<T extends PackagePost>(post: T): T {
   const item = (it: PackageItem): PackageItem => ({
     ...it,
-    icon: renewIcon(it.icon),
+    // 유각 선택 상자 — 예전 글에는 각인서 낱권과 같은 그림이 박혀 있다. 선택지가 달린 쪽만 상자 그림으로 바꾼다
+    icon: it.choiceOptions?.length && /^\/engraving2?\.webp/.test(it.icon ?? '') ? '/engraving-box.webp' : renewIcon(it.icon),
     ...(it.choiceOptions ? { choiceOptions: it.choiceOptions.map((c) => ({ ...c, icon: renewIcon(c.icon) })) } : {}),
     ...(it.bundleItems ? { bundleItems: it.bundleItems.map((b) => ({ ...b, icon: renewIcon(b.icon) })) } : {}),
     ...(it.choiceBoxCandidates ? { choiceBoxCandidates: it.choiceBoxCandidates.map((c) => ({ ...c, icon: renewIcon(c.icon) })) } : {}),
@@ -644,21 +654,21 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   },
   {
     id: 'gem-order-processed',
-    icon: '/fixed-hero-gem-select.webp',
+    icon: '/fixed-hero-gem-select2.webp',
     name: '가공 완료 질서의 젬 상자',
     type: 'fixed',
     fixedGold: 8100,
   },
   {
     id: 'gem-chaos-processed',
-    icon: '/fixed-hero-gem-select.webp',
+    icon: '/fixed-hero-gem-select2.webp',
     name: '가공 완료 혼돈의 젬 상자',
     type: 'fixed',
     fixedGold: 8100,
   },
   {
     id: 'gem-hero-fixed-select',
-    icon: '/fixed-hero-gem-select.webp',
+    icon: '/fixed-hero-gem-select2.webp',
     name: '고정형 영웅 젬 선택 상자',
     type: 'choice',
     choices: [
@@ -695,7 +705,7 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   // ── 유각 ──
   {
     id: 'engraving-choice',
-    icon: '/engraving2.webp',
+    icon: '/engraving-box.webp',
     name: '유각 선택 상자',
     keywords: ['각인서', '유물 각인'],
     type: 'choice',
@@ -714,6 +724,11 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
       { itemId: '65201505', name: '결투의 대가' },
     ],
   },
+  // 값을 매길 기준이 아직 없어 0골드 — 구성품으로 적어 둘 수만 있다
+  { id: 'engraving-random', icon: '/engraving-box.webp', name: '유각 랜덤 상자', keywords: ['각인서', '유물 각인'], type: 'fixed', fixedGold: 0 },
+  { id: 'ancient-gem-select', icon: '/ancient-gem-box.webp', name: '고대 젬 선택 상자', keywords: ['젬', '고대'], type: 'fixed', fixedGold: 0 },
+  { id: 'ancient-core-select', icon: '/ancient-core-box.webp', name: '고대 코어 선택 상자', keywords: ['코어', '고대'], type: 'fixed', fixedGold: 0 },
+  { id: 'ancient-core-random', icon: '/ancient-core-box.webp', name: '고대 코어 랜덤 상자', keywords: ['코어', '고대'], type: 'fixed', fixedGold: 0 },
   // ── 티켓 ──
   {
     id: 'celestial-ticket',
@@ -724,14 +739,14 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   },
   {
     id: 'naraka-legendary-ticket',
-    icon: '/naraka-legendary-ticket.webp',
+    icon: '/naraka-legendary-ticket2.webp',
     name: '나락 전설 티켓',
     type: 'fixed',
     fixedGold: 80000,
   },
   {
     id: 'hell-legendary-ticket',
-    icon: '/hell-legendary-ticket.webp',
+    icon: '/hell-legendary-ticket2.webp',
     name: '지옥 전설 티켓',
     type: 'fixed',
     fixedGold: 80000,
@@ -752,7 +767,7 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   },
   {
     id: 'bracelet-reconversion',
-    icon: '/bracelet-reconvert.webp',
+    icon: '/bracelet-reconvert2.webp',
     name: '팔찌 재변환권',
     type: 'fixed',
     fixedGold: 50,
@@ -803,14 +818,14 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   },
   {
     id: 'pet-function',
-    icon: '/pet-function.webp',
+    icon: '/pet-function2.webp',
     name: '펫 기능 (15일)',
     type: 'crystal',
     crystalPerUnit: 60, // 60 블루 크리스탈
   },
   {
     id: 'pet-support',
-    icon: '/pet-support.webp',
+    icon: '/pet-support2.webp',
     name: '펫 지원 효과 (15일)',
     type: 'crystal',
     crystalPerUnit: 60, // 60 블루 크리스탈
@@ -859,14 +874,14 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   },
   {
     id: 'legendary-cardpack',
-    icon: '/legendary-cardpack.webp',
+    icon: '/legendary-cardpack2.webp',
     name: '전설 카드팩',
     type: 'fixed',
     fixedGold: 8000,
   },
   {
     id: 'legendary-card-select',
-    icon: '/legendary-cardpack.webp',
+    icon: '/legendary-cardpack2.webp',
     name: '전설 카드 선택팩',
     type: 'fixed',
     fixedGold: 16000,
@@ -939,7 +954,7 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   },
   {
     id: 'gem-reset-ticket',
-    icon: '/gem-reset-ticket.webp',
+    icon: '/gem-reset-ticket2.webp',
     name: '젬 가공 초기화권',
     type: 'crystal',
     crystalPerUnit: 100, // 1장당 100 블크
@@ -1011,7 +1026,8 @@ const CATALOG_SECTIONS_BASE: CatalogSection[] = [
     cat: 'gem', title: '젬 · 유각 · 어빌리티 스톤',
     ids: [
       'gem-hero', 'gem-hero-random', 'gem-choice', 'gem-hero-fixed-select', 'gem-order-processed', 'gem-chaos-processed',
-      'gem-fear-8', 'gem-radiance-7', 'gem-reset-ticket', 'engraving-choice', 'ability-stone-kit',
+      'gem-fear-8', 'gem-radiance-7', 'gem-reset-ticket', 'engraving-choice', 'engraving-random', 'ability-stone-kit',
+      'ancient-gem-select', 'ancient-core-select', 'ancient-core-random',
     ],
   },
   {
@@ -1078,6 +1094,10 @@ export const CATALOG_DISPLAY_NAME: Record<string, string> = {
   'gem-radiance-7': '7레벨 광휘의 보석\n(귀속)',
   'gem-reset-ticket': '젬 가공\n초기화권',
   'ability-stone-kit': '어빌리티스톤\n키트',
+  'engraving-random': '유각\n랜덤 상자',
+  'ancient-gem-select': '고대 젬\n선택 상자',
+  'ancient-core-select': '고대 코어\n선택 상자',
+  'ancient-core-random': '고대 코어\n랜덤 상자',
   // 카드
   'cardpack-legendary': '카드팩\n(전설~영웅)',
   'cardpack-rare': '카드팩\n(전설~희귀)',
@@ -1438,7 +1458,7 @@ export function getItemUnitPrice(itemId: string, prices: Record<string, number>,
 }
 
 // 고정형 영웅 젬 선택 상자: 아이콘으로 template 식별 (choiceOptions만 저장되고 templateId는 저장 안 되므로)
-export const FIXED_GEM_SELECT_ICON = '/fixed-hero-gem-select.webp';
+export const FIXED_GEM_SELECT_ICON = '/fixed-hero-gem-select2.webp';
 
 // 젬 가공은 4개 스탯 중 2개가 중복 없이 붙음 → 원하는 2종 조합(딜러/서폿 유효옵션)이 뜰 확률 = 1/6.
 // 고정형 상자는 그 조합을 확정으로 주므로 확률을 뒤집어(×6) 곱해 프리미엄을 반영.

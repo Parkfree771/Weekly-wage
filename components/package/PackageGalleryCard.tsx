@@ -28,7 +28,6 @@ import { calcTicketAverage } from '@/lib/hell-reward-calc';
 import { isSaleEnded, formatSalePeriod } from '@/lib/package-sale';
 import TrendArrow from '@/components/TrendArrow';
 import ReactionBar from '@/components/package/ReactionBar';
-import { useNoPeon } from '@/components/package/useNoPeon';
 import { ICON_TINTS } from '@/lib/package-icon-tints';
 import styles from './PackageGalleryCard.module.css';
 
@@ -64,7 +63,7 @@ function formatShortDate(timestamp: any): string {
  *
  * 크기를 아이템마다 따로 잡는 이유는 원본 그림의 여백이 제각각이기 때문이다.
  * 예를 들어 영웅 젬 상자 3종은 같은 계열인데 원본이 다르다:
- *   고정형(/fixed-hero-gem-select.webp) 64x64  — 상자가 프레임을 꽉 채운다
+ *   고정형(/fixed-hero-gem-select2.webp) 64x64  — 상자가 프레임을 꽉 채운다
  *   선택·랜덤(/gem-hero.webp)          256x244 — 상자 + 젬 5개라 요소 하나하나가 작다
  * 같은 px 로 그리면 고정형만 커 보이므로, 여백이 많은 쪽을 더 크게 그려 눈에 보이는 크기를 맞춘다.
  *
@@ -82,7 +81,7 @@ const GALLERY_ICON_BY_ICON: Record<string, number> = {
   // 고정형 영웅 젬 선택 상자 · 가공 완료 젬 상자 — 원본 64x64 로 상자가 프레임을 꽉 채운다.
   // 그림 파일로 잡기 전에는 674… 규칙에 걸려 58px 로 그려지고 있었고, 그게 옆 상자들보다 커 보였다.
   // 여기서 한 단계만 내린다.
-  '/fixed-hero-gem-select.webp': 48,
+  '/fixed-hero-gem-select2.webp': 48,
 };
 
 const GALLERY_ICON_SIZE: Record<string, number> = {
@@ -93,11 +92,9 @@ const GALLERY_ICON_SIZE: Record<string, number> = {
   'expected_gem-choice': 56,              // 영웅/희귀 (128x128)
 
   // 티켓류 — 그림이 세로로 길고 둘레 여백이 있어 기본 42px 이면 작아 보인다
+  // (지옥·나락 전설 티켓, 젬 가공 초기화권은 2026-12-25 꽉 찬 원본 그림으로 바꿔 기본 크기를 쓴다)
   'fixed_celestial-ticket': 54,
-  'fixed_naraka-legendary-ticket': 54,
-  'fixed_hell-legendary-ticket': 54,
   'fixed_cube-ticket': 54,
-  'fixed_gem-reset-ticket': 54,
 };
 const GALLERY_ICON_RE: [RegExp, number][] = [
   [/^674/, 58],        // 젬 선택 아이템 (영웅 젬 상자에서 선택된 젬 — 그림은 gem-hero.webp)
@@ -358,7 +355,8 @@ function PackageGalleryCard({ post, latestPrices, commonWonPer100Gold = 0, baseP
 
   const goldPerWon = wonPer100Gold > 0 ? 100 / wonPer100Gold : 0;
   // 페온 가치 제거 — 뷰어 설정. 젬·티켓·페온·어빌리티스톤 키트의 페온 몫이 한꺼번에 0이 된다
-  const [noPeon] = useNoPeon();
+  // 목록 카드는 항상 페온 제거 기준 — 포함으로 바꿔 보는 건 상세 화면에서 한다
+  const noPeon = true;
   const peonGold = peonGoldPerUnit(goldPerWon, noPeon);
 
   // 티켓 동적 시세 계산 (시세 변동 시 자동 반영)

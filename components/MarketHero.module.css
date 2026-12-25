@@ -159,8 +159,14 @@
 .pkgItems {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
+}
+
+/* 데스크톱은 4칸 — 그림을 키운 만큼 칸 수를 줄였다. 넘치면 아이콘 3개 + 4번째 칸 "+N" (좁은 폰과 같은 규칙) */
+.pkgItem:nth-child(n + 5),
+.pkgItemsOver .pkgItem:nth-child(4) {
+  display: none;
 }
 
 .pkgItem {
@@ -171,30 +177,33 @@
 }
 
 .pkgItem img {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
   object-fit: cover;
-  padding: 3px;
+  padding: 4px;
   border: 1px solid var(--border-color);
   background: var(--hero-well);
 }
 
-.pkgQty {
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
+/* 넘칠 때 마지막 칸 — 아이콘 칸과 같은 크기의 칸에 "+N" */
 .pkgMoreMobile {
-  display: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
+  border: 1px solid var(--border-color);
+  background: var(--hero-well);
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-secondary);
 }
 
-.pkgMore {
-  align-self: center;
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-secondary);
+/* 넓은 폰용 "+N"(4개 보일 때) — 그 밖에선 숨김 */
+.pkgMoreWide {
+  display: none;
 }
 
 .pkgNumbers {
@@ -386,9 +395,7 @@
   }
 
   .pkgItem:nth-child(n + 5),
-  .pkgItemsOver .pkgItem:nth-child(4),
-  .pkgMore,
-  .pkgQty {
+  .pkgItemsOver .pkgItem:nth-child(4) {
     display: none;
   }
 
@@ -405,6 +412,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    width: auto;
+    height: auto;
     aspect-ratio: 1;
     border-radius: 8px;
     border: 1px solid var(--border-color);
