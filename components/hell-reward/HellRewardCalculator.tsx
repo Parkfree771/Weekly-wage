@@ -567,7 +567,9 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
             </div>
           )}
 
-          {/* 환율 — /package 갤러리 카드 하단과 똑같은 두 줄 입력 */}
+          {/* 환율 — /package 갤러리 카드 하단과 똑같은 두 줄 입력.
+              환율은 페온 값을 매길 때만 쓰인다 — 페온 제거(기본)일 때는 칸째 숨기고, 페온을 켜면 나온다 */}
+          {!noPeon && (
           <div className={`${styles.field} ${styles.exchangeCard}`}>
             <div className={styles.bottomRate}>
               <div className={styles.rateRow}>
@@ -609,6 +611,7 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
               <div className={styles.rateHint}>페온 1개 = {Math.floor(peonGoldValue).toLocaleString()}G</div>
             </div>
           </div>
+          )}
         </div>
       </div>
 
@@ -645,7 +648,7 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
                   <RewardImages visual={visual} alt={reward.name} size="tile" />
                   <div className={`${styles.rewardGold} ${reward.zeroed ? styles.rewardGoldZero : ''}`}>
                     {reward.unknown ? (
-                      <span className={styles.rewardUnavailable}>가치 모름 근데 높을 것 같음</span>
+                      <span className={styles.rewardUnavailable}>가치 모름</span>
                     ) : reward.available ? (
                       <>
                         {PEON_ITEMS.has(reward.name) && <PeonBadge off={noPeon} large inline />}
@@ -658,7 +661,7 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
                   </div>
                   {reward.available && (
                     <span className={styles.expandIcon}>
-                      {isExpanded ? '▴' : '▾'}
+                      {isExpanded ? '접기 ▴' : '상세 ▾'}
                     </span>
                   )}
                 </div>
@@ -689,7 +692,7 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
                       <div className={dStyles.headTotal}>
                         <span className={dStyles.headTotalLabel}>{baseRows.length > 0 ? '상자 + 기본 보상' : '상자 보상'}</span>
                         {expandedItem.unknown ? (
-                          <span className={`${dStyles.headTotalVal} ${dStyles.unknown}`}>가치 모름 근데 높을 것 같음</span>
+                          <span className={`${dStyles.headTotalVal} ${dStyles.unknown}`}>가치 모름</span>
                         ) : (
                           <span className={dStyles.headTotalVal}>
                             {PEON_ITEMS.has(expandedItem.name) && <PeonBadge off={noPeon} large inline />}

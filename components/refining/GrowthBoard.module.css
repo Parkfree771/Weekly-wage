@@ -1002,7 +1002,8 @@
 .gSolo { grid-template-columns: minmax(0, 1fr); }
 .gSide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 1rem 0.75rem; border-radius: 14px; background: var(--fill); text-align: center; }
 .gSideTitle { margin-bottom: 0.35rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
-.gSide img { width: 56px; height: 56px; object-fit: contain; }
+/* 조율석 그림만 — 아래 골드 표시 안의 골드 그림까지 키우지 않게 직계 자식으로 한정한다 */
+.gSide > img { width: 56px; height: 56px; object-fit: contain; }
 .gSide b { font-size: 0.92rem; font-weight: 600; line-height: 1.3; color: var(--ink); }
 .gSide span { font-size: 0.85rem; font-weight: 500; color: var(--ink-2); }
 .gSideLine { width: 100%; height: 1px; margin: 0.5rem 0 0.4rem; background: var(--line); }
@@ -1038,7 +1039,8 @@
 .gPhase .gBar { flex: 1; }
 .gPhase b { font-family: var(--font-num), sans-serif; font-size: 0.95rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.gCyl .gLabel { text-align: center; }
+/* 옵션 줄 머리 — 왼쪽 이름표 / 오른쪽 남은 변성 점 3개 */
+.gCylHead { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 
 /* 옵션 한 줄 = 두 칸(종류 | 수치 · 등급). 칸마다 변성 버튼이 바깥쪽에 붙는다 */
 .gOpt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
@@ -1048,12 +1050,23 @@
 .gOptValue { font-variant-numeric: tabular-nums; }
 .gOptEmpty { grid-column: 1 / -1; display: grid; place-items: center; min-height: 54px; border-radius: 14px; background: var(--fill); font-size: 0.95rem; font-weight: 500; color: var(--ink-3); }
 .gCell .gRound { width: 36px; height: 36px; font-size: 0.72rem; }
+/* 연출 — 변성한 칸: 새로고침 그림이 한 바퀴 돈다 / 상급 이상: 등급 색 테두리 / 목표 달성: 여섯 칸 초록 테두리 */
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.gSpin svg { animation: spin 0.5s ease; }
+.gCellNew .gOptName, .gCellNew .gOptValue { animation: pop 0.3s ease; }
+.gCellHigh { box-shadow: inset 0 0 0 1.5px var(--g); }
+.gCellWin, .gCellWin.gCellHigh { box-shadow: inset 0 0 0 2px var(--green); }
+/* 알림 줄 — 옵션 칸 아래 한 줄. 자리는 늘 잡아 둔다(나왔다 사라져도 아래가 밀리지 않게) */
+.gFeed { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 2px; padding: 0.3rem 1rem; border-radius: 14px; background: var(--fill); font-size: 0.98rem; font-weight: 600; color: var(--ink-3); text-align: center; font-variant-numeric: tabular-nums; }
+.gFeedOk { color: var(--green); }
+.gFeedBad { color: var(--red); }
+.gFeedWin { background: var(--green); color: #fff; font-size: 1.1rem; font-weight: 700; animation: pop 0.3s ease; }
 
 /* 남은 변성 횟수 — 점 3개 */
-.gLeft { display: flex; align-items: center; gap: 8px; height: 56px; }
-.gLeft i { width: 14px; height: 14px; border-radius: 50%; background: var(--fill-2); }
+.gLeft { display: inline-flex; align-items: center; gap: 5px; font-size: 0.85rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.gLeft i { width: 10px; height: 10px; border-radius: 50%; background: var(--fill-2); }
+.gLeft i:first-of-type { margin-left: 3px; }
 .gLeft .gLeftOn { background: var(--accent); }
-.gLeftText { font-size: 0.78rem; font-weight: 500; color: var(--ink-2); }
 
 /* 누적 — 그림 + 숫자 */
 .gUsed { display: flex; align-items: center; gap: 0.5rem 1.25rem; flex-wrap: wrap; padding: 0.7rem 1rem; border-radius: 14px; background: var(--fill); font-size: 0.92rem; font-weight: 500; color: var(--ink-2); }
@@ -1067,6 +1080,9 @@
 .gRows { display: flex; flex-direction: column; gap: 0.5rem; margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--line); }
 .gRows div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.95rem; font-weight: 500; color: var(--ink-2); }
 .gRows b { display: inline-flex; align-items: center; gap: 1.1rem; font-size: 1rem; font-weight: 600; color: var(--ink); }
+/* 비용 줄 안의 재료 — 작은 그림 + 이름 · 개수 */
+.gRowMat { display: inline-flex; align-items: center; gap: 6px; }
+.gRowMat img { width: 26px; height: 26px; object-fit: contain; }
 .gActions { display: flex; gap: 0.5rem; }
 
 .gBtn {
@@ -1084,6 +1100,7 @@
 }
 
 .gBtnSub { flex: 0 0 auto; min-width: 140px; background: var(--fill); color: var(--ink); }
+.gBtnStop { background: var(--red); color: #fff; }
 .gBtn:hover:not(:disabled) { opacity: 0.85; }
 .gBtn:disabled { opacity: 0.3; cursor: default; }
 
@@ -1125,11 +1142,114 @@
 .goalHelp b { font-weight: 700; color: var(--ink); }
 .goalRow { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .goalNo { min-width: 5.2rem; font-size: 0.98rem; font-weight: 600; color: var(--ink); }
-.goalSelect { height: 40px; padding: 0 0.75rem; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font: inherit; font-size: 0.98rem; font-weight: 600; cursor: pointer; }
+/* 화살표는 직접 그린다 — 기본 화살표는 오른쪽 끝에 바짝 붙어 답답해 보인다 */
+.goalSelect { height: 40px; padding: 0 2.3rem 0 0.85rem; border: 0; border-radius: 10px; appearance: none; background: var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%238a8a90' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0.9rem center; color: var(--ink); font: inherit; font-size: 0.98rem; font-weight: 600; cursor: pointer; }
 .goalSelect option { color: #1d1d1f; background: #fff; }
 .goalOdds { font-size: 0.95rem; font-weight: 500; color: var(--ink-2); }
 .goalOdds b { font-family: var(--font-num), sans-serif; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .chipOn, .chipOn:hover { background: var(--accent); color: var(--on-accent); }
+
+/* ---------- 연마 탭 ----------
+   위에서부터 묶음 탭(장비 / 장신구 · 보구) · 장비 카드 / 일괄 목표 / 예상 소모 조율석.
+   장비 카드 = 그림 · 이름 · 합계 · 연마 단계 | 효과 5줄(줄이 곧 고르는 칸 — 지금 효과가 보이고 눌러서 목표를 고른다) */
+/* 묶음 탭 — 두 칸, 대표 그림 + 이름. 판 맨 위 왼쪽에 붙는다 */
+.pTabs { align-self: flex-start; grid-template-columns: repeat(2, 1fr); }
+.pTabs .tab { display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
+.pTabs .tab img { width: 26px; height: 26px; border-radius: 7px; object-fit: contain; }
+/* 일괄 목표 — 상자 둘(일반 줄 | 특수 줄)이 나란히. 상자 안에 효과 타일 여섯 개(세 칸 × 두 줄): 이름 크게, 아래 등장 확률 */
+.pPick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.pPickBox { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; padding: 1rem; border-radius: 18px; background: var(--fill); }
+.pPickTitle { display: flex; align-items: baseline; gap: 0.5rem; }
+.pPickTitle b { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
+.pPickTitle span { font-size: 0.88rem; font-weight: 500; color: var(--ink-2); }
+.pPickTiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pTile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 72px; padding: 0.5rem 0.4rem; border: 0; border-radius: 13px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.pTile b { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; text-align: center; text-wrap: balance; }
+.pTile small { font-size: 0.82rem; font-weight: 500; color: var(--ink-2); }
+.pTile:hover { background: var(--fill-2); }
+.pTileOn, .pTileOn:hover { background: var(--accent); color: var(--on-accent); }
+.pTileOn small { color: var(--on-accent); opacity: 0.7; }
+/* 목표 수치 — 제목 줄 오른쪽의 두 칸 고르기 */
+.pTier { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.92rem; font-weight: 600; color: var(--ink-2); }
+.planNote b { font-family: var(--font-num), sans-serif; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pList { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; align-items: start; }
+.pCard { display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; padding: 0.7rem 0.75rem; border-radius: 14px; background: var(--fill); }
+/* 빈 칸 — 눌러서 장비를 놓는다 */
+.pCardEmpty { flex-direction: row; align-items: center; justify-content: space-between; background: transparent; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.pCardEmpty:hover { background: var(--fill); }
+.pCardEmpty .rowIcon { background: var(--fill); }
+.pCardEmpty .rowIcon em, .pCardEmpty .pName b { color: var(--ink-3); opacity: 1; }
+/* 머리 — 그림 · 이름 · 연마 단계. 장비별 조율석 개수는 카드에 두지 않고 아래 '예상 소모 조율석' 판에 모은다 */
+.pHead { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.pName { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 1.2; }
+.pName b { font-size: 0.95rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.pName small { overflow: hidden; font-size: 0.76rem; font-weight: 500; color: var(--ink-2); white-space: nowrap; text-overflow: ellipsis; }
+.pStage { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; font-size: 0.78rem; font-weight: 600; color: var(--ink-2); cursor: default; }
+.pCard .pill { background: var(--surface); }
+.pLines { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.pLines li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 0.5rem; min-height: 28px; padding: 3px 9px; border-radius: 8px; background: var(--surface); font-size: 0.84rem; font-weight: 500; color: var(--ink); }
+.pLines li b { margin-left: 5px; font-family: var(--font-num), sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pLines li i { margin-right: 3px; font-style: normal; color: var(--orange); }
+.pLines li em { font-family: var(--font-num), sans-serif; font-style: normal; font-size: 0.8rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pLines li .pLineOk { font-size: 0.95rem; font-weight: 700; color: var(--green); }
+/* 빈 줄 — 아직 안 열린 줄 · 효과 줄이 없는 장비. 글 없이 테두리만 */
+.pLines .pLineBlank { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+/* 효과 줄 — 줄 전체가 고르는 칸이다. 목표가 없으면 지금 효과가 보이고, 목표를 고르면 파란 글자의 목표 + 오른쪽에 그 줄에 드는 조율석 */
+.pLines .pLineGoal { flex-wrap: nowrap; gap: 0 0.3rem; padding: 0 9px 0 0; }
+.pLineGoal select { flex: 1; min-width: 0; height: 28px; padding: 0 4px 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
+.pLineGoal select option { color: #1d1d1f; background: #fff; }
+.pLineSet select { color: var(--blue); }
+/* 예상 소모 조율석 — 장비별 줄: 장비 그림 · 이름 | 조율석 그림 · 개수. 그 아래 합계 카드 */
+.pSumList { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pSumRow { display: flex; align-items: center; gap: 0.6rem; min-width: 0; min-height: 56px; padding: 0 0.85rem 0 0.6rem; border-radius: 14px; background: var(--fill); }
+.pSumRow > b { flex: 1; min-width: 0; font-size: 0.95rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.pFoot { display: flex; align-items: center; gap: 5px; flex-shrink: 0; font-size: 0.85rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.pFoot img { width: 24px; height: 24px; object-fit: contain; }
+.pFoot b { font-family: var(--font-num), sans-serif; font-size: 1.2rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1280px) {
+  .pList, .pSumList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  /* 상자 둘을 위아래로 */
+  .pPick { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 720px) {
+  /* 묶음 탭 — 판 폭을 다 써서 누르기 쉽게 */
+  .pTabs { align-self: stretch; }
+  .pTabs .tab { padding: 0 0.5rem; }
+  /* 장비 카드 — 모바일도 두 칸씩. 칸이 좁아(140px 안팎) 머리는 그림 · 이름 · 연마 단계만 한 줄에 두고,
+     등급 · 아이템 레벨 글과 '연마' 글자는 뺀다 */
+  .pList { gap: 6px; }
+  .pCard { gap: 0.4rem; padding: 0.5rem; border-radius: 12px; }
+  .pHead { gap: 0.4rem; }
+  .pCard .rowIcon, .pSumRow .rowIcon { width: 32px; height: 32px; border-radius: 9px; }
+  .pSumRow { gap: 0.4rem; min-height: 46px; padding: 0 0.5rem 0 0.4rem; border-radius: 12px; }
+  .pSumRow > b { font-size: 0.84rem; }
+  .pName b { font-size: 0.86rem; }
+  .pName small { display: none; }
+  .pCardEmpty .pName small { display: block; font-size: 0.7rem; }
+  .pStage { gap: 0; font-size: 0; }
+  .pCard .pill { width: 36px; height: 28px; border-radius: 8px; font-size: 0.9rem; }
+  .pFoot { font-size: 0.76rem; }
+  .pFoot img { width: 18px; height: 18px; }
+  .pFoot b { font-size: 0.98rem; }
+  .pLines li { min-height: 28px; font-size: 0.78rem; }
+  .pLines .pLineGoal { gap: 0 0.2rem; padding-right: 6px; }
+  .pLineGoal select { padding: 0 2px 0 6px; }
+  .pLines li em { font-size: 0.72rem; }
+  .pLines li .pLineOk { font-size: 0.88rem; }
+  /* 일괄 목표 — 제목 아래 목표 수치를 한 줄 다 쓰고, 타일은 조금 낮춘다 */
+  .pTier { width: 100%; justify-content: space-between; }
+  .pPickBox { gap: 0.55rem; padding: 0.7rem; border-radius: 15px; }
+  .pPickTitle b { font-size: 1.02rem; }
+  .pPickTitle span { font-size: 0.8rem; }
+  .pTile { min-height: 60px; padding: 0.4rem 0.25rem; border-radius: 11px; }
+  .pTile b { font-size: 0.88rem; }
+  .pTile small { font-size: 0.74rem; }
+}
 
 @media (max-width: 720px) {
   .gPolish, .gInfuse, .probPair { grid-template-columns: 1fr; }
@@ -1144,7 +1264,47 @@
   .goalNo, .goalOdds { grid-column: 1 / -1; }
   .gGoal .goalNo, .gGoal .goalOdds { text-align: left; }
   .goalOdds:empty { display: none; }
-  .goalSelect { width: 100%; min-width: 0; padding: 0 0.5rem; font-size: 0.92rem; }
+  .goalSelect { width: 100%; min-width: 0; padding: 0 1.8rem 0 0.6rem; background-position: right 0.6rem center; font-size: 0.92rem; }
+}
+
+/* ---------- 마력 주입: 옵션 목표 판 ----------
+   한 판에 왼쪽 고르는 칸(줄 이름 | 종류 | 등급) | 오른쪽 확률 · 평균 횟수 목록. 드는 재료 카드는 그 아래 */
+.goalSplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 1.5rem; align-items: end; }
+.goalSide { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.goalSplit .goalRow { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
+.goalSplit .goalSelect { width: 100%; min-width: 0; height: 44px; }
+.goalStats { margin: 0; border-radius: 16px; background: var(--fill); overflow: hidden; }
+.goalStats div { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 50px; padding: 0 1rem; }
+.goalStats div + div::before { content: ''; position: absolute; top: 0; left: 1rem; right: 0; height: 1px; background: var(--line); }
+.goalStats dt { font-size: 0.92rem; font-weight: 500; color: var(--ink-2); }
+.goalStats dd { margin: 0; display: flex; align-items: baseline; gap: 8px; font-family: var(--font-num), sans-serif; font-size: 1.3rem; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.goalStats dd em { font-family: inherit; font-style: normal; font-size: 0.85rem; font-weight: 500; letter-spacing: -0.015em; color: var(--ink-2); }
+.goalStats dd .gold { font-size: 1.3rem; }
+.goalHint { flex: 1; align-self: stretch; display: grid; place-items: center; min-height: 100px; margin: 0; padding: 1rem; border-radius: 16px; background: var(--fill); font-size: 0.95rem; font-weight: 500; color: var(--ink-2); text-align: center; text-wrap: balance; }
+
+/* 보유 제어기 — 확률 줄 위 한 줄: 개수 칸 | 최적 사용법 버튼. 사용법은 버튼 아래에 뜨는 작은 창 */
+.ctrlBar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; flex-wrap: wrap; }
+.ctrlPopWrap { position: relative; }
+.ctrlBackdrop { position: fixed; inset: 0; z-index: 30; }
+.ctrlPop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 31; width: min(360px, 84vw); display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.18); }
+.ctrlPop > b { font-size: 1rem; font-weight: 700; color: var(--ink); }
+.ctrlPop > p { margin: 0; font-size: 0.85rem; font-weight: 500; line-height: 1.5; color: var(--ink-2); }
+.chip:disabled { opacity: 0.4; cursor: default; }
+.ctrlPrice { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 500; color: var(--ink-2); }
+.ctrlPrice input { width: 7.5rem; height: 36px; padding: 0 0.6rem; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font-family: var(--font-num), sans-serif; font-size: 1rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.ctrlGuide { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.ctrlGuide li { display: flex; align-items: baseline; gap: 0.6rem; font-size: 0.95rem; font-weight: 600; line-height: 1.45; color: var(--ink); }
+.ctrlGuide li span { flex: 0 0 5.2rem; padding: 3px 0; border-radius: 8px; background: var(--ink-3); color: #fff; font-size: 0.8rem; font-weight: 700; text-align: center; }
+.ctrlGuide .ctrlYes span { background: var(--green); }
+.ctrlGuide .ctrlNo span { background: var(--red); }
+
+@media (max-width: 900px) {
+  .goalSplit { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 720px) {
+  /* 줄 이름이 위, 고르는 칸 둘이 그 아래 반반 */
+  .goalSplit .goalRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; }
 }
 
 /* ---------- 재련 탭 ----------
@@ -1197,8 +1357,9 @@
 .rNowBox select { height: 30px; padding: 0 17px 0 7px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink-2); font-family: var(--font-num), sans-serif; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.03em; cursor: pointer; appearance: none; font-variant-numeric: tabular-nums; }
 .rNowBox select option { font-size: 1rem; color: #1d1d1f; background: #fff; }
 
-.rGoal { display: flex; align-items: center; gap: 6px; flex-shrink: 0; cursor: default; }
-.rPm { flex: 0 0 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 1.15rem; font-weight: 600; line-height: 1; cursor: pointer; }
+/* 네 칸일 때 한 칸 폭은 가장 넓어도 300px 남짓이다(사이드 광고가 설 때) — 버튼을 더 키우면 글꼴이 조금만 넓어도 숫자와 겹친다 */
+.rGoal { display: flex; align-items: center; gap: 4px; flex-shrink: 0; cursor: default; }
+.rPm { flex: 0 0 30px; height: 30px; padding: 0; border: 0; border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 1.15rem; font-weight: 600; line-height: 1; cursor: pointer; }
 .rPm:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); }
 .rPm:disabled { opacity: 0.3; cursor: default; }
 
@@ -1259,7 +1420,8 @@
 .rSeg .rSegOn { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 .rTry { display: flex; flex-direction: column; gap: 1.1rem; }
 
-@media (max-width: 1180px) {
+/* 본판(1180px)보다 일찍 두 칸으로 내린다 — 1280px 아래에서는 네 칸에 현재 → 목표 숫자와 − / + 가 다 들어가지 않는다 */
+@media (max-width: 1280px) {
   .rList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1299,3 +1461,60 @@
 
 /* 연마 · 마력 주입 탭 — 장비 목록 아래 얇은 띠 광고. 본판 격자의 한 줄을 통째로 쓴다 */
 .bodyAd { grid-column: 1 / -1; min-width: 0; }
+
+/* ---------- 모바일(연마 · 마력 주입 탭) ----------
+   장비 목록은 한 줄에 하나씩 세로로 늘어놓지 않고 네 칸씩 두 줄의 작은 칸으로 — 그림 · 이름 · 단계 고르기만 남긴다.
+   그 아래 작업 화면 · 옵션 목표가 바로 이어진다 */
+/* 본판이 세 칸에서 접히는 폭(1180px 이하)부터 장비 목록을 압축한다 — 한 줄에 여덟 칸, 폰(720px 이하)은 네 칸씩 두 줄 */
+@media (max-width: 1180px) {
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .colOff { display: none; }
+  .colHead { padding: 0.65rem 0.75rem 0.45rem; }
+  .rows { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; padding: 0 8px 8px; }
+  .row { flex: none; flex-direction: column; justify-content: center; gap: 4px; min-height: 0; padding: 8px 2px; border-radius: 12px; background: var(--fill); }
+  .row::before { display: none; }
+  .rowOn, .rowOn:hover { background: var(--accent); }
+  .rowName { flex: none; align-items: center; }
+  .rowName b { font-size: 0.78rem; }
+  .rowName small { display: none; }
+  .rowValue { align-items: center; }
+  .rowValue b { font-size: 1rem; }
+  .stages > em { display: none; }
+  .rowEmpty .rowIcon { background: var(--surface); }
+  .rowEmpty .rowAdd { background: var(--surface); }
+}
+
+@media (max-width: 720px) {
+  .rows { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  /* 작업 화면 — 비용 줄은 넘치면 값이 아랫줄 오른쪽으로, 버튼은 둘(주입 · 자동)이 반반 */
+  .gRows div { flex-wrap: wrap; gap: 0.2rem 0.75rem; }
+  .gRows b { margin-left: auto; gap: 0.6rem; font-size: 0.92rem; }
+  .gActions { flex-wrap: wrap; }
+  .gBtn { flex: 1 1 40%; padding: 0 0.5rem; font-size: 1rem; }
+  .gFeed { font-size: 0.9rem; }
+  .gFeedWin { font-size: 1rem; }
+
+  /* 옵션 목표 — 확률 줄은 이름 아래로 값이 내려간다 */
+  .goalStats div { flex-wrap: wrap; gap: 0.1rem 1rem; padding: 0.55rem 0.85rem; }
+  .goalStats dt { font-size: 0.85rem; }
+  .goalStats dd { margin-left: auto; font-size: 1.15rem; }
+  .goalStats dd .gold { font-size: 1.15rem; }
+
+  .ctrlPrice input { width: 6.5rem; }
+  .ctrlGuide li { font-size: 0.9rem; }
+}
+
+/* 마력 주입 탭의 좁은 화면 — 장비 칸은 고르는 용도로만: 큰 그림 + 이름. 위상 고르기는 작업 화면 머리로 옮긴다 */
+.gPhasePick { display: none; }
+@media (max-width: 1180px) {
+  .body[data-tab="infuse"] .rows { gap: 6px; padding: 0 8px 10px; }
+  .body[data-tab="infuse"] .row { gap: 5px; padding: 8px 2px 7px; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .body[data-tab="infuse"] .rowOn { background: var(--accent); box-shadow: none; }
+  .body[data-tab="infuse"] .rowIcon { width: min(100%, 52px); height: auto; aspect-ratio: 1; border-radius: 13px; }
+  .body[data-tab="infuse"] .rowName b { font-size: 0.85rem; }
+  .body[data-tab="infuse"] .rowValue, .body[data-tab="infuse"] .rowAdd { display: none; }
+  .gPhaseText { display: none; }
+  .gPhasePick { display: inline-flex; align-items: center; gap: 6px; font-size: 0.92rem; font-weight: 600; color: var(--ink-2); }
+  .gPhasePick .pill { width: 52px; height: 34px; font-size: 1.05rem; }
+}

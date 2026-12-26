@@ -110,7 +110,6 @@ interface SlotState {
   gradeLabel?: string;        // 등급표 밖일 때 보여줄 이름
   base: number | null;        // 연마 0단계의 아이템 레벨. 모르면 null
   polish: number;
-  polishTarget: number | null;
   options: PolishOpt[];
   // 슬롯 재련 (왼쪽)
   stage: number;
@@ -128,7 +127,7 @@ type Board = Record<string, SlotState | null>;
 
 const TOP_GRADE = GRADES.length - 1;
 const blank = (key: string, over: Partial<SlotState> = {}): SlotState => ({
-  grade: TOP_GRADE, base: itemLevelOf(TOP_GRADE, 0), polish: 0, polishTarget: null,
+  grade: TOP_GRADE, base: itemLevelOf(TOP_GRADE, 0), polish: 0,
   options: POLISH_EFFECT_DEFAULTS[kindOf(SLOT[key])].map(o => ({ ...o })),
   stage: REFINE_MIN, target: null, jangin: 0,
   phase: 1, phaseTarget: null, saturation: 0, saved: null, cand: null, tries: 0,
@@ -162,10 +161,6 @@ function boardFrom(gear: Record<string, CurrentGear>): Board {
       icon: g.icon, grade, gradeLabel: grade < 0 ? g.grade : undefined,
       base: g.level == null ? null : g.level - g.polish * 5,
       polish, options, stage: g.refine, phase, saved: saved.length > 0 ? saved : null,
-      // 불러오자마자 비용이 보이게 목표를 바로 다음 단계로 잡아 둔다
-      polishTarget: g.level != null && polish < MAX_POLISH ? polish + 1 : null,
-      target: s.side === 'left' && refineReach(s, g.refine) > g.refine ? g.refine + 1 : null,
-      phaseTarget: phase < MAX_PHASE ? phase + 1 : null,
     });
   }
   return b;
@@ -253,6 +248,10 @@ function pickIndex(chances: number[]) {
   return chances.length - 1;
 }
 const INFUSE_EFFECT_CHANCE = INFUSE_EFFECTS.map(e => e.chance);
+// 옵션 종류의 귀한 정도 — 등장 확률이 낮을수록 높다. 등급(최하급 ~ 최상급)과 같은 색을 쓰고 굵기도 따라 올린다
+//   스킬 위력 4.5% = 4 / 스킬 피해 7% = 3 / 기본 공격력 10.5% = 2 / 힘민지 18% = 1 / 나머지 20% = 0
+const kindTier = (idx: number) => { const c = INFUSE_EFFECTS[idx].chance; return c < 0.05 ? 4 : c < 0.08 ? 3 : c < 0.15 ? 2 : c < 0.2 ? 1 : 0; };
+const KIND_WEIGHT = [500, 600, 700, 700, 800];
 // 같은 옵션이 여러 줄에 겹쳐 나올 수 있다 — 줄마다 종류와 등급을 따로 뽑는다
 const rollLine = (): InfuseOpt => ({ idx: pickIndex(INFUSE_EFFECT_CHANCE), grade: pickIndex(INFUSE_GRADE_CHANCE) });
 const phaseMul = (phase: number) => 1 + PHASE_BONUS * (phase - 1);
@@ -265,16 +264,6 @@ function infuseText(o: InfuseOpt, phase: number, relic: boolean) {
   return def.pct ? `+${v.toFixed(2)}%` : `+${fmt(v)}`;
 }
 
-// 연마 효과 한 줄을 정한다 — 줄 위치의 풀에서 종류를 뽑고, 번뜩임이면 최고 수치, 아니면 하급 ~ 상급을 5분할한 경계값 중 하나.
-// 번뜩임은 한 번 뜨면 그 줄에 남는다 — 이후로는 어떤 효과가 나와도 값은 항상 최고
-function rollPolish(kind: PolishKind, line: number, had: boolean): PolishOpt {
-  const pool = polishPoolOf(kind, line);
-  const def = pool[pickIndex(pool.map(d => d.chance))];
-  const flash = had || Math.random() < FLASH_CHANCE;
-  const k = Math.floor(Math.random() * (POLISH_VALUE_STEPS + 1));
-  const value = flash ? def.flash : cut(def.min + ((def.max - def.min) * k) / POLISH_VALUE_STEPS, def.pct);
-  return { name: def.name, value, flash };
-}
 const polishDef = (o: PolishOpt, kind: PolishKind, line: number) => polishPoolOf(kind, line).find(d => d.name === o.name);
 function polishText(o: PolishOpt, kind: PolishKind, line: number) {
   return polishDef(o, kind, line)?.pct ? `+${o.value.toFixed(2)}%` : `+${fmt(o.value)}`;
@@ -288,22 +277,78 @@ function polishRatio(o: PolishOpt, kind: PolishKind, line: number) {
 // ---------------------------------------------------------------------
 // 옵션 목표 — 원하는 옵션이 나올 확률
 // ---------------------------------------------------------------------
-// 연마: 줄마다 원하는 효과와 수치. name '' = 목표 없음 / tier 0 아무 수치 · 1 상급 이상 · 2 번뜩임
-interface PolishGoal { name: string; tier: 0 | 1 | 2; }
-const NO_POLISH_GOAL: PolishGoal = { name: '', tier: 0 };
-const rarest = <T extends { chance: number }>(list: T[]) => list.reduce((a, b) => (b.chance < a.chance ? b : a));
-const TIER_LABEL = ['아무 수치', '상급 이상', '번뜩임'];
+// 연마: 줄마다 원하는 효과와 수치. name '' = 목표 없음 / tier 0 수치 상관없음 · 1 최상급(상급 구간의 가장 높은 값).
+// 번뜩임은 목표가 아니다 — 누르다 보면 뜨는 것이고, 뜨면 최상급보다 높은 값이라 그대로 성공으로 친다(아래 계산에 들어 있다)
+interface PolishGoal { name: string; tier: 0 | 1; }
 // 효과 변환 1회에 그 줄에 목표가 나올 확률 = 종류 등장 확률 × 수치 확률.
 // 이미 번뜩임인 줄은 어떤 효과가 나와도 최고 수치라 수치 확률이 1 이다
 function polishGoalChance(kind: PolishKind, line: number, goal: PolishGoal, flash: boolean): number {
   const def = polishPoolOf(kind, line).find(d => d.name === goal.name);
   if (!def) return 0;
-  const value = flash || goal.tier === 0 ? 1
-    : goal.tier === 2 ? FLASH_CHANCE
-    : FLASH_CHANCE + (1 - FLASH_CHANCE) / (POLISH_VALUE_STEPS + 1);
+  const value = flash || goal.tier === 0 ? 1 : FLASH_CHANCE + (1 - FLASH_CHANCE) / (POLISH_VALUE_STEPS + 1);
   return def.chance * value;
 }
+// 목표가 나올 때까지 드는 평균 효과 변환 횟수. 1 ÷ (1회 확률)이 아니다 — 번뜩임은 한 번 뜨면 그 줄에 남아서,
+// 원하는 효과가 아니어도 번뜩임만 뜨면 그 뒤로는 종류만 맞으면 끝난다(수치는 항상 최고).
+//   번뜩임 줄        : 종류만 맞으면 된다 → 1 ÷ c
+//   번뜩임 아닌 줄 E : 1회 돌리고, 번뜩임이 떴는데 종류가 빗나가면(f × (1 − c)) 번뜩임 줄로 넘어가고,
+//                      번뜩임이 안 뜨고 목표도 아니면((1 − f) × (1 − c × v)) 제자리 → E = (1 + f(1 − c) ÷ c) ÷ (1 − (1 − f)(1 − c × v))
+//   c = 종류 등장 확률, f = 번뜩임 확률, v = 번뜩임이 아닐 때 수치가 목표를 채울 확률(수치 상관없음 1 · 최상급 1/6)
+function polishGoalTries(kind: PolishKind, line: number, goal: PolishGoal, flash: boolean): number {
+  const def = polishPoolOf(kind, line).find(d => d.name === goal.name);
+  if (!def || def.chance <= 0) return Infinity;
+  const c = def.chance, f = FLASH_CHANCE;
+  if (flash) return 1 / c;
+  const v = goal.tier === 0 ? 1 : 1 / (POLISH_VALUE_STEPS + 1);
+  return (1 + (f * (1 - c)) / c) / (1 - (1 - f) * (1 - c * v));
+}
+// 장비 한 칸의 연마 옵션 목표 비용 — 줄별 풀이와 합계. 효과 줄이 없는 장비거나 목표가 하나도 없으면 null
+function polishSlotCost(s: SlotDef, v: SlotState, goals: PolishGoal[] | undefined): GoalCost | null {
+  if (!hasLines(v)) return null;
+  const kind = kindOf(s);
+  const lines: NonNullable<GoalCost['lines']> = [];
+  let reach = v.polish;
+  (goals ?? []).forEach((g, i) => {
+    const def = g.name ? polishPoolOf(kind, i).find(d => d.name === g.name) : undefined;
+    if (!def) return;
+    const open = i < v.polish;
+    const o = v.options[i];
+    const chance = polishGoalChance(kind, i, g, open && !!o.flash);
+    // 지금 붙어 있는 효과가 이미 목표를 채웠는지
+    const done = open && o.name === g.name && (g.tier === 0 || o.value >= def.max);
+    // 열린 줄: 이미 맞으면 0회, 아니면 polishGoalTries(번뜩임이 남는 것까지 센 평균).
+    // 잠긴 줄: 연마로 열릴 때 효과가 한 번 정해지므로(공짜 1회) 그 1회를 뺀다
+    const need = polishGoalTries(kind, i, g, open && !!o.flash);
+    const tries = done ? 0 : open ? need : need - 1;
+    if (!open) reach = Math.max(reach, i + 1);
+    lines.push({ line: i, chance, tries, done, open });
+  });
+  if (lines.length === 0) return null;
+  const tries = lines.reduce((a, l) => a + l.tries, 0);
+  const polishes = reach - v.polish;
+  return {
+    chance: null, tries, polishes, matGold: 0, lines,
+    gold: tries * convertGoldOf(kind) + polishes * polishGold(s, v),
+    mats: [
+      { icon: TUNE_STONE[kind].icon, name: TUNE_STONE[kind].name, count: tries * CONVERT_MAT_COUNT, gold: 0 },
+      ...(polishes > 0 ? [{ icon: null, name: '재료 장비 (같은 장비)', count: polishes * POLISH_MAT_COUNT, gold: 0 }] : []),
+    ],
+  };
+}
 
+// 최적 사용법 한 줄 — 빗나간 칸이 종류 kind 칸 · 등급 grade 칸일 때, 남은 변성 1 · 2 · 3회(use[0..2])에서 변성을 쓰는 비율(0 = 다시 주입, 1 = 사용)
+interface OptimalRule { kind: number; grade: number; use: number[]; }
+// 자동 돌리기가 쓰는 판단 — decide = 지금 3줄과 남은 변성 횟수에서 다음에 변성할 칸(null = 변성 안 함 → 다시 주입), done = 목표를 다 채웠는지
+interface InfusePlan {
+  chance: number;
+  controllers: number;
+  // stock = 남은 보유 제어기(보유 개수 기준 사용법만 본다 — 남은 개수에 따라 판단이 달라진다)
+  decide: (lines: InfuseOpt[], left: number, stock?: number) => { line: number; what: 'kind' | 'grade' } | null;
+  done: (lines: InfuseOpt[]) => boolean;
+  // 보유 개수 기준 사용법 — 목표가 나올 때까지의 평균 주입 횟수 · 평균 제어기 개수(판마다 남은 개수가 달라 chance 로는 못 구한다)
+  tries?: number;
+  ctrl?: number;
+}
 // 옵션 목표 기댓값 — 판 아래 카드가 읽는 모양
 interface GoalCost {
   chance: number | null;       // 주입 1회 성공 확률 (마력 주입만)
@@ -312,11 +357,10 @@ interface GoalCost {
   gold: number;                // 누르는 골드
   matGold: number;             // 재료의 거래소 시세 환산
   mats: { icon: string | null; name: string; count: number; gold: number }[];
-  // 마력 주입: 이 목표에서 마력 제어기 1개가 아껴 주는 값. mult = 주입 몇 회분인지, gold = 그 골드(마력핵 시세 포함)
-  //   (변성 없이 드는 평균 주입 횟수 − 변성을 쓸 때의 평균 주입 횟수) ÷ 그동안 쓴 제어기 수
-  controller?: { mult: number; gold: number; plainTries: number };
-  // 마력 주입: 변성을 n회까지 쓸 때 주입 1회에 목표가 다 맞을 확률 (steps[0] = 변성 없이 … steps[3] = chance)
-  steps?: number[];
+  // 마력 주입: 보유 제어기 안에서 가장 적게 주입하는 사용법(자동 돌리기가 그대로 따른다)과 그 사용법 표. owned = 넣은 보유 개수(null = 제한 없음)
+  plan?: InfusePlan;
+  owned?: number | null;
+  rules?: OptimalRule[];
   // 연마: 줄별 풀이. done = 지금 효과가 이미 목표를 채움 / open = 열린 줄
   lines?: { line: number; chance: number; tries: number; done: boolean; open: boolean }[];
 }
@@ -332,38 +376,285 @@ const NO_INFUSE_WANT: InfuseWant = { type: -1, grade: INFUSE_GRADES.length - 1 }
 // 계산에 쓰는 목표만 — 수치 상관 없음은 최저 등급 이상(= 전부)으로 바꾸고, 종류도 수치도 상관없는 줄은 조건이 없으니 뺀다
 const infuseWants = (goal: InfuseGoal): InfuseWant[] =>
   goal.filter(w => w.type !== -1).map(w => ({ type: w.type, grade: Math.max(0, w.grade) })).filter(w => w.type >= 0 || w.grade > 0);
+// 목표 칸 수 — 종류를 정한 줄은 1칸, 등급을 정한 줄은 1칸(둘 다 정하면 2칸)
+const infuseGoalCells = (goal: InfuseGoal) => infuseWants(goal).reduce((a, w) => a + (w.type >= 0 ? 1 : 0) + (w.grade > 0 ? 1 : 0), 0);
 const gradeChance = (grade: number) => INFUSE_GRADE_CHANCE.slice(grade).reduce((a, x) => a + x, 0);
 const LINE_ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
-const oddsCache = new Map<string, { chance: number; controllers: number }>();
+const oddsCache = new Map<string, InfusePlan>();
 // 주입 1회(3줄 새로 뽑기 + 변성 최대 3회)로 목표를 전부 채울 확률과, 그때 쓰는 제어기 평균 개수.
 // 변성은 한 줄의 종류 또는 등급 하나만 다시 뽑으므로, 매번 성공 확률이 가장 높아지는 줄 · 항목을 고른다고 본다(목표를 채우면 멈춘다).
 // tries = 주입 1회에 쓸 수 있는 변성 횟수. 0 을 주면 변성 없이 주입만 할 때의 확률이 나온다(제어기 값을 매길 때 쓴다)
-function infuseGoalOdds(goal: InfuseGoal, tries: number = TRANSMUTE_TRIES): { chance: number; controllers: number } {
-  const want = infuseWants(goal);
-  if (want.length === 0) return { chance: 0, controllers: 0 };
-  const cacheKey = `${want.map(w => `${w.type}.${w.grade}`).sort().join('|')}#${tries}`;
-  const cached = oddsCache.get(cacheKey);
-  if (cached) return cached;
-  // 계산을 가볍게 — 목표에 없는 종류는 '그 밖' 하나로, 등급은 목표 등급 경계로만 나눈다
+// minHit = 주입 결과에서 목표 칸(종류 · 등급 조건 하나하나)이 이만큼 이상 맞았을 때만 변성을 쓴다. 0 이면 맞출 수 있는 판은 매번 쓴다
+// 목표에 맞춘 줄 상태 — 계산을 가볍게: 목표에 없는 종류는 '그 밖' 하나로, 등급은 목표 등급 경계로만 나눈다.
+// 줄 하나 = 종류 묶음 × NG + 등급 구간. 주입 결과 = 줄 3개(순서 무관)
+function infuseSpace(want: InfuseWant[]) {
   const types = [...new Set(want.map(w => w.type).filter(t => t >= 0))];
   const cuts = [...new Set(want.map(w => w.grade))].filter(g => g > 0).sort((x, y) => x - y);
   const pType = [...types.map(t => INFUSE_EFFECTS[t].chance), 1 - types.reduce((a, t) => a + INFUSE_EFFECTS[t].chance, 0)];
   const pGrade = Array.from({ length: cuts.length + 1 }, (_, k) => gradeChance(k === 0 ? 0 : cuts[k - 1]) - (k < cuts.length ? gradeChance(cuts[k]) : 0));
   const NT = pType.length, NG = pGrade.length, N = NT * NG;
-  // 줄 하나 = 종류 묶음 × NG + 등급 구간
-  const fits = (code: number, w: InfuseWant) =>
-    (w.type === ANY_INFUSE_TYPE || Math.floor(code / NG) === types.indexOf(w.type)) && code % NG >= (w.grade > 0 ? cuts.indexOf(w.grade) + 1 : 0);
+  const typeOk = (code: number, w: InfuseWant) => w.type === ANY_INFUSE_TYPE || Math.floor(code / NG) === types.indexOf(w.type);
+  const gradeOk = (code: number, w: InfuseWant) => code % NG >= (w.grade > 0 ? cuts.indexOf(w.grade) + 1 : 0);
   // 목표들을 서로 다른 줄에 하나씩 맞출 수 있으면 성공
-  const done = (l: number[]) => LINE_ORDERS.some(o => want.every((w, k) => fits(l[o[k]], w)));
-  const memo = new Map<number, [number, number]>();
-  const solve = (l: number[], left: number): [number, number] => {
+  const done = (l: number[]) => LINE_ORDERS.some(o => want.every((w, k) => typeOk(l[o[k]], w) && gradeOk(l[o[k]], w)));
+  // 빗나간 목표 칸 [종류 칸 수, 등급 칸 수] — 목표를 줄에 가장 유리하게 짝지었을 때(칸 수가 같으면 종류가 덜 빗나간 쪽)
+  const missOf = (l: number[]): [number, number] => {
+    let best: [number, number] = [9, 9];
+    for (const o of LINE_ORDERS) {
+      let a = 0, b = 0;
+      want.forEach((w, k) => { if (!typeOk(l[o[k]], w)) a++; if (!gradeOk(l[o[k]], w)) b++; });
+      if (a + b < best[0] + best[1] || (a + b === best[0] + best[1] && a < best[0])) best = [a, b];
+    }
+    return best;
+  };
+  const pLine = Array.from({ length: N }, (_, c) => pType[Math.floor(c / NG)] * pGrade[c % NG]);
+  // 주입 결과를 전부 돈다 — 순서만 다른 조합은 한 번만 세고 경우의 수를 곱한다
+  const eachRoll = (fn: (l: number[], pr: number) => void) => {
+    for (let x = 0; x < N; x++) for (let y = x; y < N; y++) for (let z = y; z < N; z++) {
+      const ways = x === y && y === z ? 1 : x === y || y === z ? 3 : 6;
+      fn([x, y, z], ways * pLine[x] * pLine[y] * pLine[z]);
+    }
+  };
+  // 실제 줄(종류 · 등급) → 계산용 줄
+  const codeOf = (o: InfuseOpt) => (types.indexOf(o.idx) < 0 ? NT - 1 : types.indexOf(o.idx)) * NG + cuts.filter(c => c <= o.grade).length;
+  return { NT, NG, N, pType, pGrade, done, missOf, eachRoll, codeOf };
+}
+// 계산이 고른 변성 칸을 실제 줄에 옮긴다 — act = (정렬한 줄 번호) × 2 + (0 종류 / 1 등급), -1 = 변성 안 함
+const actOf = (codes: number[], sorted: number[], act: number) =>
+  (act < 0 ? null : { line: codes.indexOf(sorted[act >> 1]), what: act % 2 === 0 ? 'kind' as const : 'grade' as const });
+
+// 제어기 값까지 넣은 최적화 — (주입 비용 + 제어기 값) 의 평균 합계가 가장 적은 사용법.
+// 변성 한 번마다 '제어기 1개를 더 쓴다 / 이 판을 버리고 다시 주입한다' 중 남은 평균 비용이 적은 쪽을 고른다.
+// 버리면 처음부터 다시이므로 그 값은 전체 평균 비용 V 자신이다 — V 를 낮춰 가며 사용법이 더 바뀌지 않을 때까지 되풀이한다.
+// infuseCost = 주입 1회 비용(골드 + 마력핵 시세), ctrlCost = 제어기 1개 값. 사용법은 둘의 비율로만 정해진다
+const optimalCache = new Map<string, InfusePlan & { rules: OptimalRule[] }>();
+function infuseGoalOptimal(goal: InfuseGoal, infuseCost: number, ctrlCost: number): (InfusePlan & { rules: OptimalRule[] }) | null {
+  const want = infuseWants(goal);
+  if (want.length === 0 || infuseCost <= 0 || ctrlCost <= 0) return null;
+  const r = ctrlCost / infuseCost;        // 주입 1회 비용을 1 로 둔다
+  const cacheKey = `${want.map(w => `${w.type}.${w.grade}`).sort().join('|')}#${r.toFixed(6)}`;
+  const cached = optimalCache.get(cacheKey);
+  if (cached) return cached;
+  const { NT, NG, N, pType, pGrade, done, missOf, eachRoll, codeOf } = infuseSpace(want);
+  // 버리는 값이 V 일 때 한 판을 가장 싸게 굴린다 — [남은 평균 비용, 성공 확률, 쓰는 제어기 수, 고른 칸(actOf)]
+  const run = (V: number) => {
+    const memo = new Map<number, [number, number, number, number]>();
+    const solve = (l: number[], left: number): [number, number, number, number] => {
+      const s = [...l].sort((x, y) => x - y);
+      if (done(s)) return [0, 1, 0, -1];
+      if (left === 0) return [V, 0, 0, -1];
+      const key = ((s[0] * N + s[1]) * N + s[2]) * 4 + left;
+      const hit = memo.get(key);
+      if (hit) return hit;
+      let best: [number, number, number, number] = [V, 0, 0, -1];
+      for (let i = 0; i < 3; i++) {
+        if (i > 0 && s[i] === s[i - 1]) continue;
+        const t = Math.floor(s[i] / NG), g = s[i] % NG;
+        for (const kind of [true, false]) {
+          let cost = r, p = 0, used = 1;
+          for (let n = 0; n < (kind ? NT : NG); n++) {
+            const next = solve(s.map((y, k) => (k === i ? (kind ? n * NG + g : t * NG + n) : y)), left - 1);
+            const pr = kind ? pType[n] : pGrade[n];
+            cost += pr * next[0];
+            p += pr * next[1];
+            used += pr * next[2];
+          }
+          if (cost < best[0] - 1e-12) best = [cost, p, used, i * 2 + (kind ? 0 : 1)];
+        }
+      }
+      memo.set(key, best);
+      return best;
+    };
+    let chance = 0, controllers = 0;
+    eachRoll((l, pr) => { const v = solve(l, TRANSMUTE_TRIES); chance += pr * v[1]; controllers += pr * v[2]; });
+    return { chance, controllers, solve };
+  };
+  let V = 1 / infuseGoalOdds(goal, 0).chance;   // 변성 없이 주입만 할 때의 평균 비용에서 시작
+  let res = run(V);
+  for (let i = 0; i < 100; i++) {
+    const next = (1 + r * res.controllers) / res.chance;
+    if (next >= V * (1 - 1e-12)) break;
+    V = next;
+    res = run(V);
+  }
+  // 사용법 표 — 빗나간 칸 구성(종류 · 등급 칸 수)마다 남은 변성 1 · 2 · 3회에서 변성을 쓰는 판의 비율
+  const groups = new Map<string, { kind: number; grade: number; w: number; use: number[] }>();
+  eachRoll((l, pr) => {
+    if (done(l)) return;
+    const [kind, grade] = missOf(l);
+    if (kind + grade > TRANSMUTE_TRIES) return;
+    const k = `${kind}.${grade}`;
+    const grp = groups.get(k) ?? { kind, grade, w: 0, use: [0, 0, 0] };
+    grp.w += pr;
+    for (let left = 1; left <= TRANSMUTE_TRIES; left++) if (res.solve(l, left)[2] > 0) grp.use[left - 1] += pr;
+    groups.set(k, grp);
+  });
+  const rules = [...groups.values()]
+    .map(x => ({ kind: x.kind, grade: x.grade, use: x.use.map(u => u / x.w) }))
+    .sort((x, y) => x.kind + x.grade - (y.kind + y.grade) || x.kind - y.kind);
+  const out = {
+    chance: res.chance, controllers: res.controllers, rules,
+    done: (lines: InfuseOpt[]) => done(lines.map(codeOf)),
+    decide: (lines: InfuseOpt[], left: number) => {
+      const codes = lines.map(codeOf), sorted = [...codes].sort((x, y) => x - y);
+      return actOf(codes, sorted, res.solve(sorted, left)[3]);
+    },
+  };
+  if (optimalCache.size >= 50) optimalCache.clear();
+  optimalCache.set(cacheKey, out);
+  return out;
+}
+
+// 보유 제어기 기준 최적화 — 제어기가 n개 남았을 때 목표가 나올 때까지의 평균 주입 횟수 J(n) 이 가장 적은 사용법.
+// 변성 한 번마다 '제어기 1개를 쓴다(남은 개수 n-1 로 이어 간다) / 이 판을 버리고 다시 주입한다(J(n) 을 다시 치른다)' 중 적은 쪽을 고른다.
+// 남은 개수 0(변성 없음)에서 시작해 1개씩 늘려 가며 푼다 — 제어기를 쓰면 한 단계 아래 표를 읽으므로 되풀이 없이 한 번에 정해진다.
+// 개수가 적으면 맞추기 쉬운 판에만 아껴 쓰고, 넉넉하면 맞출 수 있는 판마다 쓰게 된다. owned null = 제한 없음
+const STOCK_MAX = 1000;      // 이보다 많으면 사실상 제한 없음으로 본다(표가 개수만큼 쌓여 계산 · 메모리가 커진다)
+const ownedCache = new Map<string, InfusePlan & { rules: OptimalRule[] }>();
+function infuseGoalOwned(goal: InfuseGoal, owned: number | null): (InfusePlan & { rules: OptimalRule[] }) | null {
+  const want = infuseWants(goal);
+  if (want.length === 0) return null;
+  if (owned == null || owned > STOCK_MAX) return infuseGoalOptimal(goal, 1, 1e-6);   // 제어기 무게를 거의 0 으로 — 주입 횟수만 가장 적게
+  const cacheKey = `${want.map(w => `${w.type}.${w.grade}`).sort().join('|')}#${owned}`;
+  const cached = ownedCache.get(cacheKey);
+  if (cached) return cached;
+  const { NT, NG, N, done, missOf, eachRoll, codeOf, pType, pGrade } = infuseSpace(want);
+  // 주입 결과(정렬한 줄 3개)에 번호를 붙인다
+  const idOf = (l: number[]) => (l[0] * N + l[1]) * N + l[2];
+  const states: number[][] = [], prob: number[] = [];
+  const index = new Map<number, number>();
+  eachRoll((l, pr) => { index.set(idOf(l), states.length); states.push(l); prob.push(pr); });
+  const S = states.length;
+  const isDone = states.map(done);
+  // 변성 한 번의 결과 — 결과(si)마다 고를 수 있는 칸(move)들, 칸마다 [다음 결과 번호, 확률] 들.
+  // 남은 개수만큼 되풀이해 읽는 표라 한 줄로 편 배열에 담는다: si 의 칸 = mFirst[si] ~ mFirst[si + 1], 칸 m 의 결과 = oFirst[m] ~ oFirst[m + 1]
+  const mFirstList: number[] = [], mActList: number[] = [], oFirstList: number[] = [], oToList: number[] = [], oPrList: number[] = [];
+  states.forEach((l, si) => {
+    mFirstList.push(mActList.length);
+    if (isDone[si]) return;
+    for (let i = 0; i < 3; i++) {
+      if (i > 0 && l[i] === l[i - 1]) continue;
+      const t = Math.floor(l[i] / NG), g = l[i] % NG;
+      for (const kind of [true, false]) {
+        oFirstList.push(oToList.length);
+        mActList.push(i * 2 + (kind ? 0 : 1));
+        for (let n = 0; n < (kind ? NT : NG); n++) {
+          const next = l.map((y, k) => (k === i ? (kind ? n * NG + g : t * NG + n) : y)).sort((x, y) => x - y);
+          oToList.push(index.get(idOf(next))! * 4);
+          oPrList.push(kind ? pType[n] : pGrade[n]);
+        }
+      }
+    }
+  });
+  mFirstList.push(mActList.length);
+  oFirstList.push(oToList.length);
+  const mFirst = Int32Array.from(mFirstList), mAct = Int8Array.from(mActList), oFirst = Int32Array.from(oFirstList), oTo = Int32Array.from(oToList), oPr = Float64Array.from(oPrList);
+  // 표 한 장 = 남은 개수 하나. [si * 4 + left] — W 남은 평균 주입 횟수 / U 남은 평균 제어기 개수 / P 이번 판에 맞을 확률
+  const plain = prob.reduce((a, pr, si) => a + (isDone[si] ? pr : 0), 0);
+  let J = 1 / plain, UJ = 0;
+  let W = new Float64Array(S * 4), U = new Float64Array(S * 4), P = new Float64Array(S * 4);
+  for (let si = 0; si < S; si++) for (let left = 0; left < 4; left++) { W[si * 4 + left] = isDone[si] ? 0 : J; P[si * 4 + left] = isDone[si] ? 1 : 0; }
+  const acts: Int8Array[] = [new Int8Array(S * 4).fill(-1)];
+  for (let n = 1; n <= owned; n++) {
+    const W2 = new Float64Array(S * 4), U2 = new Float64Array(S * 4), P2 = new Float64Array(S * 4), A = new Int8Array(S * 4).fill(-1);
+    // 변성을 쓸 때의 값 — 한 단계 아래(n-1) 표만 읽는다
+    const cw = new Float64Array(S * 4), cu = new Float64Array(S * 4), cp = new Float64Array(S * 4);
+    for (let si = 0; si < S; si++) {
+      if (isDone[si]) continue;
+      for (let left = 1; left < 4; left++) {
+        let bw = Infinity, bu = 0, bp = 0, ba = -1;
+        for (let m = mFirst[si]; m < mFirst[si + 1]; m++) {
+          let w = 0, u = 1, pp = 0;
+          for (let o = oFirst[m]; o < oFirst[m + 1]; o++) { const k = oTo[o] + left - 1, pr = oPr[o]; w += pr * W[k]; u += pr * U[k]; pp += pr * P[k]; }
+          if (w < bw - 1e-12) { bw = w; bu = u; bp = pp; ba = mAct[m]; }
+        }
+        const k = si * 4 + left;
+        cw[k] = bw; cu[k] = bu; cp[k] = bp; A[k] = ba;
+      }
+    }
+    // J(n) = 1 + Σ 확률 × min(J(n), 변성을 쓸 때의 값) — 변성을 쓰는 판을 값이 작은 것부터 넣어 가며 가장 작은 J 를 고른다
+    const order = Array.from({ length: S }, (_, si) => si).filter(si => !isDone[si]).sort((x, y) => cw[x * 4 + 3] - cw[y * 4 + 3]);
+    let mass = plain, sum = 0, best = 1 / plain;
+    for (const si of order) {
+      mass += prob[si]; sum += prob[si] * cw[si * 4 + 3];
+      const j = (1 + sum) / mass;
+      if (j < best) best = j;
+    }
+    const Jn = best;
+    // 표를 채운다 — 변성 값이 J(n) 보다 작을 때만 쓴다
+    let useMass = 0, useCtrl = 0;
+    for (let si = 0; si < S; si++) {
+      for (let left = 0; left < 4; left++) {
+        const k = si * 4 + left;
+        if (isDone[si]) { P2[k] = 1; A[k] = -1; continue; }
+        if (left > 0 && cw[k] < Jn - 1e-12) { W2[k] = cw[k]; U2[k] = cu[k]; P2[k] = cp[k]; }
+        else { W2[k] = Jn; U2[k] = -1; A[k] = -1; }     // 버리는 판 — 제어기 개수는 아래에서 UJ(n) 으로 채운다
+      }
+      const k3 = si * 4 + 3;
+      if (!isDone[si] && A[k3] >= 0) { useMass += prob[si]; useCtrl += prob[si] * cu[k3]; }
+    }
+    // 평균 제어기 개수 UJ(n) — 버리는 판은 UJ(n) 을 그대로 다시 치른다
+    const UJn = useCtrl / (plain + useMass);
+    for (let k = 0; k < S * 4; k++) if (U2[k] < 0) U2[k] = UJn;
+    const same = J - Jn <= 1e-10 * J;
+    W = W2; U = U2; P = P2; J = Jn; UJ = UJn;
+    acts.push(A);
+    // 제어기가 넉넉해 더 늘려도 주입 횟수가 줄지 않으면 그만 푼다 — 남은 개수는 같은 표를 쓴다
+    if (same && n >= TRANSMUTE_TRIES * 2) { while (acts.length <= owned) acts.push(A); break; }
+  }
+  let chance = 0;
+  for (let si = 0; si < S; si++) chance += prob[si] * P[si * 4 + 3];
+  // 사용법 표 — 지금 보유 개수에서, 빗나간 칸 구성마다 남은 변성 1 · 2 · 3회에 변성을 쓰는 판의 비율
+  const top = acts[owned];
+  const groups = new Map<string, { kind: number; grade: number; w: number; use: number[] }>();
+  states.forEach((l, si) => {
+    if (isDone[si]) return;
+    const [kind, grade] = missOf(l);
+    if (kind + grade > TRANSMUTE_TRIES) return;
+    const key = `${kind}.${grade}`;
+    const grp = groups.get(key) ?? { kind, grade, w: 0, use: [0, 0, 0] };
+    grp.w += prob[si];
+    for (let left = 1; left <= TRANSMUTE_TRIES; left++) if (top[si * 4 + left] >= 0) grp.use[left - 1] += prob[si];
+    groups.set(key, grp);
+  });
+  const rules = [...groups.values()]
+    .map(x => ({ kind: x.kind, grade: x.grade, use: x.use.map(u => u / x.w) }))
+    .sort((x, y) => x.kind + x.grade - (y.kind + y.grade) || x.kind - y.kind);
+  const out = {
+    chance, controllers: UJ / J, tries: J, ctrl: UJ * TRANSMUTE_MAT_COUNT, rules,
+    done: (lines: InfuseOpt[]) => done(lines.map(codeOf)),
+    decide: (lines: InfuseOpt[], left: number, stock: number = owned) => {
+      const n = Math.min(owned, Math.floor(stock / TRANSMUTE_MAT_COUNT));
+      if (n <= 0) return null;
+      const codes = lines.map(codeOf), sorted = [...codes].sort((x, y) => x - y);
+      return actOf(codes, sorted, acts[n][index.get(idOf(sorted))! * 4 + left]);
+    },
+  };
+  if (ownedCache.size >= 12) ownedCache.clear();     // 표가 큰 편이라 몇 개만 들고 있는다
+  ownedCache.set(cacheKey, out);
+  return out;
+}
+
+function infuseGoalOdds(goal: InfuseGoal, tries: number = TRANSMUTE_TRIES, minHit = 0): InfusePlan {
+  const want = infuseWants(goal);
+  if (want.length === 0) return { chance: 0, controllers: 0, decide: () => null, done: () => false };
+  const cacheKey = `${want.map(w => `${w.type}.${w.grade}`).sort().join('|')}#${tries}#${minHit}`;
+  const cached = oddsCache.get(cacheKey);
+  if (cached) return cached;
+  const { NT, NG, N, pType, pGrade, done, missOf, eachRoll, codeOf } = infuseSpace(want);
+  const cells = infuseGoalCells(goal);
+  // 맞은 목표 칸 수 — 목표를 줄에 가장 유리하게 짝지었을 때
+  const matched = (l: number[]) => { const [a, b] = missOf(l); return cells - a - b; };
+  // [성공 확률, 쓰는 제어기 수, 고른 칸(actOf)]
+  const memo = new Map<number, [number, number, number]>();
+  const solve = (l: number[], left: number): [number, number, number] => {
     const s = [...l].sort((x, y) => x - y);
-    if (done(s)) return [1, 0];
-    if (left === 0) return [0, 0];
+    if (done(s)) return [1, 0, -1];
+    if (left === 0) return [0, 0, -1];
     const key = ((s[0] * N + s[1]) * N + s[2]) * 4 + left;
     const hit = memo.get(key);
     if (hit) return hit;
-    let best: [number, number] = [0, 0];
+    let best: [number, number, number] = [0, 0, -1];
     for (let i = 0; i < 3; i++) {
       if (i > 0 && s[i] === s[i - 1]) continue;
       const t = Math.floor(s[i] / NG), g = s[i] % NG;
@@ -375,23 +666,28 @@ function infuseGoalOdds(goal: InfuseGoal, tries: number = TRANSMUTE_TRIES): { ch
           v += pr * r[0];
           used += pr * r[1];
         }
-        if (v > best[0] + 1e-12) best = [v, used];
+        if (v > best[0] + 1e-12) best = [v, used, i * 2 + (kind ? 0 : 1)];
       }
     }
     memo.set(key, best);
     return best;
   };
-  const pLine = Array.from({ length: N }, (_, c) => pType[Math.floor(c / NG)] * pGrade[c % NG]);
   let chance = 0, controllers = 0;
-  for (let x = 0; x < N; x++) for (let y = x; y < N; y++) for (let z = y; z < N; z++) {
-    // 순서만 다른 조합은 한 번만 계산하고 경우의 수를 곱한다
-    const ways = x === y && y === z ? 1 : x === y || y === z ? 3 : 6;
-    const pr = ways * pLine[x] * pLine[y] * pLine[z];
-    const [v, used] = solve([x, y, z], tries);
+  eachRoll((l, pr) => {
+    const [v, used] = minHit > 0 && !done(l) && matched(l) < minHit ? [0, 0] : solve(l, tries);
     chance += pr * v;
     controllers += pr * used;
-  }
-  const out = { chance, controllers };
+  });
+  const out: InfusePlan = {
+    chance, controllers,
+    done: lines => done(lines.map(codeOf)),
+    // 기준(맞은 칸 수)은 주입 직후에만 본다 — 변성을 시작한 판은 남은 횟수로 맞출 수 있는 동안 계속 쓴다
+    decide: (lines, left) => {
+      const codes = lines.map(codeOf), sorted = [...codes].sort((x, y) => x - y);
+      if (tries === 0 || done(sorted) || (left === TRANSMUTE_TRIES && minHit > 0 && matched(sorted) < minHit)) return null;
+      return actOf(codes, sorted, solve(sorted, left)[2]);
+    },
+  };
   oddsCache.set(cacheKey, out);
   return out;
 }
@@ -442,7 +738,11 @@ export default function GrowthBoard() {
   // 재련 탭 일괄 목표에서 마지막으로 누른 단계 (묶음별)
   const [bulkPick, setBulkPick] = useState<Partial<Record<RefineCostKind, number | null>>>({});
   const [used, setUsed] = useState<Record<TabKey, Used>>({ polish: noUse(), refine: noUse(), infuse: noUse() });
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // win = 옵션 목표 달성(마력 주입 탭) — 알림 줄과 옵션 칸에 달성 효과를 준다
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; win?: boolean } | null>(null);
+  // 방금 변성한 칸 — 그 칸의 새로고침 그림을 한 바퀴 돌린다. n 이 바뀔 때마다 다시 돈다(같은 칸을 연달아 눌러도)
+  const [fx, setFx] = useState<{ line: number; what: 'kind' | 'grade'; n: number } | null>(null);
+  const spinAt = (line: number, what: 'kind' | 'grade') => setFx(f => ({ line, what, n: (f?.n ?? 0) + 1 }));
   // 거래소 시세 (아이템 id → 골드). 못 받으면 재료값만 빠지고 나머지는 그대로 동작한다
   const [prices, setPrices] = useState<Record<string, number>>({});
   useEffect(() => { fetchLatestPrices().then(setPrices).catch(() => {}); }, []);
@@ -546,33 +846,6 @@ export default function GrowthBoard() {
   };
   const changeTab = (t: TabKey) => { setTab(t); setMsg(null); };
 
-  const avgLevel = useMemo(() => {
-    const lv = ALL.map(s => (board[s.key] ? levelOf(board[s.key]!) : null));
-    return lv.every((l): l is number => l != null) ? lv.reduce((a, l) => a + l, 0) / lv.length : null;
-  }, [board]);
-
-  // ----- 연마 -----
-  const doPolish = () => {
-    if (!st || !slot || !curKey || st.polish >= MAX_POLISH || st.base == null) return;
-    // 효과 줄이 있는 장비(고대 · 에스더 무기)는 연마로 열린 줄의 효과가 그 자리에서 정해진다
-    const opened = hasLines(st) ? rollPolish(kindOf(slot), st.polish, false) : null;
-    patch(curKey, {
-      polish: st.polish + 1,
-      polishTarget: st.polishTarget != null && st.polishTarget <= st.polish + 1 ? null : st.polishTarget,
-      ...(opened ? { options: st.options.map((o, k) => (k === st.polish ? opened : o)) } : {}),
-    });
-    spend('polish', polishGold(slot, st), { stone: { gear: POLISH_MAT_COUNT } });
-    setMsg({ ok: true, text: opened?.flash ? `연마 ${st.polish + 1}단계 · 번뜩임 발동` : `연마 ${st.polish + 1}단계` });
-  };
-  const doConvert = (i: number) => {
-    if (!st || !slot || !curKey) return;
-    const had = !!st.options[i].flash;
-    const next = rollPolish(kindOf(slot), i, had);
-    patch(curKey, { options: st.options.map((o, k) => (k === i ? next : o)) });
-    spend('polish', convertGoldOf(kindOf(slot)), { stone: { tune: CONVERT_MAT_COUNT } });
-    setMsg(!had && next.flash ? { ok: true, text: '번뜩임 발동' } : null);
-  };
-
   // ----- 재련 -----
   const attempt = (times: number) => {
     if (!st || !slot || !curKey || st.stage >= REFINE_MAX || refineBaseProb(st.stage) <= 0) return;
@@ -607,27 +880,13 @@ export default function GrowthBoard() {
     const add = (icon: string | null, name: string, count: number) => {
       if (count > 0) mats.push({ icon, name, count, gold: count * (prices[MAT_PRICE_ID[icon ?? '']] ?? 0) });
     };
-    let levelAfter: number | null = null;
     let unknown = false;
     // 최적화를 켰을 때 단계별 결론 — 매번 쓴다 / 처음 몇 회만 쓴다 / 안 쓴다
     // 묶음(무기 · 완갑 · 방어구)마다 비용 · 확률이 달라 따로 적는다
     const optStages: Record<RefineCostKind, Record<number, { kind: 'all' | 'part' | 'none'; count: number }>> = { weapon: {}, wangap: {}, armor: {} };
 
-    if (tab === 'polish') {
-      for (const s of ALL) {
-        const v = board[s.key];
-        if (!v || v.base == null || v.polishTarget == null || v.polishTarget <= v.polish) continue;
-        const n = v.polishTarget - v.polish;
-        rows.push({ slot: s, from: v.polish, to: v.polishTarget, tries: n, gold: n * polishGold(s, v), silver: 0 });
-      }
-      add(null, '재료 장비 (같은 장비)', rows.reduce((a, r) => a + r.tries * POLISH_MAT_COUNT, 0));
-      const lv = ALL.map(s => {
-        const v = board[s.key];
-        if (!v || v.base == null) return null;
-        return v.base + Math.max(v.polish, v.polishTarget ?? 0) * 5;
-      });
-      if (lv.every((l): l is number => l != null)) levelAfter = lv.reduce((a, l) => a + l, 0) / lv.length;
-    } else if (tab === 'refine') {
+    // 연마는 단계 목표가 없다(100% 성공이라 돈만 든다) — 연마 탭의 계산은 아래 옵션 목표(goalCost)가 맡는다
+    if (tab === 'refine') {
       let red = 0, blue = 0, fusion = 0, ember = 0, needle = 0;
       const price = (icon: string) => prices[MAT_PRICE_ID[icon]] ?? 0;
       for (const s of LEFT) {
@@ -665,7 +924,7 @@ export default function GrowthBoard() {
       add('fusion', '루멘테르 융화 재료', fusion);
       add('great_ember', '위대한 불씨', ember);
       add('great_needle', '위대한 바늘', needle);
-    } else {
+    } else if (tab === 'infuse') {
       let coreRelic = 0, coreAcc = 0;
       for (const s of RIGHT) {
         const v = board[s.key];
@@ -679,7 +938,7 @@ export default function GrowthBoard() {
       add(INFUSE_MAT.acc.icon, INFUSE_MAT.acc.name, coreAcc);
     }
     return {
-      rows, mats, levelAfter, unknown, optStages,
+      rows, mats, unknown, optStages,
       matGold: mats.reduce((a, x) => a + x.gold, 0),
       tries: rows.reduce((a, r) => a + r.tries, 0),
       gold: rows.reduce((a, r) => a + r.gold, 0),
@@ -688,109 +947,190 @@ export default function GrowthBoard() {
   }, [board, boostBy, optBy, tab, prices]);
 
   // ----- 옵션 목표 비용 — 고른 칸의 목표 -----
-  const [polishGoals, setPolishGoals] = useState<Record<string, PolishGoal[]>>({});
+  // 연마 목표 — 칸마다 줄 다섯 개의 원하는 효과('' = 목표 없음). 수치 기준(1 최상급 · 0 상관없음)은 묶음(장비 = 왼쪽 8칸 / 장신구 · 보구 = 오른쪽 8칸)에 하나.
+  // 화면도 묶음 탭으로 나눠 본다
+  const [polishNames, setPolishNames] = useState<Record<string, string[]>>({});
+  const [polishTier, setPolishTier] = useState<Record<Side, 0 | 1>>({ left: 1, right: 1 });
+  const [polishSide, setPolishSide] = useState<Side>('left');
+  // 묶음별 합계. 조율석은 종류(무기 · 방어구 · 보구 · 장신구)마다 달라 따로 센다
+  const polishPlan = useMemo(() => {
+    const bySlot: Record<string, GoalCost> = {};
+    const stones: Record<PolishKind, number> = { weapon: 0, armor: 0, relic: 0, acc: 0 };
+    const gold: Record<Side, number> = { left: 0, right: 0 };
+    const gear: Record<Side, number> = { left: 0, right: 0 };
+    for (const s of ALL) {
+      const v = board[s.key];
+      const c = v ? polishSlotCost(s, v, polishNames[s.key]?.map(name => ({ name, tier: polishTier[s.side] }))) : null;
+      if (!c) continue;
+      bySlot[s.key] = c;
+      stones[kindOf(s)] += c.tries * CONVERT_MAT_COUNT;
+      gold[s.side] += c.gold;
+      gear[s.side] += c.polishes * POLISH_MAT_COUNT;
+    }
+    return { bySlot, stones, gold, gear };
+  }, [board, polishNames, polishTier]);
   const [infuseGoals, setInfuseGoals] = useState<Record<string, InfuseGoal>>({});
+  // 보유 마력 제어기 개수(직접 입력) — 비우면 제한 없이 쓴다. 이 개수 안에서 주입이 가장 적은 사용법으로 계산 · 자동 돌리기를 한다
+  const [ctrlOwned, setCtrlOwned] = useState('');
   // chance = 1회 확률(마력 주입만 — 연마는 줄마다 달라 줄 옆에 따로 적는다), tries = 평균 횟수, mats = 드는 재료 개수
   const goalCost = useMemo((): GoalCost | null => {
     const s = curKey ? SLOT[curKey] : null;
     const v = curKey ? board[curKey] : null;
     if (!s || !v || !curKey) return null;
-    if (tab === 'polish' && hasLines(v)) {
-      const kind = kindOf(s);
-      const lines: NonNullable<GoalCost['lines']> = [];
-      let reach = v.polish;
-      (polishGoals[curKey] ?? []).forEach((g, i) => {
-        const def = g.name ? polishPoolOf(kind, i).find(d => d.name === g.name) : undefined;
-        if (!def) return;
-        const open = i < v.polish;
-        const o = v.options[i];
-        const chance = polishGoalChance(kind, i, g, open && !!o.flash);
-        // 지금 붙어 있는 효과가 이미 목표를 채웠는지
-        const done = open && o.name === g.name && (g.tier === 0 || (g.tier === 1 ? o.value >= def.max : !!o.flash));
-        // 열린 줄: 이미 맞으면 0회, 아니면 평균 1/p 회.
-        // 잠긴 줄: 연마로 열릴 때 효과가 한 번 정해지므로(공짜 1회), 그게 빗나갔을 때만 변환한다 → 평균 (1-p)/p 회
-        const tries = done ? 0 : open ? 1 / chance : (1 - chance) / chance;
-        if (!open) reach = Math.max(reach, i + 1);
-        lines.push({ line: i, chance, tries, done, open });
-      });
-      if (lines.length === 0) return null;
-      const tries = lines.reduce((a, l) => a + l.tries, 0);
-      const polishes = reach - v.polish;
-      return {
-        chance: null, tries, polishes, matGold: 0, lines,
-        gold: tries * convertGoldOf(kind) + polishes * polishGold(s, v),
-        mats: [
-          { icon: TUNE_STONE[kind].icon, name: TUNE_STONE[kind].name, count: tries * CONVERT_MAT_COUNT, gold: 0 },
-          ...(polishes > 0 ? [{ icon: null, name: '재료 장비 (같은 장비)', count: polishes * POLISH_MAT_COUNT, gold: 0 }] : []),
-        ],
-      };
-    }
     if (tab === 'infuse' && s.side === 'right') {
-      const { chance, controllers } = infuseGoalOdds(infuseGoals[curKey] ?? []);
-      if (chance <= 0) return null;
-      const tries = 1 / chance;
+      const goal = infuseGoals[curKey] ?? [];
+      if (infuseGoalOdds(goal).chance <= 0) return null;
       const m = infuseMatOf(s);
+      const owned = ctrlOwned === '' ? null : Number(ctrlOwned);
+      const plan = infuseGoalOwned(goal, owned);
+      if (!plan) return null;
+      const { chance } = plan;
+      const tries = plan.tries ?? 1 / chance;
       const core = tries * INFUSE_MAT_COUNT;
-      // 제어기 1개의 값 — 변성 없이 주입만 할 때와 비교해 아낀 주입 횟수를 쓴 제어기 수로 나눈다
-      const steps = Array.from({ length: TRANSMUTE_TRIES + 1 }, (_, n) => infuseGoalOdds(infuseGoals[curKey] ?? [], n).chance);
-      const plain = steps[0];
-      const used = tries * controllers;
-      const mult = plain > 0 && used > 0 ? (1 / plain - tries) / used : 0;
-      const infuseOnce = infuseGoldOf(curKey) + INFUSE_MAT_COUNT * (prices[MAT_PRICE_ID[m.icon]] ?? 0);
       return {
-        controller: mult > 0 ? { mult, gold: mult * infuseOnce, plainTries: 1 / plain } : undefined,
-        steps,
+        plan, owned, rules: plan.rules,
         chance, tries, polishes: 0, gold: tries * infuseGoldOf(curKey), matGold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0),
         mats: [
           { icon: m.icon, name: m.name, count: core, gold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0) },
-          { icon: m.controllerIcon, name: m.controllerName, count: tries * controllers * TRANSMUTE_MAT_COUNT, gold: 0 },
+          { icon: m.controllerIcon, name: m.controllerName, count: plan.ctrl ?? tries * plan.controllers * TRANSMUTE_MAT_COUNT, gold: 0 },
         ],
       };
     }
     return null;
-  }, [tab, curKey, board, polishGoals, infuseGoals, prices]);
+  }, [tab, curKey, board, infuseGoals, prices, ctrlOwned]);
 
-  // 한 번에 목표 걸기 — 탭의 대상 칸 전부
-  const setAllTargets = (target: number | null) =>
-    setBoard(b => {
-      const next = { ...b };
-      for (const s of ALL) {
-        const v = b[s.key];
-        if (!v || !active(s)) continue;
-        if (tab === 'polish') next[s.key] = { ...v, polishTarget: target != null && target > v.polish ? target : null };
-        else if (tab === 'refine') next[s.key] = { ...v, target: target != null && target > v.stage ? target : null };
-        else next[s.key] = { ...v, phaseTarget: target != null && target > v.phase ? target : null };
-      }
-      return next;
-    });
-  const quick = tab === 'polish' ? [3, MAX_POLISH] : tab === 'refine' ? [15, 20, REFINE_MAX] : [3, 5, MAX_PHASE];
-  const unit = tab === 'polish' ? '단계' : tab === 'refine' ? '단계' : '위상';
+  // ----- 마력 주입: 보유 제어기 — 개수를 넣으면 그 안에서 주입이 가장 적은 사용법으로 계산한다(비우면 제한 없음) -----
+  // 확률 줄 바로 위 한 줄: 개수 칸 | 최적 사용법 버튼. 사용법(주입 결과가 목표와 몇 칸 틀렸을 때 변성을 쓰는지)은 버튼을 눌러야 뜬다
+  const [showGuide, setShowGuide] = useState(false);
+  const ctrlPanel = () => {
+    if (!slot || !active(slot)) return null;
+    const name = (x: OptimalRule) => (x.kind > 0 && x.grade > 0 ? `종류 ${x.kind} + 등급 ${x.grade}칸` : x.kind > 0 ? `종류 ${x.kind}칸` : `등급 ${x.grade}칸`);
+    const first = (x: OptimalRule) => x.use[TRANSMUTE_TRIES - 1];
+    const rules = goalCost?.rules ?? [];
+    const yes = rules.filter(x => first(x) > 0.999), some = rules.filter(x => first(x) >= 0.001 && first(x) <= 0.999), no = rules.filter(x => first(x) < 0.001);
+    const none = yes.length === 0 && some.length === 0;
+    return (
+      <div className={styles.ctrlBar}>
+        <label className={styles.ctrlPrice}>
+          보유 {infuseMatOf(slot).controllerName}
+          <input type="text" inputMode="numeric" value={ctrlOwned ? Number(ctrlOwned).toLocaleString('ko-KR') : ctrlOwned} placeholder="제한 없음" aria-label="보유 마력 제어기 개수" onChange={e => setCtrlOwned(e.target.value.replace(/[^0-9]/g, '').slice(0, 7))} />
+          개
+        </label>
+        <span className={styles.ctrlPopWrap}>
+          <button type="button" className={`${styles.chip} ${showGuide ? styles.chipOn : ''}`} aria-expanded={showGuide} disabled={!goalCost?.plan} title={goalCost?.plan ? undefined : '옵션 목표를 먼저 정하세요'} onClick={() => setShowGuide(v => !v)}>최적 사용법</button>
+          {showGuide && goalCost?.plan && (
+            <>
+              <div className={styles.ctrlBackdrop} onClick={() => setShowGuide(false)} />
+              <div className={styles.ctrlPop} role="dialog" aria-label="마력 제어기 최적 사용법">
+                <b>{goalCost.owned == null ? '제한 없이 쓸 때' : `${fmt(goalCost.owned)}개로 주입을 가장 적게 하려면`}</b>
+                <ul className={styles.ctrlGuide}>
+                  {yes.length > 0 && <li className={styles.ctrlYes}><span>변성 사용</span>{no.length === 0 && some.length === 0 ? '틀린 칸 3칸 이하' : `틀린 칸이 ${yes.map(name).join(' · ')}`}</li>}
+                  {some.map(x => <li key={`${x.kind}.${x.grade}`}><span>쉬운 칸만</span>틀린 칸이 {name(x)}</li>)}
+                  <li className={styles.ctrlNo}><span>다시 주입</span>{none ? '변성을 쓰지 않습니다' : no.length > 0 ? `틀린 칸이 ${no.map(name).join(' · ')} 이상` : '틀린 칸 4칸 이상'}</li>
+                </ul>
+                <p>주입 결과가 목표와 틀린 칸(종류 · 등급) 수 기준입니다. 제어기가 줄어들수록 더 아껴 씁니다. 목표까지 자동은 이대로 돌립니다.</p>
+              </div>
+            </>
+          )}
+        </span>
+      </div>
+    );
+  };
+
+  // 지금 고른 제어기 사용 기준의 판단 — 자동 돌리기와, 직접 누를 때의 목표 달성 확인이 쓴다
+  const goalPlan = goalCost?.plan;
 
   // ----- 마력 주입 돌려 보기 -----
   // 주입 1회 = 3줄(종류 · 등급 6칸)을 전부 새로 뽑는다. 그 뒤 변성 3회까지 — 한 줄의 종류나 등급 하나만 다시 뽑는다.
-  // 저장하면 슬롯의 3줄이 통째로 바뀌고 남은 변성은 사라진다. 위상 경험치는 여기서 다루지 않는다
+  // 돌려 보기만 한다 — 게임의 저장(슬롯에 반영)은 없다. 위상 경험치도 여기서 다루지 않는다
   const doInfuse = () => {
     if (!st || !curKey) return;
-    patch(curKey, { cand: Array.from({ length: INFUSE_LINES }, rollLine), tries: TRANSMUTE_TRIES });
+    const cand = Array.from({ length: INFUSE_LINES }, rollLine);
+    patch(curKey, { cand, tries: TRANSMUTE_TRIES });
     spend('infuse', infuseGoldOf(curKey), { stone: { core: INFUSE_MAT_COUNT } });
-    setMsg(null);
+    setFx(null);
+    setMsg(goalPlan?.done(cand) ? { ok: true, win: true, text: '목표 달성' } : null);
   };
   const doTransmute = (line: number, what: 'kind' | 'grade') => {
     if (!st || !curKey || !st.cand || st.tries <= 0) return;
     const before = st.cand[line];
     const after: InfuseOpt = what === 'kind' ? { ...before, idx: pickIndex(INFUSE_EFFECT_CHANCE) } : { ...before, grade: pickIndex(INFUSE_GRADE_CHANCE) };
-    patch(curKey, { cand: st.cand.map((c, i) => (i === line ? after : c)), tries: st.tries - 1 });
+    const cand = st.cand.map((c, i) => (i === line ? after : c));
+    patch(curKey, { cand, tries: st.tries - 1 });
+    spinAt(line, what);
     // 변성은 마력 제어기만 든다 (인게임 화면에 골드 표시 없음)
     spend('infuse', 0, { stone: { controller: TRANSMUTE_MAT_COUNT }, tries: 0 });
+    if (goalPlan?.done(cand)) { setMsg({ ok: true, win: true, text: '목표 달성 (변성으로 맞춤)' }); return; }
     // 무엇이 무엇으로 바뀌었는지 알려 준다 — 같은 결과가 다시 나오면 화면이 그대로라 안 눌린 것처럼 보인다
     const from = what === 'kind' ? INFUSE_EFFECTS[before.idx].name : INFUSE_GRADES[before.grade];
     const to = what === 'kind' ? INFUSE_EFFECTS[after.idx].name : INFUSE_GRADES[after.grade];
     setMsg({ ok: from !== to, text: from === to ? `${line + 1}번째 줄 ${what === 'kind' ? '종류' : '등급'} · 같은 결과 (${to})` : `${line + 1}번째 줄 ${from} → ${to}` });
   };
-  const doSave = () => {
-    if (!st || !curKey || !st.cand) return;
-    patch(curKey, { saved: st.cand, cand: null, tries: 0 });
-    setMsg({ ok: true, text: '저장 완료' });
+
+  // ----- 마력 주입 자동 돌리기 — 아래 옵션 목표가 나올 때까지 주입을 계속 누른다(실제로 뽑는다) -----
+  // 변성은 아래에서 고른 제어기 사용 기준대로 쓴다. 변성할 판은 한 칸씩 천천히 보여 주고, 버리는 판은 빠르게 넘긴다.
+  // 오래 걸리는 목표는 뒤로 갈수록 한 번에 여러 판을 넘긴다(화면에는 마지막 판만 보인다). 목표가 나오면 그 판에서 멈춘다
+  const autoRun = useRef<{ key: string; plan: InfusePlan; cand: InfuseOpt[] | null; left: number; count: number; ctrlLeft: number | null; timer: ReturnType<typeof setTimeout> | null } | null>(null);
+  const [auto, setAuto] = useState(false);
+  const stopAuto = () => {
+    if (autoRun.current?.timer) clearTimeout(autoRun.current.timer);
+    autoRun.current = null;
+    setAuto(false);
+  };
+  // 칸이나 탭을 바꾸면 멈춘다
+  useEffect(() => stopAuto, [tab, curKey]);
+  const AUTO_FAST = 70, AUTO_SLOW = 550, AUTO_LIMIT = 3_000_000;
+  const autoStep = () => {
+    const a = autoRun.current;
+    if (!a) return;
+    const finish = (text: string) => { setMsg({ ok: true, win: true, text }); stopAuto(); };
+    const next = (ms: number) => { a.timer = setTimeout(autoStep, ms); };
+    // ctrlLeft = 남은 보유 제어기(null = 제한 없음). 다 쓰면 변성 없이 주입만 한다
+    const act = a.cand && a.ctrlLeft !== 0 ? a.plan.decide(a.cand, a.left, a.ctrlLeft ?? undefined) : null;
+    if (a.cand && act) {
+      // 변성 한 칸 — 고른 기준이 정한 칸을 다시 뽑는다
+      const before = a.cand[act.line];
+      const after: InfuseOpt = act.what === 'kind' ? { ...before, idx: pickIndex(INFUSE_EFFECT_CHANCE) } : { ...before, grade: pickIndex(INFUSE_GRADE_CHANCE) };
+      a.cand = a.cand.map((c, i) => (i === act.line ? after : c));
+      a.left--;
+      if (a.ctrlLeft != null) a.ctrlLeft--;
+      patch(a.key, { cand: a.cand, tries: a.left });
+      spinAt(act.line, act.what);
+      spend('infuse', 0, { stone: { controller: TRANSMUTE_MAT_COUNT }, tries: 0 });
+      if (a.plan.done(a.cand)) return finish(`목표 달성 · 주입 ${fmt(a.count)}회째 (변성으로 맞춤)`);
+      const from = act.what === 'kind' ? INFUSE_EFFECTS[before.idx].name : INFUSE_GRADES[before.grade];
+      const to = act.what === 'kind' ? INFUSE_EFFECTS[after.idx].name : INFUSE_GRADES[after.grade];
+      setMsg({ ok: from !== to, text: `변성 · ${act.line + 1}번째 줄 ${from} → ${to}` });
+      return next(AUTO_SLOW);
+    }
+    // 주입 — 변성할 만한 판이나 목표가 나올 때까지, 한 번에 batch 판까지 넘긴다
+    // 아주 어려운 목표가 화면을 몇 시간씩 붙잡지 않게 — 오래 걸릴수록 묶음을 키우고, AUTO_LIMIT 회를 넘기면 멈춘다
+    if (a.count >= AUTO_LIMIT) { setMsg({ ok: false, text: `주입 ${fmt(a.count)}회까지 목표가 나오지 않아 멈췄습니다` }); stopAuto(); return; }
+    const batch = a.count < 150 ? 1 : a.count < 1500 ? 10 : a.count < 15000 ? 100 : a.count < 150000 ? 1000 : 5000;
+    let n = 0, hit = false, more = false;
+    while (n < batch && !hit && !more) {
+      a.cand = Array.from({ length: INFUSE_LINES }, rollLine);
+      a.left = TRANSMUTE_TRIES;
+      n++;
+      hit = a.plan.done(a.cand);
+      more = !hit && a.ctrlLeft !== 0 && !!a.plan.decide(a.cand, a.left, a.ctrlLeft ?? undefined);
+    }
+    a.count += n;
+    setFx(null);
+    patch(a.key, { cand: a.cand, tries: a.left });
+    spend('infuse', infuseGoldOf(a.key) * n, { stone: { core: INFUSE_MAT_COUNT * n }, tries: n });
+    if (hit) return finish(`목표 달성 · 주입 ${fmt(a.count)}회째`);
+    setMsg({ ok: more, text: more ? `주입 ${fmt(a.count)}회째 · 변성 시도` : `주입 ${fmt(a.count)}회째` });
+    next(more ? AUTO_SLOW : AUTO_FAST);
+  };
+  const startAuto = () => {
+    const plan = goalPlan;
+    if (!curKey || !st || !plan) return;
+    // 지금 떠 있는 주입 결과가 이미 목표면 돌릴 게 없다
+    if (st.cand && plan.done(st.cand)) { setMsg({ ok: true, text: '이미 목표가 나와 있습니다' }); return; }
+    autoRun.current = { key: curKey, plan, cand: null, left: 0, count: 0, ctrlLeft: goalCost?.owned ?? null, timer: null };
+    setAuto(true);
+    autoStep();
   };
 
   // ----- 칸 한 줄 -----
@@ -848,18 +1188,25 @@ export default function GrowthBoard() {
           <small><i style={{ background: gradeColor(v) }} />{gradeName(v)}{lv != null ? ` · ${lv}` : ''}</small>
         </span>
         <span className={styles.rowValue}>
-          {tab === 'polish' && (v.base == null ? <b>-</b> : pair('연마 단계', v.polish, v.polishTarget, range(0, MAX_POLISH), MAX_POLISH,
-            n => patch(s.key, { polish: n, polishTarget: keep(v.polishTarget, n) }),
-            t => patch(s.key, { polishTarget: t })))}
           {tab === 'refine' && (s.side === 'left'
             ? pair('재련 단계', v.stage, v.target, range(0, REFINE_MAX), REFINE_MAX,
               n => patch(s.key, { stage: n, jangin: 0, target: keep(v.target, n) }),
               t => patch(s.key, { target: t }))
             : <b>{v.phase}<em>위상</em></b>)}
+          {/* 마력 주입도 위상 목표가 없다 — 지금 위상만 고른다(옵션 수치가 위상을 따라간다) */}
           {tab === 'infuse' && (s.side === 'right'
-            ? pair('위상', v.phase, v.phaseTarget, range(1, MAX_PHASE), MAX_PHASE,
-              n => patch(s.key, { phase: n, saturation: 0, phaseTarget: keep(v.phaseTarget, n) }),
-              t => patch(s.key, { phaseTarget: t }))
+            ? (
+              <span className={styles.stages}>
+                <StageSelect
+                  label={`${s.label} 현재 위상`}
+                  tone={styles.pillNow}
+                  value={String(v.phase)}
+                  options={range(1, MAX_PHASE).map(n => ({ value: String(n), label: String(n) }))}
+                  onChange={x => patch(s.key, { phase: Number(x), saturation: 0 })}
+                />
+                <em>위상</em>
+              </span>
+            )
             : <b>{v.stage}<em>단계</em></b>)}
         </span>
       </div>
@@ -867,24 +1214,6 @@ export default function GrowthBoard() {
   };
 
   const u = used[tab];
-  const usedItems: { label: string; value: string }[] =
-    tab === 'polish' ? [
-      { label: '골드', value: fmt(u.gold) },
-      { label: '재료 장비', value: fmt(u.stone.gear ?? 0) },
-      { label: '조율석', value: fmt(u.stone.tune ?? 0) },
-    ] : tab === 'refine' ? [
-      { label: '시도', value: fmt(u.tries) },
-      { label: '실링', value: fmt(u.silver) },
-      { label: '골드', value: fmt(u.gold) },
-      { label: '파괴석', value: fmt(u.stone.red ?? 0) },
-      { label: '수호석', value: fmt(u.stone.blue ?? 0) },
-      { label: '융화 재료', value: fmt(u.stone.fusion ?? 0) },
-    ] : [
-      { label: '주입', value: fmt(u.tries) },
-      { label: '골드', value: fmt(u.gold) },
-      { label: '마력핵', value: fmt(u.stone.core ?? 0) },
-      { label: '마력 제어기', value: fmt(u.stone.controller ?? 0) },
-    ];
   const anyUsed = u.gold > 0 || u.tries > 0 || Object.keys(u.stone).length > 0;
 
   // ----- 가운데 작업 화면 — 배치만 게임 성장 관리 창을 따르고, 모양은 페이지의 나머지와 같게 둔다 -----
@@ -901,7 +1230,6 @@ export default function GrowthBoard() {
         </div>
       );
     }
-    const lv = levelOf(st);
     const icon = (
       <span className={styles.gIcon} style={{ ['--grade' as string]: gradeColor(st) }}>{st.icon ? <img src={st.icon} alt="" /> : <em>{slot.label}</em>}</span>
     );
@@ -913,78 +1241,6 @@ export default function GrowthBoard() {
         <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" />
       </svg>
     );
-    const lock = (
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v2z" fill="currentColor" /></svg>
-    );
-
-    if (tab === 'polish') {
-      const max = st.polish >= MAX_POLISH;
-      const blocked = st.base == null;
-      const kind = kindOf(slot);
-      // 값 색 — 번뜩임 주황 / 상급 쪽 보라 / 가운데 파랑 / 하급 쪽 초록
-      const valueColor = (o: PolishOpt, i: number) => {
-        const r = polishRatio(o, kind, i);
-        return o.flash ? 'var(--orange)' : r >= 0.45 ? '#a855f7' : r >= 0.2 ? 'var(--blue)' : 'var(--green)';
-      };
-      return (
-        <>
-          <div className={styles.gHead}>
-            {icon}
-            <h2 className={styles.gName}>{slot.label}<small>{gradeName(st)}</small></h2>
-            {lv != null && (
-              <p className={styles.gStep}>
-                <span>{st.polish} 단계 ({fmt2(lv)})</span>
-                {!max && <>{arrows}<b>{st.polish + 1} 단계 ({fmt2(lv + 5)})</b></>}
-              </p>
-            )}
-            {toast}
-          </div>
-          <div className={styles.gBlock}>
-          <div className={styles.gLabel}>개방</div>
-          <div className={`${styles.gPolish} ${hasLines(st) ? '' : styles.gSolo}`}>
-            <div className={styles.gSlabs}>
-              {hasLines(st) ? Array.from({ length: MAX_POLISH }).map((_, i) => {
-                const open = i < st.polish;
-                const o = st.options[i];
-                const special = i === 2 || i === 4;
-                return (
-                  <div key={i} className={`${styles.gSlab} ${special ? styles.gSlabSpecial : ''} ${open && o.flash ? styles.gSlabFlash : ''} ${!open ? styles.gSlabLocked : ''}`}>
-                    {open ? (
-                      <>
-                        {o.flash && <span className={styles.gStar} title="번뜩임">★</span>}
-                        <span className={styles.gSlabText}>{o.name}<b style={{ color: valueColor(o, i) }}>{polishText(o, kind, i)}</b></span>
-                        <button type="button" className={styles.gRound} aria-label={`${i + 1}번째 줄 효과 변환`} title="효과 변환" onClick={() => doConvert(i)}>{refresh}</button>
-                      </>
-                    ) : lock}
-                  </div>
-                );
-              }) : <p className={styles.gNote}>유물 이하 등급은 효과 줄 없이 아이템 레벨만 오릅니다</p>}
-            </div>
-            {/* 효과 변환 1회 — 조율석 1개 + 골드. 효과 줄 묶음과 위아래 높이가 같다 */}
-            {hasLines(st) && (
-              <aside className={styles.gSide}>
-                <div className={styles.gSideTitle}>효과 변환 1회</div>
-                <img src={ICON(TUNE_STONE[kind].icon)} alt="" />
-                <b>{TUNE_STONE[kind].name}</b>
-                <span>{CONVERT_MAT_COUNT}개</span>
-                <i className={styles.gSideLine} aria-hidden="true" />
-                <Gold value={convertGoldOf(kind)} />
-              </aside>
-            )}
-          </div>
-          </div>
-          {/* 옵션 목표 — 효과 줄 바로 아래에서 정한다 */}
-          <div className={styles.gGoal}>{goalPanel()}</div>
-          <div className={styles.gRows}>
-            <div><span>재료 장비</span><b>{isEsther(st) ? '에스더의 기운 12 · 로맨틱 재료 키트 3,700' : `같은 장비 ${POLISH_MAT_COUNT}`}</b></div>
-            <div><span>연마 비용</span><b><Gold value={polishGold(slot, st)} /></b></div>
-          </div>
-          <div className={styles.gActions}>
-            <button type="button" className={styles.gBtn} disabled={max || blocked} onClick={doPolish}>{max ? '최고 단계 도달' : '연마'}</button>
-          </div>
-        </>
-      );
-    }
 
     if (tab === 'refine') {
       const max = st.stage >= REFINE_MAX;
@@ -1053,6 +1309,10 @@ export default function GrowthBoard() {
     const canTransmute = !!st.cand && st.tries > 0;
     const mat = infuseMatOf(slot);
     // 변성은 마력 주입을 한 뒤에만, 주입 1회당 3번까지 된다. 잠긴 버튼을 눌러도 아무 반응이 없으면 고장처럼 보여서 이유를 알려 준다
+    // 방금 변성한 칸 — 새로고침 그림이 한 바퀴 돌고 칸이 톡 튄다. 목표 달성이면 여섯 칸 전부 초록 테두리
+    const spinKey = (line: number, what: 'kind' | 'grade') => (st.cand && fx && fx.line === line && fx.what === what ? `spin${fx.n}` : undefined);
+    const cell = (line: number, what: 'kind' | 'grade') =>
+      `${styles.gCell} ${spinKey(line, what) ? styles.gCellNew : ''} ${msg?.win && st.cand ? styles.gCellWin : ''}`;
     const transmute = (line: number, what: 'kind' | 'grade') => {
       if (canTransmute) doTransmute(line, what);
       else setMsg({ ok: false, text: st.cand ? '변성 3회를 다 썼습니다 · 마력 주입을 다시 누르세요' : '마력 주입을 먼저 누르세요' });
@@ -1061,11 +1321,28 @@ export default function GrowthBoard() {
       <>
         <div className={styles.gHead}>
           {icon}
-          <h2 className={styles.gName}>{slot.label} 슬롯<small>제 {st.phase}위상</small></h2>
-          {toast}
+          <h2 className={styles.gName}>{slot.label} 슬롯<small className={styles.gPhaseText}>제 {st.phase}위상</small></h2>
+          {/* 좁은 화면 — 장비 칸은 고르기만 하고(그림 · 이름), 위상은 여기서 바꾼다 */}
+          <span className={styles.gPhasePick}>
+            <StageSelect
+              label={`${slot.label} 현재 위상`}
+              tone={styles.pillNow}
+              value={String(st.phase)}
+              options={Array.from({ length: MAX_PHASE }, (_, k) => ({ value: String(k + 1), label: String(k + 1) }))}
+              onChange={x => patch(curKey, { phase: Number(x), saturation: 0 })}
+            />
+            위상
+          </span>
         </div>
         <div className={styles.gCyl}>
-          <div className={styles.gLabel}>{st.cand ? '주입 결과' : '현재 저장된 옵션'}</div>
+          {/* 옵션 줄 머리 — 왼쪽 무엇을 보고 있는지 / 오른쪽 남은 변성(점 3개). 변성 버튼이 바로 아래 줄에 있어 여기 둔다 */}
+          <div className={styles.gCylHead}>
+            <span className={styles.gLabel}>{st.cand ? '주입 결과' : '현재 저장된 옵션'}</span>
+            <span className={styles.gLeft} aria-label={`남은 변성 ${st.cand ? st.tries : 0}회`}>
+              남은 변성
+              {Array.from({ length: TRANSMUTE_TRIES }).map((_, k) => <i key={k} className={st.cand && k < st.tries ? styles.gLeftOn : ''} />)}
+            </span>
+          </div>
           {Array.from({ length: INFUSE_LINES }).map((_, i) => {
             const o = shown?.[i];
             return (
@@ -1073,51 +1350,45 @@ export default function GrowthBoard() {
                 {o ? (
                   <>
                     {/* 게임 화면처럼 한 줄을 두 칸으로 나눈다 — 왼쪽 칸 = 종류(+ 종류 변성), 오른쪽 칸 = 수치 · 등급(+ 등급 변성) */}
-                    <span className={styles.gCell}>
-                      <button type="button" className={`${styles.gRound} ${canTransmute ? '' : styles.gRoundOff}`} aria-label={`${i + 1}번째 줄 종류 변성`} title="종류 변성" aria-disabled={!canTransmute} onClick={() => transmute(i, 'kind')}>{refresh}</button>
-                      <span className={styles.gOptName}>{INFUSE_EFFECTS[o.idx].name}</span>
+                    <span className={cell(i, 'kind')}>
+                      <button key={spinKey(i, 'kind')} type="button" className={`${styles.gRound} ${canTransmute ? '' : styles.gRoundOff} ${spinKey(i, 'kind') ? styles.gSpin : ''}`} aria-label={`${i + 1}번째 줄 종류 변성`} title="종류 변성" aria-disabled={!canTransmute} onClick={() => transmute(i, 'kind')}>{refresh}</button>
+                      <span className={styles.gOptName} style={{ color: INFUSE_GRADE_COLORS[kindTier(o.idx)], fontWeight: KIND_WEIGHT[kindTier(o.idx)] }}>{INFUSE_EFFECTS[o.idx].name}</span>
                     </span>
-                    <span className={styles.gCell}>
+                    {/* 상급 · 최상급은 등급 색 테두리로 띄운다 */}
+                    <span className={`${cell(i, 'grade')} ${st.cand && o.grade >= 3 ? styles.gCellHigh : ''}`} style={{ ['--g' as string]: INFUSE_GRADE_COLORS[o.grade] }}>
                       <span className={styles.gOptValue} style={{ color: INFUSE_GRADE_COLORS[o.grade] }}>{infuseText(o, st.phase, !!slot.relic)} ({INFUSE_GRADES[o.grade]})</span>
-                      <button type="button" className={`${styles.gRound} ${canTransmute ? '' : styles.gRoundOff}`} aria-label={`${i + 1}번째 줄 등급 변성`} title="등급 변성" aria-disabled={!canTransmute} onClick={() => transmute(i, 'grade')}>{refresh}</button>
+                      <button key={spinKey(i, 'grade')} type="button" className={`${styles.gRound} ${canTransmute ? '' : styles.gRoundOff} ${spinKey(i, 'grade') ? styles.gSpin : ''}`} aria-label={`${i + 1}번째 줄 등급 변성`} title="등급 변성" aria-disabled={!canTransmute} onClick={() => transmute(i, 'grade')}>{refresh}</button>
                     </span>
                   </>
                 ) : <span className={styles.gOptEmpty}>저장된 옵션 없음</span>}
               </div>
             );
           })}
-        </div>
-        <div className={styles.gMats}>
-          <div className={styles.gMatGroup}>
-            <span className={styles.gMatTitle}>마력 주입 1회</span>
-            <span className={styles.gMat}>
-              <img src={ICON(mat.icon)} alt="" />
-              <b>{INFUSE_MAT_COUNT}</b>
-              <small>{mat.name}</small>
-            </span>
-          </div>
-          <div className={styles.gMatGroup}>
-            <span className={styles.gMatTitle}>마력 변성 1회</span>
-            <span className={styles.gMat}>
-              <img src={ICON(mat.controllerIcon)} alt="" />
-              <b>{TRANSMUTE_MAT_COUNT}</b>
-              <small>{mat.controllerName}</small>
-            </span>
-          </div>
-          <div className={styles.gMatGroup}>
-            <span className={styles.gMatTitle}>남은 변성</span>
-            <span className={styles.gLeft}>
-              {Array.from({ length: TRANSMUTE_TRIES }).map((_, k) => <i key={k} className={st.cand && k < st.tries ? styles.gLeftOn : ''} />)}
-            </span>
-            <small className={styles.gLeftText}>{!st.cand ? '주입 후 가능' : st.tries > 0 ? `${st.tries}회 남음` : '잠김'}</small>
+          {/* 알림 줄 — 옵션 6칸 바로 아래. 주입 횟수 · 변성 결과 · 목표 달성이 여기에 나온다 */}
+          <div className={`${styles.gFeed} ${!msg ? '' : msg.win ? styles.gFeedWin : msg.ok ? styles.gFeedOk : styles.gFeedBad}`} role="status">
+            {msg?.text}
           </div>
         </div>
+        {/* 1회 비용 — 한 줄에 하나: 이름 | 재료 · 골드 */}
         <div className={styles.gRows}>
-          <div><span>주입 비용</span><b><Gold value={infuseGoldOf(curKey)} /></b></div>
+          <div>
+            <span>마력 주입 1회</span>
+            <b>
+              <span className={styles.gRowMat}><img src={ICON(mat.icon)} alt="" />{mat.name} {INFUSE_MAT_COUNT}개</span>
+              <Gold value={infuseGoldOf(curKey)} />
+            </b>
+          </div>
+          <div>
+            <span>마력 변성 1회</span>
+            <b><span className={styles.gRowMat}><img src={ICON(mat.controllerIcon)} alt="" />{mat.controllerName} {TRANSMUTE_MAT_COUNT}개</span></b>
+          </div>
         </div>
         <div className={styles.gActions}>
-          <button type="button" className={styles.gBtn} onClick={doInfuse}>마력 주입</button>
-          <button type="button" className={`${styles.gBtn} ${styles.gBtnSub}`} disabled={!st.cand} onClick={doSave}>저장</button>
+          <button type="button" className={styles.gBtn} disabled={auto} onClick={doInfuse}>마력 주입</button>
+          {/* 목표가 나올 때까지 자동으로 누른다 — 돌아가는 동안은 멈춤 버튼 */}
+          {auto
+            ? <button type="button" className={`${styles.gBtn} ${styles.gBtnStop}`} onClick={stopAuto}>멈춤</button>
+            : <button type="button" className={styles.gBtn} disabled={!goalPlan} title={goalPlan ? '아래 옵션 목표가 나올 때까지 자동으로 주입합니다' : '아래에서 옵션 목표를 먼저 정하세요'} onClick={startAuto}>목표까지 자동</button>}
         </div>
         {anyUsed && (
           <div className={styles.gUsed}>
@@ -1129,8 +1400,6 @@ export default function GrowthBoard() {
             <button type="button" className={styles.clear} onClick={() => setUsed(v => ({ ...v, infuse: noUse() }))}>지우기</button>
           </div>
         )}
-        {/* 옵션 목표 — 여기서 정하면 판 아래에 기댓값이 나온다 */}
-        <div className={styles.gGoal}>{goalPanel()}</div>
       </>
     );
   };
@@ -1144,46 +1413,7 @@ export default function GrowthBoard() {
     let editor: React.ReactNode = <p className={styles.planEmpty}>칸을 고르면 그 칸의 옵션 목표를 정할 수 있습니다</p>;
     if (on && st && slot && curKey) {
       const key = curKey;
-      if (tab === 'polish') {
-        const kind = kindOf(slot);
-        editor = !hasLines(st) ? <p className={styles.planEmpty}>연마 효과 줄은 고대 장비 · 에스더 무기에만 있습니다</p> : (
-          <div className={styles.goalList}>
-            <div className={styles.chips}>
-              {/* 등장 확률이 가장 낮은 효과가 가장 좋은 효과다 — 줄마다 그 효과를 목표로 건다 */}
-              {TIER_LABEL.map((t, k) => (
-                <button key={t} type="button" className={styles.chip} onClick={() => setPolishGoals(m => ({
-                  ...m, [key]: Array.from({ length: MAX_POLISH }, (_x, i) => ({ name: rarest(polishPoolOf(kind, i)).name, tier: k as PolishGoal['tier'] })),
-                }))}>전 줄 최고 효과 · {t}</button>
-              ))}
-              <button type="button" className={styles.chip} onClick={() => setPolishGoals(m => ({ ...m, [key]: [] }))}>해제</button>
-            </div>
-            {Array.from({ length: MAX_POLISH }).map((_, i) => {
-              const g = polishGoals[key]?.[i] ?? NO_POLISH_GOAL;
-              const set = (p: Partial<PolishGoal>) => setPolishGoals(m => {
-                const list = Array.from({ length: MAX_POLISH }, (_x, k) => m[key]?.[k] ?? NO_POLISH_GOAL);
-                list[i] = { ...list[i], ...p };
-                return { ...m, [key]: list };
-              });
-              const r = goalCost?.lines?.find(l => l.line === i);
-              return (
-                <div key={i} className={styles.goalRow}>
-                  <span className={styles.goalNo}>{i + 1}번째 줄</span>
-                  <select className={styles.goalSelect} value={g.name} aria-label={`${i + 1}번째 줄 목표 효과`} onChange={e => set({ name: e.target.value })}>
-                    <option value="">목표 없음</option>
-                    {polishPoolOf(kind, i).map(d => <option key={d.name} value={d.name}>{d.name} ({pct4(d.chance)})</option>)}
-                  </select>
-                  <select className={styles.goalSelect} value={g.tier} aria-label={`${i + 1}번째 줄 목표 수치`} onChange={e => set({ tier: Number(e.target.value) as PolishGoal['tier'] })}>
-                    {TIER_LABEL.map((t, k) => <option key={t} value={k}>{t}</option>)}
-                  </select>
-                  <span className={styles.goalOdds}>
-                    {!r ? '' : r.done ? <b>이미 달성</b> : <>변환 1회 <b>{pct4(r.chance)}</b> · {r.open ? '평균' : '연마로 연 뒤 평균'} <b>{r.tries.toFixed(1)}</b>회</>}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        );
-      } else if (tab === 'infuse') {
+      if (tab === 'infuse') {
         const g = infuseGoals[key] ?? [];
         editor = (
           <div className={styles.goalList}>
@@ -1220,25 +1450,18 @@ export default function GrowthBoard() {
       <>
         <div className={styles.probHead}>
           <h2>옵션 목표</h2>
-          <span>{tab === 'polish' ? '원하는 효과가 나올 때까지 효과 변환' : '원하는 옵션이 나올 때까지 주입 (변성 3회는 가장 유리하게)'}</span>
+          <span>원하는 옵션이 나올 때까지 주입 (변성 3회는 가장 유리하게)</span>
         </div>
         {editor}
       </>
     );
   };
 
-  // ----- 마력 주입: 옵션 목표 기댓값 — 위에서 정한 옵션이 나올 때까지 평균 얼마가 드는지 -----
+  // ----- 옵션 목표 기댓값 — 위에서 정한 옵션이 나올 때까지 평균 얼마가 드는지 -----
   const goalResult = () => (
     <>
-      <div className={styles.probHead}>
-        <h2>{tab === 'polish' ? '효과 목표 기댓값' : '옵션 목표 기댓값'}</h2>
-        {goalCost && (goalCost.chance != null
-          ? <span>주입 1회 확률 {pct4(goalCost.chance)} · 평균 {goalCost.tries.toFixed(1)}회 주입{goalCost.controller ? ` · 마력 제어기 1개 = 주입 ${goalCost.controller.mult.toFixed(2)}회 값 (${fmt(goalCost.controller.gold)}골드)` : ''}</span>
-          : <span>평균 효과 변환 {goalCost.tries.toFixed(1)}회{goalCost.polishes > 0 ? ` · 잠긴 줄을 여는 연마 ${goalCost.polishes}회 포함` : ''}</span>)}
-      </div>
-      {!goalCost ? (
-        <p className={styles.planEmpty}>{tab === 'polish' ? '위에서 줄마다 원하는 효과를 정하면, 그 효과가 나올 때까지 드는 평균 골드와 조율석 개수가 나옵니다' : '위에서 원하는 옵션을 정하면, 그 옵션이 나올 때까지 드는 평균 골드와 재료 개수가 나옵니다'}</p>
-      ) : (
+      {/* 제목 · 고르는 칸 · 확률 줄은 같은 판 바로 위에 있다(goalSplit) — 여기서는 재료 카드만 그린다 */}
+      {goalCost && (
         <Row className="g-3 justify-content-center">
           {goalCost.mats.map(m => (
             <Col key={m.name} xs={6} md={3} style={{ minWidth: 0 }}>
@@ -1253,57 +1476,224 @@ export default function GrowthBoard() {
           </Col>
         </Row>
       )}
-      {goalCost && goalCost.chance != null && curKey && (
-        <details className={styles.fold}>
-          <summary>계산 자세히</summary>
-          <ul className={styles.probRules}>
-            {infuseWants(infuseGoals[curKey] ?? []).map((w, i) => {
-              // 상관없는 쪽은 확률 100% 로 곱한다
-              const anyType = w.type === ANY_INFUSE_TYPE, anyGrade = w.grade === 0;
-              const pT = anyType ? 1 : INFUSE_EFFECTS[w.type].chance;
+    </>
+  );
+
+  // ----- 연마 탭 — 위에서부터: 묶음 탭(장비 / 장신구 · 보구) · 현황(지금 효과 5줄) / 목표(일괄 버튼 + 줄마다 고르는 칸) / 예상 소모 조율석 -----
+  // 연마는 직접 돌려 보지 않는다. 골드는 적게 들고 조율석(거래소에 없다)이 모자라는 콘텐츠라, 조율석이 몇 개 드는지가 본론이다.
+  // 목표는 재련 탭처럼 건다 — 일괄 버튼으로 한 번에 채우고, 장비 카드에서 줄마다 따로 고친다. 수치 기준(최상급 / 상관없음)은 묶음에 하나
+  const polishBoard = () => {
+    const side = polishSide;
+    const list = side === 'left' ? LEFT : RIGHT;
+    const tier = polishTier[side];
+    const lineNos = Array.from({ length: MAX_POLISH }, (_, i) => i);
+    const isSpecial = (i: number) => i === 2 || i === 4;
+    // 묶음 안에서는 효과 이름 · 등장 확률이 같다(수치만 다르다) — 일괄 버튼은 대표 풀 하나로 그린다
+    const pool = POLISH_EFFECTS[side === 'left' ? 'weapon' : 'relic'];
+    const lined = list.filter(s => board[s.key] && hasLines(board[s.key]!));
+    const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+    // 값 색 — 번뜩임 주황 / 상급 쪽 보라 / 가운데 파랑 / 하급 쪽 초록
+    const valueColor = (o: PolishOpt, kind: PolishKind, i: number) => {
+      const r = polishRatio(o, kind, i);
+      return o.flash ? 'var(--orange)' : r >= 0.45 ? '#a855f7' : r >= 0.2 ? 'var(--blue)' : 'var(--green)';
+    };
+    const nameAt = (key: string, i: number) => polishNames[key]?.[i] ?? '';
+    const setLine = (key: string, i: number, name: string) => setPolishNames(m => {
+      const next = lineNos.map(k => m[key]?.[k] ?? '');
+      next[i] = name;
+      return { ...m, [key]: next };
+    });
+    // 일괄 — 이 묶음의 모든 장비에서 일반 줄(또는 특수 줄) 전부에 같은 효과를 건다. 전부 같은 효과일 때만 그 버튼이 켜진다
+    const bulkValue = (special: boolean) => {
+      const names = lined.flatMap(s => lineNos.filter(i => isSpecial(i) === special).map(i => nameAt(s.key, i)));
+      return names.length > 0 && names.every(n => n === names[0]) ? names[0] : '';
+    };
+    const setBulk = (special: boolean, name: string) => setPolishNames(m => {
+      const next = { ...m };
+      for (const s of lined) next[s.key] = lineNos.map(i => (isSpecial(i) === special ? name : m[s.key]?.[i] ?? ''));
+      return next;
+    });
+
+    // 현황 카드 — 지금 붙은 효과 5줄. 아직 안 열린 줄은 빈 칸
+    const statusCard = (s: SlotDef) => {
+      const v = board[s.key];
+      if (!v) {
+        return (
+          <div
+            key={s.key} role="button" tabIndex={0} className={`${styles.pCard} ${styles.pCardEmpty}`} aria-label={`${s.label} 칸 비어 있음`}
+            onClick={() => choose(s)}
+            onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(s); } }}
+          >
+            <span className={styles.pHead}>
+              <span className={styles.rowIcon}><em>{s.label}</em></span>
+              <span className={styles.pName}><b>{s.label}</b><small>눌러서 장비 놓기</small></span>
+            </span>
+            <span className={styles.rowAdd} aria-hidden="true">+</span>
+          </div>
+        );
+      }
+      const kind = kindOf(s);
+      const lv = levelOf(v);
+      const cost = polishPlan.bySlot[s.key];
+      return (
+        <div key={s.key} className={styles.pCard}>
+          <div className={styles.pHead}>
+            <span className={styles.rowIcon} style={{ ['--grade' as string]: gradeColor(v) }}>{v.icon ? <img src={v.icon} alt="" /> : <em>{s.label}</em>}</span>
+            <span className={styles.pName}><b>{s.label}</b><small>{gradeName(v)}{lv != null ? ` · ${lv}` : ''}</small></span>
+            {v.base != null && (
+              <span className={styles.pStage}>
+                연마
+                <StageSelect
+                  label={`${s.label} 현재 연마 단계`}
+                  tone={styles.pillNow}
+                  value={String(v.polish)}
+                  options={range(0, MAX_POLISH).map(n => ({ value: String(n), label: String(n) }))}
+                  onChange={x => patch(s.key, { polish: Number(x) })}
+                />
+              </span>
+            )}
+          </div>
+          <ol className={styles.pLines}>
+            {lineNos.map(i => {
+              // 효과 줄이 없는 장비(유물 이하)는 글 없이 빈 칸
+              if (!hasLines(v)) return <li key={i} className={styles.pLineBlank} />;
+              const o = v.options[i];
+              const l = cost?.lines?.find(x => x.line === i);
+              const goal = nameAt(s.key, i);
+              // 한 줄이 곧 고르는 칸이다 — 목표가 없으면 지금 효과(아직 안 열린 줄은 빈 칸)가 보이고, 눌러서 목표 효과를 고른다.
+              // 목표를 고른 줄은 파란 글자로 목표가 보이고, 오른쪽에 그 줄에 드는 평균 조율석(이미 채운 줄은 ✓)이 붙는다
               return (
-                <li key={i}>
-                  {anyType ? '옵션 상관 없음' : INFUSE_EFFECTS[w.type].name} {anyGrade ? '수치 상관 없음' : <>{INFUSE_GRADES[w.grade]}{w.grade < INFUSE_GRADES.length - 1 ? ' 이상' : ''}</>} — 종류 {pct2(pT)} × 등급 {pct2(gradeChance(w.grade))}
-                  {!anyGrade && w.grade < INFUSE_GRADES.length - 1 && ` (${INFUSE_GRADES.slice(w.grade).map((n, k) => `${n} ${pct2(INFUSE_GRADE_CHANCE[w.grade + k])}`).join(' + ')})`}
-                  {' '}= 한 줄에 뜰 확률 {pct4(pT * gradeChance(w.grade))}
+                <li key={i} className={`${styles.pLineGoal} ${goal ? styles.pLineSet : ''}`}>
+                  <select
+                    value={goal} aria-label={`${s.label} ${i + 1}번째 줄 — 지금 효과 · 목표 효과 고르기`}
+                    style={goal || i >= v.polish ? undefined : { color: valueColor(o, kind, i) }}
+                    onChange={e => setLine(s.key, i, e.target.value)}
+                  >
+                    <option value="">{i < v.polish ? `${o.flash ? '★ ' : ''}${o.name} ${polishText(o, kind, i)}` : ' '}</option>
+                    {polishPoolOf(kind, i).map(d => <option key={d.name} value={d.name}>→ {d.name} ({Math.round(d.chance * 100)}%)</option>)}
+                  </select>
+                  {l && <em className={l.done ? styles.pLineOk : ''} title={l.done ? '목표 달성' : undefined}>{l.done ? '✓' : `${l.tries.toFixed(1)}개`}</em>}
                 </li>
               );
             })}
-            {goalCost.steps && (() => {
-              // 변성 없이 주입만 할 때 — 목표가 한 줄이면 식을 그대로 적고, 여러 줄이면 값만 적는다(줄 배치 경우의 수가 섞인다)
-              const wants = infuseWants(infuseGoals[curKey] ?? []);
-              const one = wants.length === 1 ? (wants[0].type === ANY_INFUSE_TYPE ? 1 : INFUSE_EFFECTS[wants[0].type].chance) * gradeChance(wants[0].grade) : null;
-              const plain = goalCost.steps[0];
-              return (
-                <>
-                  <li>
-                    변성 없이 주입만 하면 — {one != null
-                      ? <>3줄 중 한 줄에만 뜨면 되므로 1 − (1 − {pct4(one)})³</>
-                      : <>위 {wants.length}개 조건이 서로 다른 줄에 하나씩 모두 떠야 하므로 주입 1회에 다 맞을 확률</>}
-                    {' '}= {pct4(plain)}, 평균 {(1 / plain).toFixed(1)}회에 한 번입니다.
-                  </li>
-                  <li>
-                    변성은 빗나간 칸 하나만 다시 뽑습니다. 종류 칸을 다시 뽑으면 위의 종류 확률로, 등급 칸을 다시 뽑으면 위의 등급 확률로 맞습니다.
-                    변성을 매번 가장 유리한 칸에 쓰면 주입 1회에 목표가 다 맞을 확률은
-                    {goalCost.steps.slice(1).map((p, k) => ` ${k > 0 ? '→ ' : ''}변성 ${k + 1}회까지 ${pct4(p)} (평균 ${(1 / p).toFixed(1)}회)`).join('')} 입니다.
-                  </li>
-                </>
-              );
-            })()}
-            <li>평균 주입 횟수 = 1 ÷ {pct4(goalCost.chance)} = {goalCost.tries.toFixed(1)}회. 목표는 어느 줄에 뜨든 인정하고, 고른 등급보다 높은 등급이 떠도 성공으로 칩니다.</li>
-            <li>총 소모 골드 = 누르는 골드 + 마력핵 거래소 시세. 마력 제어기는 거래소에 없어 개수만 셉니다.</li>
-            {goalCost.controller && (
-              <li>
-                마력 제어기 1개의 값 — 변성 없이 주입만 하면 평균 {goalCost.controller.plainTries.toFixed(1)}회, 변성을 쓰면 평균 {goalCost.tries.toFixed(1)}회가 듭니다.
-                아낀 주입 횟수를 그동안 쓴 제어기 수로 나누면 제어기 1개가 주입 {goalCost.controller.mult.toFixed(2)}회분이고,
-                지금 시세의 주입 1회 비용(누르는 골드 + 마력핵 {INFUSE_MAT_COUNT}개)으로는 {fmt(goalCost.controller.gold)}골드입니다. 목표를 어렵게 잡을수록 값이 커집니다.
-              </li>
+          </ol>
+        </div>
+      );
+    };
+
+    // 묶음 탭의 대표 그림 — 불러온 캐릭터의 무기 · 목걸이 그림, 없으면 그 묶음의 조율석
+    const groups: { side: Side; label: string; icon: string; kinds: PolishKind[] }[] = [
+      { side: 'left', label: '장비', icon: board.weapon?.icon ?? ICON(TUNE_STONE.weapon.icon), kinds: ['weapon', 'armor'] },
+      { side: 'right', label: '장신구 · 보구', icon: board.necklace?.icon ?? ICON(TUNE_STONE.acc.icon), kinds: ['relic', 'acc'] },
+    ];
+    // 일괄 목표 한 상자 — 줄 종류(일반 / 특수) 이름 아래 효과 타일 여섯 개(이름 크게 · 등장 확률). 켜진 타일을 다시 누르면 해제
+    const pickBox = (label: string, sub: string, defs: PolishEffectDef[], special: boolean) => {
+      const value = bulkValue(special);
+      return (
+        <div className={styles.pPickBox}>
+          <div className={styles.pPickTitle}><b>{label}</b><span>{sub}</span></div>
+          <div className={styles.pPickTiles}>
+            {defs.map(d => (
+              <button key={d.name} type="button" aria-pressed={value === d.name} className={`${styles.pTile} ${value === d.name ? styles.pTileOn : ''}`} onClick={() => setBulk(special, value === d.name ? '' : d.name)}>
+                <b>{d.name}</b><small>등장 {Math.round(d.chance * 100)}%</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    };
+    return (
+      <>
+        {/* 맨 위 — 묶음 고르기, 그 아래 장비 카드(지금 효과 + 줄마다 목표 고르는 칸) */}
+        <div className={styles.plan}>
+          <div className={`${styles.tabs} ${styles.pTabs}`} role="tablist" aria-label="장비 묶음">
+            {groups.map(g => (
+              <button key={g.side} type="button" role="tab" aria-selected={side === g.side} className={`${styles.tab} ${side === g.side ? styles.tabOn : ''}`} onClick={() => setPolishSide(g.side)}>
+                <img src={g.icon} alt="" />{g.label}
+              </button>
+            ))}
+          </div>
+          <div className={styles.pList}>{list.map(statusCard)}</div>
+        </div>
+
+        {/* 목표 — 일괄 버튼만. 줄마다 따로 고치는 칸은 위 장비 카드에 있다 */}
+        <div className={styles.plan}>
+          <div className={styles.resultHead}>
+            <div className={styles.probHead}>
+              <h2>일괄 목표</h2>
+              <span>누르면 {side === 'left' ? '장비' : '장신구 · 보구'} 전체에 한 번에 걸립니다</span>
+            </div>
+            {/* 수치 기준 — 원하는 효과가 어떤 수치로 붙어야 성공으로 칠지 */}
+            {lined.length > 0 && (
+              <div className={styles.pTier}>
+                <span>목표 수치</span>
+                <div className={`${styles.tabs} ${styles.pTabs}`} role="group" aria-label="목표 수치">
+                  {([[1, '최상급'], [0, '상관없음']] as const).map(([t, label]) => (
+                    <button key={t} type="button" aria-pressed={tier === t} className={`${styles.tab} ${tier === t ? styles.tabOn : ''}`} onClick={() => setPolishTier(x => ({ ...x, [side]: t }))}>{label}</button>
+                  ))}
+                </div>
+              </div>
             )}
-          </ul>
-        </details>
-      )}
-    </>
-  );
+          </div>
+          {lined.length === 0 ? (
+            <p className={styles.planEmpty}>{list.some(s => board[s.key]) ? '연마 효과 줄은 고대 장비 · 에스더 무기에만 있습니다' : '캐릭터를 불러오거나 위의 빈 칸을 눌러 장비를 놓으세요'}</p>
+          ) : (
+            <div className={styles.pPick}>
+              {pickBox('일반 줄', '1 · 2 · 4번째 줄', pool.normal, false)}
+              {pickBox('특수 줄', '3 · 5번째 줄', pool.special, true)}
+            </div>
+          )}
+        </div>
+
+        {midAd}
+
+        <div className={styles.plan}>
+          <div className={styles.resultHead}><h2>예상 소모 조율석</h2></div>
+          {/* 두 묶음을 같이 보여 준다 — 탭을 오가지 않아도 장비 얼마 · 장신구 얼마가 한눈에 보이게 */}
+          {!ALL.some(s => polishPlan.bySlot[s.key]) ? (
+            <p className={styles.planEmpty}>{filled ? '목표에서 원하는 효과를 고르면 필요한 조율석이 나옵니다' : '캐릭터를 불러오거나 빈 칸을 눌러 장비를 놓으세요'}</p>
+          ) : groups.filter(g => (g.side === 'left' ? LEFT : RIGHT).some(s => polishPlan.bySlot[s.key])).map(g => (
+            <React.Fragment key={g.side}>
+              <div className={styles.rGroup}>{g.label}</div>
+              {/* 장비별 — 그림 · 이름 · 그 장비에 드는 평균 조율석. 목표를 건 장비만 */}
+              <div className={styles.pSumList}>
+                {(g.side === 'left' ? LEFT : RIGHT).filter(s => polishPlan.bySlot[s.key]).map(s => {
+                  const v = board[s.key]!;
+                  const c = polishPlan.bySlot[s.key];
+                  return (
+                    <div key={s.key} className={styles.pSumRow}>
+                      <span className={styles.rowIcon} style={{ ['--grade' as string]: gradeColor(v) }}>{v.icon ? <img src={v.icon} alt="" /> : <em>{s.label}</em>}</span>
+                      <b>{s.label}</b>
+                      <span className={styles.pFoot}>
+                        <img src={ICON(TUNE_STONE[kindOf(s)].icon)} alt={TUNE_STONE[kindOf(s)].name} />
+                        {c.tries > 0 ? <><b>{c.tries.toFixed(1)}</b>개</> : '달성'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              {/* 합계 */}
+              <Row className="g-3 justify-content-center">
+                {g.kinds.map(kind => (
+                  <Col key={kind} xs={6} md={3} style={{ minWidth: 0 }}>
+                    <MaterialCard icon={ICON(TUNE_STONE[kind].icon)} name={TUNE_STONE[kind].name} amount={Math.round(polishPlan.stones[kind])} color="#818cf8" reserveCostSpace />
+                  </Col>
+                ))}
+                {polishPlan.gear[g.side] > 0 && (
+                  <Col xs={6} md={3} style={{ minWidth: 0 }}>
+                    <MaterialCard icon="장비" name="재료 장비 (줄 열기)" amount={polishPlan.gear[g.side]} color="#818cf8" reserveCostSpace />
+                  </Col>
+                )}
+                <Col xs={6} md={3} style={{ minWidth: 0 }}>
+                  <MaterialCard icon="/gold.webp" name="누르는 골드" amount={Math.round(polishPlan.gold[g.side])} color="#f59e0b" style={{ borderColor: '#f59e0b' }} reserveCostSpace />
+                </Col>
+              </Row>
+            </React.Fragment>
+          ))}
+        </div>
+      </>
+    );
+  };
 
   // ----- 확률 정보 — 공식 확률 공개 페이지의 표를 그대로 옮긴 것 (고른 칸 기준) -----
   // t — 어느 탭의 표인가. 지금 탭이 아닌 표는 고른 칸과 무관하게 기본 부위로 그린다(검색 봇용으로 HTML 에만 싣는 표)
@@ -1716,8 +2106,11 @@ export default function GrowthBoard() {
         {/* 재련 탭은 구성이 다르다 — 장비 카드 · 일괄 목표 · 예상 소모 재료 */}
         {tab === 'refine' && refineBoard()}
 
-        {/* 본판 — 왼쪽 8칸 | 작업 화면 | 오른쪽 8칸 */}
-        {tab !== 'refine' && (
+        {/* 연마 탭도 재련처럼 전체 장비를 한 판에 — 장비 카드(지금 효과 5줄) · 고른 칸의 옵션 목표 · 조율석 합계 */}
+        {tab === 'polish' && polishBoard()}
+
+        {/* 본판(마력 주입) — 왼쪽 8칸 | 작업 화면 | 오른쪽 8칸 */}
+        {tab === 'infuse' && (
         <div className={styles.body} data-tab={tab}>
           <div className={`${styles.col} ${tab === 'infuse' ? styles.colOff : ''}`}>
             <div className={styles.colHead}><span>장비</span><em>슬롯 재련</em></div>
@@ -1727,12 +2120,6 @@ export default function GrowthBoard() {
           {/* 가운데 — 고른 칸의 작업 화면 (직접 돌려 보기) */}
           <div className={`${styles.result} ${styles.game}`} data-tab={tab}>
             {stage()}
-            {anyUsed && tab !== 'infuse' && (
-              <div className={styles.used}>
-                {usedItems.map(i => <span key={i.label}>{i.label}<b>{i.value}</b></span>)}
-                <button type="button" className={styles.clear} onClick={() => setUsed(v => ({ ...v, [tab]: noUse() }))}>지우기</button>
-              </div>
-            )}
           </div>
 
           <div className={styles.col}>
@@ -1746,86 +2133,31 @@ export default function GrowthBoard() {
         </div>
         )}
 
-        {/* 판 아래 — 탭마다 다르다. 연마 = 목표 단계까지 / 마력 주입 = 옵션 목표 기댓값 */}
-        {tab !== 'refine' && <div className={styles.plan}>{goalResult()}</div>}
-        {tab === 'polish' && (
-        <div className={styles.plan}>
-          <div className={styles.resultHead}>
-            <h2>연마 단계 목표까지 (전체 칸)</h2>
-            {filled && (
-              <div className={styles.chips}>
-                {quick.map(n => <button key={n} type="button" className={styles.chip} onClick={() => setAllTargets(n)}>전체 {n}{unit}</button>)}
-                <button type="button" className={styles.chip} onClick={() => setAllTargets(null)}>해제</button>
+        {/* 마력 주입 — 옵션 목표를 한 판에 모은다: 왼쪽 고르는 칸 | 오른쪽 확률 · 평균 횟수, 그 아래 드는 재료 */}
+        {tab === 'infuse' && (
+          <div className={styles.plan}>
+            <div className={styles.goalSplit}>
+              <div className={styles.goalSide}>{goalPanel()}</div>
+              {/* 오른쪽 — 위에 보유 제어기 칸 · 최적 사용법 버튼, 그 아래 확률 줄 */}
+              <div className={styles.goalSide}>
+                {ctrlPanel()}
+                {goalCost?.chance != null ? (
+                  <dl className={styles.goalStats}>
+                    <div><dt>주입 1회에 목표가 나올 확률</dt><dd>{pct4(goalCost.chance)}</dd></div>
+                    <div><dt>평균 주입 횟수</dt><dd>{goalCost.tries.toFixed(1)}<em>회</em></dd></div>
+                  </dl>
+                ) : <p className={styles.goalHint}>원하는 옵션을 정하면, 그 옵션이 나올 때까지 드는 평균 골드와 재료 개수가 나옵니다</p>}
               </div>
-            )}
+            </div>
+            {goalResult()}
           </div>
-
-          {plan.rows.length === 0 ? (
-              <p className={styles.planEmpty}>{filled ? '칸마다 목표를 고르면 필요한 재료와 골드가 나옵니다' : '캐릭터를 불러오거나 빈 칸을 눌러 장비를 놓으세요'}</p>
-          ) : (
-            <>
-              <p className={styles.planNote}>
-                {`연마 ${fmt(plan.tries)}회`}
-                {tab === 'polish' && plan.levelAfter != null && avgLevel != null && ` · 아이템 레벨 ${fmt2(plan.levelAfter)} (+${(plan.levelAfter - avgLevel).toFixed(2)})`}
-                {plan.unknown ? ' · 6~10단계 구간은 확률 미확인이라 제외' : ''}
-              </p>
-              <Row className="g-3 justify-content-center">
-                {plan.mats.map(x => (
-                  <Col key={x.name} xs={6} md={3} style={{ minWidth: 0 }}>
-                    <MaterialCard icon={x.icon ? ICON(x.icon) : '장비'} name={x.name} amount={Math.round(x.count)} color="#818cf8" cost={x.gold > 0 ? x.gold : undefined} reserveCostSpace />
-                  </Col>
-                ))}
-                {plan.silver > 0 && (
-                  <Col xs={6} md={3} style={{ minWidth: 0 }}>
-                    <MaterialCard icon="/shilling.webp" name="실링" amount={Math.round(plan.silver)} color="#9ca3af" reserveCostSpace />
-                  </Col>
-                )}
-                <Col xs={6} md={3} style={{ minWidth: 0 }}>
-                  <MaterialCard icon="/gold.webp" name="누르는 골드" amount={Math.round(plan.gold)} color="#f59e0b" reserveCostSpace />
-                </Col>
-                <Col xs={6} md={3} style={{ minWidth: 0 }}>
-                  <MaterialCard icon="/gold.webp" name="총 소모 골드" amount={Math.round(plan.gold + plan.matGold)} color="#f59e0b" style={{ borderColor: '#f59e0b' }} reserveCostSpace />
-                </Col>
-              </Row>
-
-              <details className={styles.fold}>
-              <summary>칸별 내역</summary>
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr><th>칸</th><th>구간</th><th>횟수</th>{plan.silver > 0 && <th>실링</th>}<th>골드</th></tr>
-                  </thead>
-                  <tbody>
-                    {plan.rows.map(r => (
-                      <tr key={r.slot.key}>
-                        <td>{r.slot.label}</td>
-                        <td>{r.from} → {r.to}</td>
-                        <td>{r.tries}</td>
-                        {plan.silver > 0 && <td>{fmt(r.silver)}</td>}
-                        <td>{fmt(r.gold)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              </details>
-            </>
-          )}
-        </div>
         )}
-        {/* 결과 바로 아래 광고 — 어느 탭이든 마지막 결과 칸(예상 소모 재료 · 목표 기댓값 · 연마 목표) 다음, 확률표 접힘 줄 앞 */}
+        {/* 결과 바로 아래 광고 — 어느 탭이든 마지막 결과 칸(예상 소모 재료 · 목표 기댓값) 다음, 확률표 접힘 줄 앞 */}
         {bottomAd}
 
-        {/* 확률 정보 — 공식 확률 공개 기준 */}
-        {tab !== 'refine' && (
-        <details className={`${styles.plan} ${styles.fold}`}>
-          <summary>확률표 보기</summary>
-          {probInfo()}
-        </details>
-        )}
-        {/* 다른 탭의 확률표 — 화면에는 탭을 바꿔야 나오지만 HTML 에는 같이 싣는다. 탭 하나만 그리면
-            검색 봇이 받는 본문에 나머지 두 탭(재련 · 연마 · 마력 주입)의 내용이 통째로 빠진다 */}
-        {TABS.filter(({ key }) => key !== tab).map(({ key }) => (
+        {/* 확률표 — 화면에는 두지 않는다(연마 · 마력 주입은 고르는 칸에 확률이 다 적혀 있다). HTML 에는 같이 싣는다 —
+            탭 하나만 그리면 검색 봇이 받는 본문에 나머지 탭(재련 · 연마 · 마력 주입)의 내용이 통째로 빠진다 */}
+        {TABS.filter(({ key }) => key !== tab || key !== 'refine').map(({ key }) => (
           <div key={key} hidden>{probInfo(key)}</div>
         ))}
       </section>

@@ -92,15 +92,10 @@
   gap: 4px;
 }
 
-/* 단계 트랙 — 칸이 많아 좁은 화면에선 가로 스크롤 */
+/* 단계 트랙 — 0 ~ 10 열한 칸이 항상 한 줄에 다 보인다. 옆으로 밀지 않고 칸이 고르게 좁아진다
+   (예전엔 칸 최소 폭 때문에 좁은 화면에서 10이 줄 밖으로 밀려 나갔다) */
 .segTrackScroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.segTrackScroll::-webkit-scrollbar {
-  display: none;
+  gap: 3px;
 }
 
 .segBtn {
@@ -140,8 +135,8 @@
 }
 
 .tierBtn {
-  min-width: 42px;
-  padding: 0.6rem 0.4rem;
+  min-width: 0;
+  padding: 0.6rem 0;
   font-size: 0.95rem;
 }
 
@@ -573,11 +568,9 @@
   margin-top: auto;
 }
 
-/* 펼침 화살표 — 타일 오른쪽 위 구석 */
+/* 펼침 표시 — 타일 맨 아래 가운데, 골드 바로 밑. 오른쪽 위 구석에 작은 삼각형만 있을 땐 무엇인지 알 수 없었다 */
 .rewardCardMain .expandIcon {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.7rem;
+  margin-top: -0.25rem;
 }
 
 /* 순위 — 골드 가치 내림차순 등수. 1~4위는 채운 메달(.rankTop), 5위 아래는 테두리만 있는 빈 칸.
@@ -686,11 +679,9 @@
   margin-top: auto;
 }
 
-/* 펼침 화살표 — 타일 오른쪽 위 구석 */
+/* 펼침 표시 — 타일 맨 아래 가운데, 골드 바로 밑. 오른쪽 위 구석에 작은 삼각형만 있을 땐 무엇인지 알 수 없었다 */
 .rewardCardMain .expandIcon {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.7rem;
+  margin-top: -0.25rem;
 }
 
 /* 순위 — 골드 가치 내림차순 등수. 1~4위는 채운 메달(.rankTop), 5위 아래는 테두리만 있는 빈 칸.
@@ -935,8 +926,10 @@
 
 /* 펼침 아이콘 — 회전 transform 대신 글자 자체를 바꾼다 */
 .expandIcon {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--text-muted);
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -1322,8 +1315,8 @@
   }
 
   .rewardCardMain .expandIcon {
-    position: static;
     grid-area: caret;
+    margin-top: 0;
   }
 
   .rewardVisual,
@@ -1344,9 +1337,8 @@
   }
 
   .tierBtn {
-    min-width: 38px;
     font-size: 0.9rem;
-    padding: 0.55rem 0.3rem;
+    padding: 0.55rem 0;
   }
 
   .rewardImgWrap {
@@ -1381,8 +1373,12 @@
   }
 
   .tierBtn {
-    min-width: 34px;
+    padding: 0.5rem 0;
     font-size: 0.85rem;
+  }
+
+  .segTrackScroll {
+    gap: 2px;
   }
 
   /* 숫자가 토글과 부딪히지 않게 한 단계 더 줄인다 (배치는 768 블록의 가로 줄 그대로) */
