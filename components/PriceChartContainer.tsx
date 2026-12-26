@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Fragment, useState, useEffect, ReactNode, useMemo, useCallback, type CSSProperties } from 'react';
+import { Fragment, useContext, useState, useEffect, ReactNode, useMemo, useCallback, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { Row, Col } from 'react-bootstrap';
 import Image from 'next/image';
@@ -17,6 +17,7 @@ import { PriceContext } from './PriceComparisonStats';
 import { useTheme } from './ThemeProvider';
 import useIsMobileViewport from './ads/useIsMobileViewport';
 import { convertHistoryToWon } from '@/lib/gold-value';
+import { getTuneExchange } from '@/lib/tune-stone-value';
 import { GoldValueHover } from './GoldValueMiniChart';
 
 // 카테고리 표시 순서
@@ -167,11 +168,25 @@ export function PriceChartProvider({ children, initialQuotes }: {
   // 종목을 바꾸면 기본 보기를 다시 잡는다 — 일봉과 함께 수집을 시작한 종목은 캔들,
   // 그 전 가격 기록이 있는 종목(광휘 8·9·10 은 겁화 기록을 잇는다)은 선. 과거 기록이 없는 것처럼 보이지 않게.
   const selectedItemId = selectedItem?.id;
+  // 조율석 교환가 보기 — 파괴석 · 수호석 가격에 교환 개수(1,000)를 곱해 조율석 1개 값의 흐름으로 보여준다 (lib/tune-stone-value.ts).
+  // 조율석은 거래소에 없어 직접 추적할 수 없다. 종목을 바꾸면 꺼진다.
+  // 아이템 목록에서 파괴석 · 수호석을 고르면 그 아래에 조율석 2개가 딸려 나오고, 그걸 누르면 켜진다.
+  const [tuneIndexRaw, setTuneIndex] = useState<number | null>(null);
+  const selectTune = useCallback((index: number | null) => setTuneIndex(index), []);
+  const tuneExchange = useMemo(() => getTuneExchange(selectedItemId), [selectedItemId]);
+  const tuneIndex = tuneExchange ? tuneIndexRaw : null;
+  const tuneMode = tuneIndex !== null;
+  useEffect(() => { setTuneIndex(null); }, [selectedItemId]);
   useEffect(() => {
     if (!selectedItemId) return;
     setChartMode(CANDLE_ITEM_IDS.has(selectedItemId) && !HISTORY_PREDECESSOR[selectedItemId] ? 'candle' : 'line');
   }, [selectedItemId]);
-  const history = useMemo(() => (wonMode ? convertHistoryToWon(rawHistory) : rawHistory), [rawHistory, wonMode]);
+  const history = useMemo(() => {
+    const base = tuneMode && tuneExchange
+      ? rawHistory.map(entry => ({ ...entry, price: entry.price * tuneExchange.cost }))
+      : rawHistory;
+    return wonMode ? convertHistoryToWon(base) : base;
+  }, [rawHistory, wonMode, tuneMode, tuneExchange]);
   const comparisonHistory = useMemo(
     () => (wonMode ? convertHistoryToWon(rawComparisonHistory) : rawComparisonHistory),
     [rawComparisonHistory, wonMode],
@@ -626,12 +641,12 @@ export function PriceChartProvider({ children, initialQuotes }: {
     showWednesdayDots: chartConfig.showWednesdayDots, toggleWednesdayDots,
     showRegularDots: chartConfig.showRegularDots, toggleRegularDots,
     showComparisonLine: chartConfig.showComparisonLine, toggleComparisonLine,
-    wonMode, toggleWonMode, chartMode, setChartMode,
+    wonMode, toggleWonMode, tuneExchange, tuneMode, tuneIndex, selectTune, chartMode, setChartMode,
   }), [
     history, selectedItem, categoryStyle.label, eventSelection, toggleEventSelection, filteredHistory, selectedPeriod,
     handleSetPeriod, comparisonData, isGridView, handleToggleGridView, activeReferenceLines, toggleReferenceLine,
     selectItemById, categoryColor, openChartSettings, chartConfig, toggleEventDots, toggleWednesdayDots,
-    toggleRegularDots, toggleComparisonLine, wonMode, toggleWonMode, chartMode,
+    toggleRegularDots, toggleComparisonLine, wonMode, toggleWonMode, tuneExchange, tuneMode, tuneIndex, selectTune, chartMode,
   ]);
 
   const belowLg = useIsMobileViewport(991.98);
@@ -682,16 +697,39 @@ export function PriceChartProvider({ children, initialQuotes }: {
                     const isSelected = isGridView
                       ? gridItems.some(gi => gi?.id === item.id)
                       : selectedItem?.id === item.id;
+                    // 파괴석 · 수호석을 고르면 그 아래에 바꿀 수 있는 조율석 2개가 딸려 나온다 (lib/tune-stone-value.ts)
+                    const subExchange = isSelected && !isGridView ? tuneExchange : null;
+                    const quote = itemQuotes[item.id];
                     return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`${styles.itemRow} ${isSelected ? styles.itemRowActive : ''}`}
-                        onClick={() => handleSelectItem(item)}
-                        aria-pressed={isSelected}
-                      >
-                        <ItemChipBody item={item} quote={itemQuotes[item.id]} />
-                      </button>
+                      <Fragment key={item.id}>
+                        <button
+                          type="button"
+                          className={`${styles.itemRow} ${isSelected && !tuneMode ? styles.itemRowActive : ''}`}
+                          onClick={() => { selectTune(null); handleSelectItem(item); }}
+                          aria-pressed={isSelected && !tuneMode}
+                        >
+                          <ItemChipBody item={item} quote={quote} />
+                        </button>
+                        {subExchange && (
+                          <div className={styles.subRows}>
+                            {subExchange.stones.map((stone, i) => (
+                              <button
+                                key={stone}
+                                type="button"
+                                className={`${styles.itemRow} ${styles.subRow} ${tuneIndex === i ? styles.itemRowActive : ''}`}
+                                onClick={() => selectTune(i)}
+                                aria-pressed={tuneIndex === i}
+                              >
+                                <ItemChipBody
+                                  small
+                                  item={{ ...item, id: `tune-${stone}`, name: stone, icon: subExchange.images[i] }}
+                                  quote={quote ? { current: quote.current * subExchange.cost, change: quote.change } : undefined}
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </Fragment>
                     );
                   })}
                 </div>
@@ -721,7 +759,7 @@ export function PriceChartProvider({ children, initialQuotes }: {
                     })}
                   </div>
                   {/* 차트 종류 — 일봉을 쌓는 종목만. 일봉은 골드 값이라 원화 환산 중에는 숨긴다 */}
-                  {!isGridView && !wonMode && selectedItem && CANDLE_ITEM_IDS.has(selectedItem.id) && (
+                  {!isGridView && !wonMode && !tuneMode && selectedItem && CANDLE_ITEM_IDS.has(selectedItem.id) && (
                     <>
                       <span aria-hidden="true" style={{ width: '1px', height: '24px', background: 'var(--border-color)' }} />
                       <div className={styles.segmented} role="group" aria-label="차트 종류">
@@ -1189,6 +1227,7 @@ function SidebarMobileLayout({
 }) {
   const [showItemSheet, setShowItemSheet] = useState(false);
   const itemQuotes = useItemQuotes(currentCategoryItems);
+  const { tuneExchange, tuneIndex, tuneMode, selectTune } = useContext(PriceContext);
 
   return (
     <>
@@ -1343,16 +1382,23 @@ function SidebarMobileLayout({
           borderRadius: '10px',
           border: '1px solid var(--border-color)',
         }}>
-          {currentCategoryItems.map((item) => {
-            const isSelected = selectedItem?.id === item.id;
+          {currentCategoryItems.flatMap((item) => {
+            // 파괴석 · 수호석을 골라 두면 바로 뒤에 조율석 2개가 따라 나온다
+            const subs = !isGridView && tuneExchange && selectedItem?.id === item.id
+              ? tuneExchange.stones.map((stone, i) => ({ item, sub: i as number | null, stone }))
+              : [];
+            return [{ item, sub: null as number | null, stone: '' }, ...subs];
+          }).map(({ item, sub, stone }) => {
+            const isSelected = selectedItem?.id === item.id && (sub === null ? !tuneMode : tuneIndex === sub);
             const baseShadow = theme === 'dark'
               ? '0 2px 6px -1px rgba(var(--brand-rgb), 0.25), 0 3px 8px -2px rgba(var(--brand-rgb), 0.12)'
               : '0 2px 6px -1px rgba(var(--brand-rgb), 0.2), 0 3px 8px -2px rgba(var(--brand-rgb), 0.1)';
             return (
               <button
-                key={item.id}
+                key={sub === null ? item.id : `${item.id}-tune-${sub}`}
                 onClick={() => {
-                  onSelectItem(item);
+                  selectTune(sub);
+                  if (sub === null) onSelectItem(item);
                   setShowItemSheet(false);
                 }}
                 style={{
@@ -1375,7 +1421,14 @@ function SidebarMobileLayout({
                   boxShadow: baseShadow,
                 }}
               >
-                <ItemChipBody item={item} quote={itemQuotes[item.id]} />
+                {sub === null || !tuneExchange ? (
+                  <ItemChipBody item={item} quote={itemQuotes[item.id]} />
+                ) : (
+                  <ItemChipBody
+                    item={{ ...item, id: `tune-${stone}`, name: stone, icon: tuneExchange.images[sub] }}
+                    quote={itemQuotes[item.id] ? { current: itemQuotes[item.id].current * tuneExchange.cost, change: itemQuotes[item.id].change } : undefined}
+                  />
+                )}
               </button>
             );
           })}

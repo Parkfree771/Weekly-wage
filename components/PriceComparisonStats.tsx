@@ -4,6 +4,7 @@ import { useMemo, createContext, useContext } from 'react';
 import { Card } from 'react-bootstrap';
 import type { TrackedItem } from '@/lib/items-to-track';
 import WonPrice from './WonPrice';
+import type { TuneExchange } from '@/lib/tune-stone-value';
 
 type PriceEntry = {
   price: number;
@@ -53,6 +54,11 @@ type PriceContextType = {
   toggleComparisonLine: () => void;  // 비교선 표시 토글
   wonMode: boolean;  // 원화 환산 여부 — 켜지면 history 가격이 원 단위다
   toggleWonMode: () => void;
+  // 조율석 교환가 보기 — 파괴석 · 수호석에서만 켤 수 있다. 켜지면 history 가격이 조율석 1개 값(재료 × 교환 개수)이다
+  tuneExchange: TuneExchange | null;  // 지금 종목으로 바꿀 수 있는 조율석 (없으면 null)
+  tuneMode: boolean;
+  tuneIndex: number | null;           // 고른 조율석(tuneExchange.stones 의 순번). 재료 자체를 볼 때는 null
+  selectTune: (index: number | null) => void;
   chartMode: 'line' | 'candle';  // 차트 종류 — 선(평균가) / 캔들(일봉). 캔들은 일봉을 쌓는 종목에서만
   setChartMode: (mode: 'line' | 'candle') => void;
 };
@@ -85,6 +91,10 @@ export const PriceContext = createContext<PriceContextType>({
   toggleComparisonLine: () => {},
   wonMode: false,
   toggleWonMode: () => {},
+  tuneExchange: null,
+  tuneMode: false,
+  tuneIndex: null,
+  selectTune: () => {},
   chartMode: 'line',
   setChartMode: () => {},
 });

@@ -86,6 +86,13 @@ export async function registerCharacter(
   }
 }
 
+// 프로필의 전투력 문자열("5,700.12") → 숫자. 없으면 undefined (Firestore 는 undefined 필드를 못 쓰니 키째로 뺀다)
+function parseCombatPower(value: unknown): number | undefined {
+  if (typeof value !== 'string' || !value) return undefined;
+  const n = parseFloat(value.replace(/,/g, ''));
+  return Number.isFinite(n) ? n : undefined;
+}
+
 // 캐릭터 정보 갱신 (API에서 정보만 가져옴 - DB 저장 안함)
 export async function refreshCharacter(
   characterName: string
@@ -109,6 +116,8 @@ export async function refreshCharacter(
     const itemLevelStr = profile.ItemAvgLevel || '0';
     const parsedLevel = parseFloat(itemLevelStr.replace(/,/g, ''));
 
+    const combatPower = parseCombatPower(profile.CombatPower);
+
     // profile에서 가져오면 이미지도 있음
     const updatedCharacter: Character = {
       name: profile.CharacterName || characterName,
@@ -116,6 +125,7 @@ export async function refreshCharacter(
       class: profile.CharacterClassName || '',
       itemLevel: parsedLevel,
       combatLevel: profile.CharacterLevel || 0,
+      ...(combatPower != null ? { combatPower } : {}),
       imageUrl: profile.CharacterImage || '',
       lastUpdated: new Date().toISOString(),
     };
@@ -130,7 +140,7 @@ export async function refreshCharacter(
 // 마이페이지 이미지 백필에서 이 세션에 이미 조회한 캐릭터 이름
 const imageBackfillAttempted = new Set<string>();
 
-// 여러 캐릭터의 이미지를 순차적으로 가져와서 업데이트
+// 여러 캐릭터의 이미지 · 전투력을 순차적으로 가져와서 업데이트 (둘 중 하나라도 비어 있는 캐릭터만)
 // preloadedProfile: 호출부가 이미 들고 있는 프로필 — 넘기면 같은 문서 getDoc 재조회를 생략한다
 export async function updateCharacterImages(
   uid: string,
@@ -164,23 +174,31 @@ export async function updateCharacterImages(
     }
 
     let updated = false;
+    let imageUpdated = false;
 
     // 순차적으로 각 캐릭터의 이미지 가져오기 (API rate limit 고려)
     for (const charName of characterNames) {
       const charIndex = characters.findIndex(c => c.name === charName);
-      if (charIndex === -1 || characters[charIndex].imageUrl) continue;
+      if (charIndex === -1 || (characters[charIndex].imageUrl && characters[charIndex].combatPower != null)) continue;
       // 이 세션에서 이미 시도한 캐릭터는 다시 묻지 않는다 — 이미지가 끝내 안 오는 캐릭터(삭제·개명)가
       // 마이페이지를 열 때마다 /api/lostark 를 태우던 것을 막는다
       if (imageBackfillAttempted.has(charName)) continue;
       imageBackfillAttempted.add(charName);
 
       try {
-        const response = await fetch(`/api/lostark?characterName=${encodeURIComponent(charName)}`);
+        // 프로필만 쓰므로 siblings=0 — 로아 API 를 3회가 아니라 1회만 부른다
+        const response = await fetch(`/api/lostark?characterName=${encodeURIComponent(charName)}&siblings=0`);
         if (response.ok) {
           const data = await response.json();
-          if (data.profile?.CharacterImage) {
+          if (!characters[charIndex].imageUrl && data.profile?.CharacterImage) {
             characters[charIndex].imageUrl = data.profile.CharacterImage;
             characters[charIndex].itemLevel = parseFloat(data.profile.ItemMaxLevel?.replace(/,/g, '') || characters[charIndex].itemLevel.toString());
+            updated = true;
+            imageUpdated = true;
+          }
+          const combatPower = parseCombatPower(data.profile?.CombatPower);
+          if (combatPower != null && characters[charIndex].combatPower !== combatPower) {
+            characters[charIndex].combatPower = combatPower;
             updated = true;
           }
         }
@@ -192,8 +210,8 @@ export async function updateCharacterImages(
     }
 
     if (updated) {
-      // 레벨 순 정렬
-      characters.sort((a, b) => b.itemLevel - a.itemLevel);
+      // 레벨 순 정렬 — 이미지를 새로 받은 경우만(예전 동작 그대로). 전투력만 채운 경우는 사용자가 정한 순서를 건드리지 않는다
+      if (imageUpdated) characters.sort((a, b) => b.itemLevel - a.itemLevel);
 
       // characters 필드만 쓴다. 체크리스트 시딩은 등록 시(registerCharacter)와
       // UI 가드(|| createEmptyWeeklyState)가 이미 담당하고, 여기서 weeklyChecklist를

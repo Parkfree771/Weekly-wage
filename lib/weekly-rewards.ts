@@ -20,6 +20,7 @@ import {
   SAND_GEM_TO_LV1, eventTierOf, sandTierOf, findTier, type SandRow,
 } from '@/data/rewardTable';
 import { getCurrentGuardian } from '@/lib/daily-content';
+import { HELL_GRADES } from '@/lib/hell-reward-calc';
 
 const raidMap = new Map(raids.map(r => [r.name, r]));
 
@@ -78,6 +79,76 @@ export const COMMON_CONTENT_MATERIALS_BY_LEVEL: Record<string, Record<string, Co
       ),
     ]),
   );
+
+// ─── 2부 숙제 (레이드 외) ───
+// · 모험가 의뢰: 캐릭터마다 하루 5회, 기간제 축복이 있으면 하루 1회 추가. 체크 값 = 그날 한 횟수(1 ~ 6)
+// · 가디언 프론티어 · 낙원: 캐릭터 주간
+// · 모험 섬(계정 하루 1회) · 월드 보스(원정대 주 1회, 화 · 금 · 일): 원정대 공통 — 카게 · 필보가 쓰던 commonContent 칸을 그대로 쓴다
+export const QUEST_LABEL = '모험가 의뢰';
+export const QUEST_IMAGE = '';   // 카드 그림 — 준비되면 경로만 넣는다
+export const FRONTIER_LABEL = '가디언 프론티어';
+export const FRONTIER_IMAGE = '/content/guardian-frontier.webp';
+
+export const QUEST_DAILY = 5;       // 하루 기본 횟수
+export const QUEST_DAILY_MAX = 7;   // 축복 추가 의뢰까지 — 아르케의 축복(원정대) +1, 아제나의 축복(캐릭터) +1. 둘 다 켜면 7회
+// 횟수 → 색 단계 (0 = 없음, 1 = 5회 완료, 2 = 추가 1회까지, 3 = 하는 중)
+export const questColorIdx = (count: number): number =>
+  (count > QUEST_DAILY ? 2 : count >= QUEST_DAILY ? 1 : count > 0 ? 3 : 0);
+
+// 전투력 → 보상 단계(1 ~ 9). 레이드 · 지옥 · 모험가 의뢰가 같은 구간을 쓴다. 전투력을 모르면 null
+export function rewardGradeOf(power: number | undefined | null): number | null {
+  if (power == null) return null;
+  return HELL_GRADES.reduce((g, row) => (power >= row.powerMin ? row.grade : g), 1);
+}
+
+// 모험가 의뢰 보상 — 의뢰마다 보기 여러 개 중 하나를 고르고, 고른 자리에는 새 보기가 다시 뜬다(같은 보상이 또 나올 수 있다).
+// 그래서 하루 5회(추가 1회)를 어떤 보상으로 채웠는지 사용자가 직접 고른다.
+// 수량: 2026-12-26 제보 표 기준, 보상 6 ~ 9단계만 확인됨(그 아래 단계는 미확인 — 수량 없이 횟수만 센다).
+export type QuestRewardDef = {
+  key: string;
+  label: string;
+  image: string;
+  gold?: boolean;                              // 귀속 골드
+  amounts: Partial<Record<number, number>>;    // 보상 단계 → 1회 수량
+  texts?: Partial<Record<number, string>>;     // 수량 대신 적는 글 (젬)
+};
+// 수량은 전부 비워 두었다(2026-12-26) — 지금은 받은 횟수만 센다. 확인되면 amounts 에 보상 단계 → 1회 수량을 채운다.
+// 참고(미확정, 12-26 제보 표 9/8/7/6단계): 귀속 골드 2500/2400/2200/2100 · 보구 마력핵 5/5/4/4 · 장신구 마력핵 15/15/12/12 ·
+//   각인 비법서 7/6/6/6 · 영웅 젬 선택3/선택2/선택1/랜덤2 · 파괴석 750/644/580/516 · 조율석(무기·보구 3, 장신구·방어구 9) · 장비 1
+export const QUEST_REWARDS: QuestRewardDef[] = [
+  { key: 'gold', label: '귀속 골드', image: '/gold.webp', gold: true, amounts: {} },
+  { key: 'relicCore', label: '보구 마력핵', image: '/growth/core_relic.png', amounts: {} },
+  { key: 'accCore', label: '장신구 마력핵', image: '/growth/core_acc.png', amounts: {} },
+  { key: 'recipe', label: '각인 비법서', image: '/growth/engraving_recipe.png', amounts: {} },
+  { key: 'gem', label: '영웅 젬', image: '/gem-hero.webp', amounts: {} },
+  { key: 'destruction', label: '파괴석', image: '/growth/life_destruction.png', amounts: {} },
+  // 수호석 — 파괴석과 따로 나오는 보상
+  { key: 'guardian', label: '수호석', image: '/growth/life_guardian.png', amounts: {} },
+  // 조율석 4종은 각각 따로 나온다.
+  // 키 tuneWeaponRelic · tuneArmorAcc 는 둘로 묶어 저장하던 때(2026-12-26)의 이름 — 저장된 기록이 있어 무기 · 장신구에 그대로 쓴다
+  { key: 'tuneWeaponRelic', label: '무기 조율석', image: '/growth/tune_weapon.png', amounts: {} },
+  { key: 'tuneRelic', label: '보구 조율석', image: '/growth/tune_purple.png', amounts: {} },
+  { key: 'tuneArmor', label: '방어구 조율석', image: '/growth/tune_blue.png', amounts: {} },
+  { key: 'tuneArmorAcc', label: '장신구 조율석', image: '/growth/tune_acc.png', amounts: {} },
+  { key: 'gear', label: '장비', image: '/growth/weapon.png', amounts: {} },
+];
+/** 요일별 그날 한 의뢰 수 — 휴게 보너스 계산용 (5회를 넘는 축복 추가분은 계산에서 빠진다) */
+export const questNormalCounts = (questPicks: { [dayIdx: string]: Record<string, number> } | undefined): number[] =>
+  Array.from({ length: 7 }, (_, d) => questPickTotal(questPicks?.[d]));
+export const questPickTotal = (picks: Record<string, number> | undefined): number =>
+  Object.values(picks || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
+
+export type ExpeditionContentDef = {
+  name: string;
+  image: string;      // 없으면 빈 문자열
+  days: number[];     // 체크할 수 있는 요일 (JS getDay, 0 = 일)
+  schedule: string;   // 카드에 적는 일정
+  weekly: boolean;    // true = 주 1회 (이번 주 어느 날이든 한 번 체크하면 끝)
+};
+export const EXPEDITION_CONTENTS: ExpeditionContentDef[] = [
+  { name: '모험 섬', image: '/content/adventure-island.webp', days: [0, 1, 2, 3, 4, 5, 6], schedule: '하루 1회', weekly: false },
+  { name: '월드 보스', image: '/content/world-boss.webp', days: [5, 0, 2], schedule: '화 · 금 · 일', weekly: true },
+];
 
 // ─── 할의 모래시계 보상 (보상강화 레벨별) ───
 
@@ -317,6 +388,18 @@ export function syncLogWithState(log: ActivityLog, state: ActivitySyncState): Ac
       }
     });
 
+    // 모험가 의뢰 — 요일별 상태 그대로 반영 (값 = 그날 한 횟수, 0이면 제거)
+    {
+      const st: DailyContentState =
+        cs.adventureQuest && typeof cs.adventureQuest === 'object' ? cs.adventureQuest : EMPTY_DAILY;
+      for (let d = 0; d < 7; d++) {
+        const val = Number(st.checks[d]) || 0;
+        setIfDiff(weekKeys[d], `daily|${char.name}|adventureQuest`, val > 0 ? {
+          label: QUEST_LABEL, image: QUEST_IMAGE || undefined, charName: char.name, kind: 'daily', value: val,
+        } : null);
+      }
+    }
+
     // 레이드 — 전 관문 체크면 기록 보장, 해제면 이번 주에서 제거.
     // value에 골드 미획득/더보기 토글을 인코딩 — 토글을 나중에 바꿔도 이번 주 기록이 따라 갱신됨
     Object.entries(cs.raids || {}).forEach(([raidName, gates]) => {
@@ -353,6 +436,15 @@ export function syncLogWithState(log: ActivityLog, state: ActivitySyncState): Ac
         removeInWeek(id);
       }
     }
+    // 가디언 프론티어
+    {
+      const id = `weekly|${char.name}|guardianFrontier`;
+      if (cs.guardianFrontier) {
+        if (!hasInWeek(id)) setIfDiff(todayKey, id, { label: FRONTIER_LABEL, image: FRONTIER_IMAGE, charName: char.name, kind: 'weekly', value: 1 });
+      } else {
+        removeInWeek(id);
+      }
+    }
     // 낙원
     {
       const id = `weekly|${char.name}|paradise`;
@@ -381,10 +473,12 @@ export function syncLogWithState(log: ActivityLog, state: ActivitySyncState): Ac
     const wIdx = JS_TO_WEEK[jsDay];
     if (wIdx === undefined || Number.isNaN(wIdx)) return;
     const def = commonDefs.find(c => c.name === name);
+    // 2부 원정대 공통(모험 섬 · 월드 보스)은 보상표가 없는 체크 전용 항목 — 이름 · 그림만 맞춘다
+    const expDef = EXPEDITION_CONTENTS.find(c => c.name === name);
     const id = `common|${name}`;
     checkedPairs.add(`${weekKeys[wIdx]}|${id}`);
     setIfDiff(weekKeys[wIdx], id, {
-      label: def?.shortName || name, image: def?.image, kind: 'common',
+      label: def?.shortName || name, image: def?.image ?? (expDef?.image || undefined), kind: 'common',
       value: encodeCommonLogValue(commonLevel),
     });
   });

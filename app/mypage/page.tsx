@@ -1,7 +1,9 @@
 'use client';
 
+import { questRestTimeline, QUEST_REST_MAX, QUEST_REST_STEP } from '@/lib/quest-rest';
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
-import { Container, Card, Button, Form, Spinner, Alert, Modal } from 'react-bootstrap';
+import { Container, Card, Button, Spinner, Alert, Modal } from 'react-bootstrap';
+import { createPortal } from 'react-dom';
 import NextImage from 'next/image';
 import { AppleStoreBadge, GooglePlayBadge } from '@/components/StoreBadges';
 import { APP_STORE_URL, PLAY_STORE_URL } from '@/lib/app-download-config';
@@ -17,6 +19,42 @@ const CardBgImage = memo(function CardBgImage({ src, alt, className }: { src: st
   return <NextImage src={src} alt={alt} fill className={className} sizes="180px" loading="lazy" unoptimized />;
 });
 
+// 숙제 체크 전용 창 — 부트스트랩 Modal 을 쓰지 않는다. body 에 zoom 이 걸려 있어 부트스트랩 백드롭(100vw × 100vh)이
+// 화면 일부만 덮었다. 여기서는 바탕(shade)을 fixed + inset 0 으로 깔아 배율과 상관없이 화면 전체를 덮는다.
+function Sheet({ open, onClose, title, meta, wide, footer, children }: {
+  open: boolean;
+  onClose: () => void;
+  title: React.ReactNode;
+  meta?: React.ReactNode;      // 제목 옆 작은 정보
+  wide?: boolean;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [open, onClose]);
+  if (!open || typeof document === 'undefined') return null;
+  return createPortal(
+    <div className={styles.sheetShade} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={`${styles.sheet} ${wide ? styles.sheetWide : ''}`} role="dialog" aria-modal="true">
+        <div className={styles.sheetHead}>
+          <div className={styles.sheetTitle}>{title}</div>
+          {meta && <div className={styles.sheetMeta}>{meta}</div>}
+          <button type="button" className={styles.sheetClose} onClick={onClose} aria-label="닫기">×</button>
+        </div>
+        <div className={styles.sheetBody}>{children}</div>
+        {footer && <div className={styles.sheetFoot}>{footer}</div>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 // 하위 호환용 alias
 const Image = NextImage;
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,8 +62,6 @@ import { refreshCharacter, updateCharacterImages } from '@/lib/user-service';
 import NicknameModal from '@/components/auth/NicknameModal';
 import AdBanner from '@/components/ads/AdBanner';
 import DesktopBannerAd from '@/components/ads/DesktopBannerAd';
-import GemEvolutionCard from '@/components/GemEvolutionCard';
-import GoldSplitBar from '@/components/GoldSplitBar';
 import { raids, upcomingRaids, getRaidNewLabel } from '@/data/raids';
 import { raidClearRewards } from '@/data/raidClearRewards';
 import { DEMO_CHARACTERS, DEMO_WEEKLY_CHECKLIST, DEMO_GOLD_HISTORY, DEMO_COMMON_CONTENT, DEMO_MAIN_CHARACTER } from '@/data/demoMypage';
@@ -79,12 +115,9 @@ import {
   WeeklyChecklist,
   WeeklyGoldRecord,
   CommonContentState,
-  DailyContentState,
   getRaidGroupName,
   raidGroupImages,
-  raidGroupShortNames,
   createEmptyWeeklyState,
-  getRaidsForLevel,
   needsWeeklyReset,
   resetWeeklyChecklist,
   getWeekLabel,
@@ -94,67 +127,44 @@ import {
 import {
   ActivityLog, loadActivityLog, persistActivityLog, withActivity, withActivityRemovedThisWeek,
   todayGameDateKey, weekDayDateKey, mergeCloudActivityLog, unpackActivityLog,
-  encodeRaidLogValue, encodeSandLogValue, encodeCommonLogValue,
+  encodeRaidLogValue, encodeCommonLogValue,
   packForUpload, markLogSynced,
 } from '@/lib/activity-log';
 // 콘텐츠 수치·라벨은 전부 단일 원본 테이블(data/rewardTable.ts) 파생을 쓴다
 import {
   syncLogWithState, RAID_CARD_IMAGES, getRaidDifficultyLabel,
-  getCommonContents, getSandOfTimeRewards, getCurrentGuardian,
-  getChaosDungeonLabel, getGuardianRaidLabel, getChaosTierLabel, getGuardianTierLabel,
-  getChaosDailyReward, getGuardianDailyReward,
-  COMMON_CONTENT_MATERIALS_BY_LEVEL, valueActivityEntry,
+  EXPEDITION_CONTENTS, QUEST_LABEL, QUEST_IMAGE, FRONTIER_LABEL, FRONTIER_IMAGE,
+  QUEST_REWARDS, QUEST_DAILY, questPickTotal, rewardGradeOf,
+  questNormalCounts, QUEST_DAILY_MAX,
 } from '@/lib/weekly-rewards';
-import { eventTierOf, SAND_GEM_TO_LV1 } from '@/data/rewardTable';
 import dynamic from 'next/dynamic';
 const WeeklyGoldChart = dynamic(() => import('@/components/WeeklyGoldChart'), { ssr: false });
-const HomeworkCalendar = dynamic(() => import('@/components/HomeworkCalendar'), { ssr: false });
-const ContentValueModal = dynamic(() => import('@/components/ContentValueModal'), { ssr: false });
-import type { ContentValueTarget } from '@/components/ContentValueModal';
 import styles from './mypage.module.css';
 import { getGoldCharNames, GOLD_CHAR_MAX } from '@/lib/gold-chars';
+import { GOLD_RAID_LIMIT } from '@/lib/gold-projection';
 
 // 원정대 등록 시 자동 선택 수 · 카드 기본 노출 수 (더 있으면 더보기)
 const AUTO_SELECT_COUNT = 10;
 const CARD_SHOW_COUNT = 10;
 
-// 카드 i 버튼 아이콘 — 글자 i 는 폰트마다 원 안에서 위치가 어긋나 SVG 로 그린다(점+기둥이 상하 중앙)
-const INFO_ICON = (
-  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-    <circle cx="6" cy="2.5" r="1.25" fill="currentColor" />
-    <rect x="5" y="5" width="2" height="5.75" rx="1" fill="currentColor" />
-  </svg>
-);
+// 2부부터 레이드는 3종이고 입장 기준이 전투력이다(data/rewardTable.ts 의 power).
+// 카드에는 캐릭터와 무관하게 3종 · 전 난이도를 다 열어 둔다 — 전투력이 돼도 낮은 난이도를 가는 경우가 있어 고르는 건 사용자 몫.
+// 전투력은 아무것도 안 골랐을 때 처음 잡히는 기본 난이도에만 쓴다.
 
-// 레이드 그룹별 가능한 난이도 가져오기
-function getAvailableDifficulties(groupName: string, itemLevel: number) {
-  const availableRaids = getRaidsForLevel(itemLevel);
-  return availableRaids
-    .filter(raid => getRaidGroupName(raid.name) === groupName)
-    .sort((a, b) => b.level - a.level); // 높은 난이도 순
-}
-
-// 모든 레이드 그룹 가져오기 (레벨에 맞는)
-function getAllRaidGroups(itemLevel: number) {
-  const availableRaids = getRaidsForLevel(itemLevel);
-  const groups: string[] = [];
-
-  availableRaids.forEach(raid => {
-    const groupName = getRaidGroupName(raid.name);
-    if (!groups.includes(groupName)) {
-      groups.push(groupName);
-    }
-  });
-
-  return groups;
-}
-
-// 그룹의 전체 난이도 (레벨 필터 없음) — 카드 레이드 편집 구성에서는 캐릭터 레벨과
-// 무관하게 사용자가 지정한 난이도를 그대로 보여줘야 한다
+// 그룹의 전체 난이도 — 입장 전투력 높은 순
 function getAllDifficulties(groupName: string) {
   return raids
     .filter(raid => getRaidGroupName(raid.name) === groupName)
-    .sort((a, b) => b.level - a.level);
+    .sort((a, b) => b.power - a.power);
+}
+
+// 기본 난이도 — 전투력으로 갈 수 있는 가장 높은 난이도. 전투력을 아직 못 받은 캐릭터는 아이템 레벨로 고르고,
+// 어느 난이도도 안 되면 가장 낮은 난이도를 보여 준다
+function getDefaultDifficulty(groupName: string, char: { itemLevel: number; combatPower?: number }) {
+  const diffs = getAllDifficulties(groupName);
+  const power = char.combatPower;
+  const open = power != null ? diffs.filter(d => power >= d.power) : diffs.filter(d => char.itemLevel >= d.level);
+  return open[0] || diffs[diffs.length - 1];
 }
 
 // 카드 레이드 편집 모달용 전체 그룹 목록 (데이터 순서 = 높은 레벨 순)
@@ -168,9 +178,15 @@ const RAID_EDIT_GROUPS: { group: string; entries: RaidDef[] }[] = (() => {
   });
   return Array.from(m.entries()).map(([group, entries]) => ({
     group,
-    entries: [...entries].sort((a, b) => b.level - a.level),
+    entries: [...entries].sort((a, b) => b.power - a.power),
   }));
 })();
+
+// 카드에 까는 레이드 그룹 — 캐릭터와 무관하게 전부
+const ALL_RAID_GROUPS = RAID_EDIT_GROUPS.map(g => g.group);
+
+// 2부 이전 2줄 카드 id — 저장된 카드 구성에 남아 있으면 그 구성은 쓰지 않는다
+const LEGACY_ROW2_IDS = new Set(['chaos', 'guardian', 'sand']);
 
 // 출시 예정(비활성) 레이드 그룹 — 레이드 목록에 비활성 카드로만 노출 (골드/코어 계산 제외)
 const UPCOMING_RAID_GROUPS = Array.from(
@@ -181,12 +197,12 @@ const UPCOMING_RAID_GROUPS = Array.from(
   }, new Map<string, { label: string; image: string }>())
 ).map(([group, info]) => ({ group, label: info.label, image: info.image }));
 
-const WEEKLY_DAY_LABELS = ['수', '목', '금', '토', '일', '월', '화'];
+// 축복 그림 (2026-12-26 받은 원본을 176px 로 줄임)
+const ARKE_IMAGE = '/content/blessing-arke.webp';
+const AZENA_IMAGE = '/content/blessing-azena.webp';
 
 // JS dayOfWeek → 주간 인덱스 (수=0 ~ 화=6)
 const WEEKLY_DAY_MAP: Record<number, number> = { 3: 0, 4: 1, 5: 2, 6: 3, 0: 4, 1: 5, 2: 6 };
-
-const EMPTY_DAILY: DailyContentState = { checks: new Array(7).fill(0) };
 
 // KST 06:00 기준 현재 게임 요일 (JS getDay 기준 0=일 ~ 6=토). 06시 이전은 전날로 취급.
 // SSR HTML 이 날짜와 무관해야 페이지를 CDN 캐시할 수 있으므로,
@@ -238,9 +254,7 @@ export default function MyPage() {
 
   // 데모 로그인 유도 모달
   const [demoLoginPrompt, setDemoLoginPrompt] = useState(false);
-  // 카던·가토·카게·필보 카드 i 버튼 → 1회 수급 재료·시세 환산 팝업
-  const [valueInfo, setValueInfo] = useState<ContentValueTarget | null>(null);
-  const closeValueInfo = useCallback(() => setValueInfo(null), []);
+  // 모험가 의뢰 보상 선택창을 연 캐릭터 이름
   const [showAllCharacters, setShowAllCharacters] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   // 프로필 로드 이펙트가 미저장 변경을 덮어쓰지 않도록 하는 최신값 참조 (deps 추가 없이 읽음)
@@ -303,8 +317,6 @@ export default function MyPage() {
   // 주간 초기화로 체크가 지워져도 이 기록은 남아 과거 조회가 가능하다 (앱과 동일, 원정대 1만).
   const [activityLog, setActivityLog] = useState<ActivityLog>({});
   const [activityLogLoaded, setActivityLogLoaded] = useState(false);
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const [calendarChar, setCalendarChar] = useState<string | null>(null);
   const activityLogRef = useRef<ActivityLog>({});
   activityLogRef.current = activityLog;
   // 클라우드 백업 병합은 프로필당 1회
@@ -360,39 +372,27 @@ export default function MyPage() {
   };
 
   // 캐릭터의 2줄 구성 가능 항목 — 카드 row2Cards 구성 규칙과 동일해야 한다
+  // 모험 섬 · 월드 보스는 원정대 공통이라 대표 캐릭터 카드에만 있다
   const getRow2Defs = (char: Character): { id: string; label: string }[] => {
-    const defs: { id: string; label: string }[] = [
-      { id: 'chaos', label: char.itemLevel >= 1730 ? '균열' : '전선' },
-      { id: 'guardian', label: '가토' },
-    ];
-    if (char.itemLevel >= 1730) {
-      defs.push({ id: 'sand', label: '할모시' });
-      defs.push({ id: 'paradise', label: '낙원' });
-      if (char.name === representativeChar) {
-        const order = ['카게', '필보'];
-        [...COMMON_CONTENTS]
-          .sort((a, b) => {
-            const ai = order.indexOf(a.shortName);
-            const bi = order.indexOf(b.shortName);
-            return (ai === -1 ? order.length : ai) - (bi === -1 ? order.length : bi);
-          })
-          .forEach(c => defs.push({ id: `common-${c.name}`, label: c.shortName }));
-      }
-    } else {
-      defs.push({ id: 'paradise', label: '낙원' });
-    }
+    const isRep = char.name === representativeChar;
+    const [island, worldBoss] = EXPEDITION_CONTENTS;
+    const defs: { id: string; label: string }[] = [{ id: 'quest', label: QUEST_LABEL }];
+    if (isRep) defs.push({ id: `common-${island.name}`, label: island.name });
+    if (isRep) defs.push({ id: `common-${worldBoss.name}`, label: worldBoss.name });
+    defs.push({ id: 'frontier', label: FRONTIER_LABEL });
+    defs.push({ id: 'paradise', label: '낙원' });
     return defs;
   };
 
-  // 레벨 자동 구성 (카드 기본 노출 규칙과 동일: 체크된 난이도 > 톱니 선택 > 최고 난이도)
+  // 자동 구성 (카드 기본 노출 규칙과 동일: 체크된 난이도 > 톱니 선택 > 전투력 기본 난이도)
   const buildAutoRaidList = (char: Character): string[] => {
     const charState = weeklyChecklist[char.name];
-    return getAllRaidGroups(char.itemLevel)
+    return ALL_RAID_GROUPS
       .map(g => {
-        const diffs = getAvailableDifficulties(g, char.itemLevel);
+        const diffs = getAllDifficulties(g);
         const checked = diffs.find(d => charState?.raids?.[d.name]?.some(v => v));
         const overrideName = charState?.raidDifficultyOverride?.[g];
-        const chosen = checked || diffs.find(d => d.name === overrideName) || diffs[0];
+        const chosen = checked || diffs.find(d => d.name === overrideName) || getDefaultDifficulty(g, char);
         return chosen?.name || '';
       })
       .filter(Boolean);
@@ -431,14 +431,6 @@ export default function MyPage() {
   const [isDesktop, setIsDesktop] = useState(true);
   const [row2ScrollIndex, setRow2ScrollIndex] = useState<Record<string, number>>({});
   // 모바일 "주간 수급량" 상세 펼침 상태 — 앱과 동일하게 기본 접힘, 캐릭터별 토글
-  const [matsOpenChars, setMatsOpenChars] = useState<Set<string>>(new Set());
-  const toggleMatsOpen = (name: string) => {
-    setMatsOpenChars(prev => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name); else next.add(name);
-      return next;
-    });
-  };
   useEffect(() => {
     const check = () => setIsDesktop(window.innerWidth > 900);
     check();
@@ -774,12 +766,14 @@ export default function MyPage() {
     if (!user || !userProfile || imageLoadAttempted.current) return;
 
     const { chars } = getExpeditionData(userProfile, activeExpedition);
-    const charsWithoutImage = chars.filter(c => !c.imageUrl);
+    // 이미지나 전투력이 비어 있는 캐릭터 — 전투력은 2부 이전에 등록한 캐릭터에 없어서 여기서 한 번 채운다
+    const charsWithoutImage = chars.filter(c => !c.imageUrl || c.combatPower == null);
 
     if (charsWithoutImage.length === 0) return;
 
     imageLoadAttempted.current = true;
-    setLoadingImages(true);
+    // 이미지 로딩 안내는 이미지가 없는 캐릭터가 있을 때만
+    if (chars.some(c => !c.imageUrl)) setLoadingImages(true);
 
     // 메모리의 userProfile을 넘겨 같은 문서 재조회를 생략하고,
     // 실제로 이미지가 갱신된 경우에만 프로필을 다시 읽는다
@@ -994,12 +988,15 @@ export default function MyPage() {
       const prevByName = new Map(allSiblings.map(c => [c.name, c]));
       const bestMap = new Map<string, Character>();
       siblings.forEach((char: any) => {
+        // 원정대 목록에는 전투력이 없다 — 받아 둔 값을 그대로 이어 간다
+        const prevPower = characters.find(x => x.name === char.CharacterName)?.combatPower ?? prevByName.get(char.CharacterName)?.combatPower;
         const c: Character = {
           name: char.CharacterName || '',
           server: char.ServerName || '',
           class: char.CharacterClassName || '',
           itemLevel: parseFloat(char.ItemAvgLevel?.replace(/,/g, '') || '0'),
           combatLevel: char.CharacterLevel || 0,
+          ...(prevPower != null ? { combatPower: prevPower } : {}),
           imageUrl: prevByName.get(char.CharacterName)?.imageUrl || characters.find(x => x.name === char.CharacterName)?.imageUrl || '',
           lastUpdated: new Date().toISOString(),
         };
@@ -1161,20 +1158,15 @@ export default function MyPage() {
     if (result.success && result.character) {
       const updatedChar = result.character;
 
-      // 로컬 상태 업데이트 (순서 유지)
-      setCharacters(prev => prev.map(c => {
-        if (c.name === characterName) {
-          if (c.imageUrl && !updatedChar.imageUrl) {
-            return { ...updatedChar, imageUrl: c.imageUrl };
-          }
-          return updatedChar;
-        }
-        return c;
-      }));
+      // 로컬 상태 업데이트 (순서 유지). 기존 값 위에 덮어쓴다 — 프로필 응답에 없는 값(골드 캐릭터 지정,
+      // 전투력을 못 받았을 때의 예전 전투력)이 갱신으로 지워지지 않게
+      setCharacters(prev => prev.map(c =>
+        c.name === characterName ? { ...c, ...updatedChar, imageUrl: updatedChar.imageUrl || c.imageUrl } : c
+      ));
 
       // allSiblings도 갱신 (편집 모달에 반영)
       setAllSiblings(prev => prev.map(c =>
-        c.name === characterName ? { ...updatedChar, imageUrl: c.imageUrl || updatedChar.imageUrl } : c
+        c.name === characterName ? { ...c, ...updatedChar, imageUrl: c.imageUrl || updatedChar.imageUrl } : c
       ));
 
       setLastRefreshTime(prev => ({ ...prev, [characterName]: Date.now() }));
@@ -1237,8 +1229,8 @@ export default function MyPage() {
           if (!gates.some(v => v)) return false;
           return currentReceive[name] !== false;
         }).length;
-        // 3개 이하까지 골드+더보기 활성화, 4개부터 비활성화
-        const withinLimit = checkedGoldCount < 3;
+        // 골드를 받는 레이드 수(2부부터 캐릭터당 2개)까지만 골드+더보기 활성화, 그 뒤로 체크하는 레이드는 재료만
+        const withinLimit = checkedGoldCount < GOLD_RAID_LIMIT;
         currentReceive[raidName] = withinLimit;
         currentMore[raidName] = withinLimit;
       } else {
@@ -1262,20 +1254,19 @@ export default function MyPage() {
     setHasChanges(true);
   };
 
-  // 낙원/할의 모래시계/카던/가토 토글
-  const toggleExtra = (charName: string, field: 'paradise' | 'sandOfTime' | 'chaosDungeon' | 'guardianRaid') => {
-    // 달력 기록 (낙원/모래시계 — 앱 toggleExtra와 동일)
-    if (canLogActivity && (field === 'paradise' || field === 'sandOfTime')) {
+  // 가디언 프론티어 / 낙원 토글 (캐릭터 주간)
+  const toggleExtra = (charName: string, field: 'paradise' | 'guardianFrontier') => {
+    // 달력 기록
+    if (canLogActivity) {
       const cs = weeklyChecklist[charName];
       const willCheck = !cs?.[field];
       const actId = `weekly|${charName}|${field}`;
       if (willCheck) {
-        const lvl = characters.find(c => c.name === charName)?.itemLevel || 0;
         applyActivityLog(log => withActivity(log, todayGameDateKey(), actId, {
-          label: field === 'sandOfTime' ? '모래시계' : '낙원',
-          image: field === 'sandOfTime' ? '/content/hal-sandglass.webp' : '/content/paradise.webp',
+          label: field === 'guardianFrontier' ? FRONTIER_LABEL : '낙원',
+          image: field === 'guardianFrontier' ? FRONTIER_IMAGE : '/content/paradise.webp',
           charName, kind: 'weekly',
-          value: field === 'sandOfTime' ? encodeSandLogValue(cs?.sandOfTimeLevel || 0, lvl) : 1,
+          value: 1,
         }));
       } else {
         applyActivityLog(log => withActivityRemovedThisWeek(log, actId));
@@ -1297,53 +1288,95 @@ export default function MyPage() {
     setHasChanges(true);
   };
 
-  // 일일 컨텐츠 (카던/가토) 요일별 사이클 (0→1→2→3→4→0)
-  const toggleDailyCheck = (charName: string, field: 'chaosDungeon' | 'guardianRaid', dayIdx: number) => {
-    // 달력 기록 — 요일 칸은 이번 주 해당 날짜로, 값(일반/휴게/PC방…)째로 저장. 0이면 제거. 멱등. (앱 동일)
+  // 모험가 의뢰 — 그날 받은 보상을 하나 더하거나 뺀다. max = 그 캐릭터의 하루 칸 수(기본 5, 축복을 켜면 6 · 7)
+  const changeQuestPick = (charName: string, dayIdx: number, rewardKey: string, delta: 1 | -1, max: number = QUEST_DAILY) => {
+    const applyPick = (picks: Record<string, number> | undefined): Record<string, number> | null => {
+      const cur = picks?.[rewardKey] || 0;
+      if (delta > 0 && questPickTotal(picks) >= Math.min(max, QUEST_DAILY_MAX)) return null;
+      if (delta < 0 && cur <= 0) return null;
+      const next = { ...(picks || {}) };
+      if (cur + delta > 0) next[rewardKey] = cur + delta;
+      else delete next[rewardKey];
+      return next;
+    };
+
+    // 달력 기록 — 값 = 그날 한 횟수. 0이면 제거. 멱등.
     if (canLogActivity) {
-      const cs = weeklyChecklist[charName];
-      const st = cs?.[field] && typeof cs[field] === 'object' ? cs[field] as DailyContentState : EMPTY_DAILY;
-      const maxVal = field === 'guardianRaid' ? 2 : 4;
-      const cur0 = typeof st.checks[dayIdx] === 'number' ? st.checks[dayIdx] : (st.checks[dayIdx] ? 1 : 0);
-      const newVal = cur0 >= maxVal ? 0 : cur0 + 1;
-      const lvl = characters.find(c => c.name === charName)?.itemLevel || 0;
-      const label = field === 'chaosDungeon' ? getChaosDungeonLabel(lvl) : getGuardianRaidLabel(lvl);
-      const image = field === 'chaosDungeon'
-        ? (lvl >= 1730 ? '/content/chaos-dungeon.webp' : '/content/kurzan-front.webp')
-        : (getCurrentGuardian(lvl).image || undefined);
-      applyActivityLog(log => withActivity(
-        log, weekDayDateKey(dayIdx), `daily|${charName}|${field}`,
-        newVal > 0 ? { label: label || (field === 'chaosDungeon' ? '균열/전선' : '가디언 토벌'), image, charName, kind: 'daily', value: newVal } : null,
-      ));
+      const next = applyPick(weeklyChecklist[charName]?.questPicks?.[dayIdx]);
+      if (next) {
+        const total = questPickTotal(next);
+        applyActivityLog(log => withActivity(
+          log, weekDayDateKey(dayIdx), `daily|${charName}|adventureQuest`,
+          total > 0 ? { label: QUEST_LABEL, image: QUEST_IMAGE || undefined, charName, kind: 'daily', value: total } : null,
+        ));
+      }
     }
 
     setWeeklyChecklist(prev => {
       const charState = prev[charName] || createEmptyWeeklyState(
         characters.find(c => c.name === charName)?.itemLevel || 0
       );
-      const current: DailyContentState = charState[field] && typeof charState[field] === 'object'
-        ? charState[field] as DailyContentState
-        : { checks: new Array(7).fill(0) };
-      const newChecks = [...current.checks];
-      const maxVal = field === 'guardianRaid' ? 2 : 4;
-      const cur = typeof newChecks[dayIdx] === 'number' ? newChecks[dayIdx] : (newChecks[dayIdx] ? 1 : 0);
-      newChecks[dayIdx] = cur >= maxVal ? 0 : cur + 1;
+      const next = applyPick(charState.questPicks?.[dayIdx]);
+      if (!next) return prev;
+      const checks = charState.adventureQuest && typeof charState.adventureQuest === 'object'
+        ? [...charState.adventureQuest.checks]
+        : new Array(7).fill(0);
+      checks[dayIdx] = questPickTotal(next);
       return {
         ...prev,
         [charName]: {
           ...charState,
-          [field]: { checks: newChecks },
+          questPicks: { ...(charState.questPicks || {}), [dayIdx]: next },
+          adventureQuest: { checks },
         },
       };
     });
     setHasChanges(true);
   };
 
-  // 휴게 수동 설정
+  // 축복 — 켜면 그 캐릭터의 하루 의뢰 칸이 한 칸씩 늘어난다 (5 → 6 → 7). 기기 저장.
+  // 아르케의 축복은 원정대 단위라 어느 캐릭터 카드에서 눌러도 전체가 같이 켜지고, 아제나의 축복은 캐릭터마다 따로 켠다.
+  const [arkeOn, setArkeOn] = useState(false);
+  const [azenaOn, setAzenaOn] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      setArkeOn(localStorage.getItem('mypage-arke') === '1');
+      const saved = localStorage.getItem('mypage-azena');
+      if (saved) setAzenaOn(JSON.parse(saved));
+    } catch {}
+  }, []);
+  const toggleArke = () => setArkeOn(v => {
+    try { localStorage.setItem('mypage-arke', v ? '0' : '1'); } catch {}
+    return !v;
+  });
+  const toggleAzena = (charName: string) => setAzenaOn(prev => {
+    const next = { ...prev };
+    if (next[charName]) delete next[charName];
+    else next[charName] = true;
+    try { localStorage.setItem('mypage-azena', JSON.stringify(next)); } catch {}
+    return next;
+  });
+
+  // 모험가 의뢰 휴식 보너스 — "지금 남은 개수"를 직접 맞춘다 (게임 값과 다를 때). 오늘을 기준점으로 다시 잡는다.
+  const setQuestRestNow = (charName: string, dayIdx: number, remaining: number) => {
+    setWeeklyChecklist(prev => {
+      const charState = prev[charName] || createEmptyWeeklyState(
+        characters.find(c => c.name === charName)?.itemLevel || 0
+      );
+      const counts = questNormalCounts(charState.questPicks);
+      const doneToday = Math.min(QUEST_DAILY, counts[dayIdx]);
+      const usedToday = questRestTimeline(charState.questRest, counts).used[dayIdx];
+      // 오늘 이미 쓴 만큼을 더해 오늘 06시 값으로 되돌려 저장 — 이후 의뢰를 체크하면 여기서부터 다시 줄어든다
+      const value = Math.max(0, Math.min(QUEST_REST_MAX, remaining)) + Math.min(doneToday, Math.max(usedToday, 0));
+      return { ...prev, [charName]: { ...charState, questRest: { day: dayIdx, value } } };
+    });
+    setHasChanges(true);
+  };
+
   // 공통 컨텐츠 토글 (key: "요일번호-컨텐츠명")
   const toggleCommonContent = (day: number, contentName: string) => {
     const key = `${day}-${contentName}`;
-    const content = COMMON_CONTENTS.find(c => c.name === contentName);
+    const content = EXPEDITION_CONTENTS.find(c => c.name === contentName);
 
     // 달력 기록 — 공통 컨텐츠 카드는 오늘 것만 체크 가능하므로 오늘 날짜로 기록. 멱등. (앱 동일)
     if (canLogActivity) {
@@ -1351,7 +1384,7 @@ export default function MyPage() {
       applyActivityLog(log => withActivity(
         log, todayGameDateKey(), `common|${contentName}`,
         willCheck ? {
-          label: content?.shortName || contentName, image: content?.image, kind: 'common',
+          label: contentName, image: content?.image || undefined, kind: 'common',
           value: encodeCommonLogValue(representativeLevel),
         } : null,
       ));
@@ -1500,7 +1533,9 @@ export default function MyPage() {
       const sibMap = new Map<string, typeof allSiblings[0]>();
       allSiblings.forEach(s => {
         const updated = characters.find(c => c.name === s.name);
-        const merged = updated ? { ...s, itemLevel: updated.itemLevel, imageUrl: updated.imageUrl || s.imageUrl } : s;
+        const merged = updated
+          ? { ...s, itemLevel: updated.itemLevel, imageUrl: updated.imageUrl || s.imageUrl, ...(updated.combatPower != null ? { combatPower: updated.combatPower } : {}) }
+          : s;
         const ex = sibMap.get(merged.name);
         if (!ex || merged.itemLevel > ex.itemLevel) sibMap.set(merged.name, merged);
       });
@@ -1545,33 +1580,11 @@ export default function MyPage() {
     return Math.max(...characters.map(c => c.itemLevel));
   }, [characters]);
 
-  // 원정대 누적 보석(1레벨 환산) — 활동 로그에서 보석 아이템만 합산 (앱 WeeklyScreen.totalGems 와 동일).
-  // 앱은 300일 지난 달을 월 단위로 떼어 둔 아카이브 요약(archiveIndex)도 더하지만,
-  // 웹은 아직 그 하위 컬렉션을 쓰지 않으므로 메인 로그만 집계한다.
-  const totalGems = useMemo(() => {
-    let sum = 0;
-    Object.values(activityLog).forEach(day => {
-      Object.entries(day).forEach(([id, e]) => {
-        valueActivityEntry(id, e, maxCharLevel)?.mats.forEach(m => {
-          if (m.image === '/1fpqrjqghk.webp') sum += m.amount;
-        });
-      });
-    });
-    return sum;
-  }, [activityLog, maxCharLevel]);
-
-  // 카게·필보는 대표 캐릭터가 도는 원정대 공통 콘텐츠라 티어를 대표 캐릭터 레벨로 잡는다.
-  // (원정대 최고 레벨로 잡으면 대표가 최고 레벨이 아닐 때 보상이 과대 계산된다 — gold-projection 과 같은 기준)
+  // 원정대 공통(모험 섬 · 월드 보스) 달력 기록에 남기는 티어 값 기준 — 대표 캐릭터 레벨
   const representativeLevel = useMemo(
     () => characters.find(c => c.name === representativeChar)?.itemLevel ?? maxCharLevel,
     [characters, representativeChar, maxCharLevel],
   );
-
-  // 레벨 기반 공통 컨텐츠
-  const COMMON_CONTENTS = useMemo(() => getCommonContents(representativeLevel), [representativeLevel]);
-
-  // 카오스게이트·필드보스 레벨 티어 (1730 / 1750 / 1770)
-  const chaosGateLevelTier = eventTierOf(representativeLevel);
 
   // 총 골드 계산 (useMemo로 값 캐싱 — 매 렌더마다 재계산 방지)
   const totalGoldSplit = useMemo(() => {
@@ -1588,19 +1601,8 @@ export default function MyPage() {
       total += state.additionalGold || 0;
     });
 
-    // 공통 컨텐츠 골드 (카오스게이트 등) — 귀속 골드 (앱 summary와 동일)
-    Object.entries(commonContent.checks).forEach(([key, checked]) => {
-      if (!checked) return;
-      const contentName = key.split('-').slice(1).join('-');
-      const content = COMMON_CONTENTS.find(c => c.name === contentName);
-      if (content?.gold) {
-        total += content.gold;
-        bound += content.gold;
-      }
-    });
-
     return { total, free: total - bound, bound };
-  }, [characters, goldCharNames, weeklyChecklist, commonContent, COMMON_CONTENTS]);
+  }, [characters, goldCharNames, weeklyChecklist]);
 
   const totalGold = totalGoldSplit.total;
 
@@ -1683,6 +1685,8 @@ export default function MyPage() {
 
   // 원정대 탭 + 등록·편집·저장 — 데스크톱과 모바일에서 놓이는 자리가 달라 노드로 만들어 재사용한다.
   const expeditionRowNode = (
+    <>
+    <h1 className={styles.pageTitle}>숙제 체크</h1>
     <div className={styles.expeditionRow}>
       {/* 왼쪽 열 — 캐릭터 카드와 같은 폭(flex:2). 버튼은 이 열의 오른쪽 끝, 즉 카드 오른쪽 변에 맞는다 */}
       <div className={styles.expeditionMain}>
@@ -1749,6 +1753,36 @@ export default function MyPage() {
       <div className={styles.expeditionRight}>
         {/* 누적 골드 · 누적 보석 — 캐릭터 등록 버튼 왼쪽에 나란히.
             골드 바를 누르면 아래로 골드 기록 차트 팝오버가 열린다. */}
+        {/* 이번 주 골드 요약 — 동전 + 합계, 옆에 유통 · 귀속. 누르면 골드 기록 차트가 아래로 열린다 */}
+        {isDesktop && characters.length > 0 && (
+          <div className={styles.goldSummaryWrap} ref={goldChartWrapRef}>
+            <button
+              type="button"
+              className={styles.goldSummary}
+              onClick={() => setGoldChartOpen(o => !o)}
+              aria-expanded={goldChartOpen}
+              title="이번 주 예상 골드 — 눌러서 골드 기록 차트 보기"
+            >
+              <span className={styles.goldSummaryLabel}>이번 주</span>
+              <Image src="/gold.webp" alt="" width={20} height={20} />
+              <b className={styles.goldSummaryTotal}>{totalGold.toLocaleString()}</b>
+              <span className={styles.goldSummarySplit}>
+                유통 {totalGoldSplit.free.toLocaleString()}
+                <i aria-hidden="true">·</i>
+                <span style={{ color: BOUND_GOLD_TEXT }}>귀속 {totalGoldSplit.bound.toLocaleString()}</span>
+              </span>
+              <span className={styles.goldSummaryCaret} aria-hidden="true">{goldChartOpen ? '▴' : '▾'}</span>
+            </button>
+            {goldChartOpen && (
+              <div className={styles.chartPopover}>
+                <WeeklyGoldChart
+                  history={weeklyGoldHistory}
+                  currentWeek={{ total: totalGold, free: totalGoldSplit.free, bound: totalGoldSplit.bound }}
+                />
+              </div>
+            )}
+          </div>
+        )}
         <div className={styles.expeditionBtns}>
         {isDemo ? (
           <>
@@ -1783,46 +1817,13 @@ export default function MyPage() {
       </div>
       </div>
 
-      {/* 오른쪽 열 — 캐릭터 카드 옆 "주간 수급량" 상자와 같은 폭.
-          골드 바를 누르면 이 열 아래로 골드 기록 차트 팝오버가 열린다. */}
-      {isDesktop && characters.length > 0 && (
-        <div className={styles.levelBars} ref={goldChartWrapRef}>
-          {totalGems > 0 && <GemEvolutionCard total={totalGems} className={styles.rowLevelBar} compact />}
-          <GoldSplitBar
-            free={totalGoldSplit.free}
-            bound={totalGoldSplit.bound}
-            className={styles.rowLevelBar}
-            compact
-            onClick={() => setGoldChartOpen(o => !o)}
-            expanded={goldChartOpen}
-          />
-          {goldChartOpen && (
-            <div className={styles.chartPopover}>
-              <WeeklyGoldChart
-                history={weeklyGoldHistory}
-                currentWeek={{ total: totalGold, free: totalGoldSplit.free, bound: totalGoldSplit.bound }}
-              />
-            </div>
-          )}
-        </div>
-      )}
     </div>
+    </>
   );
 
   return (
     <div className={styles.pageWrapper}>
       <Container fluid className={styles.container}>
-        {/* 제목은 화면에서 빼고 문서 구조용으로만 남긴다 — 배너를 걷어낸 뒤 제목만 덩그러니 떠 있었다.
-            /mypage 는 noindex 라(lib/site-config.ts NOINDEX_PATHS) 색인 측면 손실은 없다. */}
-        <h1 className={styles.srOnly}>숙제 체크</h1>
-
-        {/* 데스크톱 728×90 — 네비 바로 아래에 콘텐츠가 붙어 있던 자리에 여유를 두고 넣는다.
-            모바일은 해당 없음(DesktopBannerAd 가 lg 미만에서 자체 숨김, 래퍼 여백도 CSS 에서 lg 이상만).
-            이 자리 높이만큼 사이드 레일 기준값(AdLayout /mypage adTop·appPromoTop)도 함께 내렸다. */}
-        <div className={styles.topAd}>
-          <DesktopBannerAd wide />
-        </div>
-
         {/* 데모 안내 */}
         {isDemo && (
           <div className={styles.demoCta}>
@@ -1962,10 +1963,6 @@ export default function MyPage() {
           )
         )}
 
-        {/* 보석 진화 — 앱과 같은 자리(차트 카드와 첫 캐릭터 카드 사이). 기록이 있어야 의미가 있으므로 0이면 감춘다 */}
-        {!isDesktop && characters.length > 0 && totalGems > 0 && <GemEvolutionCard total={totalGems} />}
-
-
         {/* 데스크톱은 여기 — 차트 바로 아래, 첫 캐릭터 카드 바로 위 */}
         {isDesktop && expeditionRowNode}
 
@@ -1980,81 +1977,53 @@ export default function MyPage() {
             const raidSplit = calcCharRaidGoldSplit(charState, !isGoldChar);
             let charGold = raidSplit.total;
             let charFree = raidSplit.free;
-            let charBound = raidSplit.bound;
+            const charBound = raidSplit.bound;
             // 추가 골드 — 일반 골드
             charGold += charState.additionalGold || 0;
             charFree += charState.additionalGold || 0;
-            // 대표 캐릭터: 공통 컨텐츠 골드 포함 (카게 — 귀속 골드, 앱과 동일)
-            if (char.name === representativeChar) {
-              Object.entries(commonContent.checks).forEach(([key, checked]) => {
-                if (!checked) return;
-                const contentName = key.split('-').slice(1).join('-');
-                const content = COMMON_CONTENTS.find(c => c.name === contentName);
-                if (content?.gold) {
-                  charGold += content.gold;
-                  charBound += content.gold;
-                }
-              });
-            }
-
             // 체크된 레이드 목록
             // 카드 레이드 편집(기기 저장)이 있으면 그 구성·순서를 그대로 쓴다
             const customRaids = (cardRaidConfig[char.name] || []).filter(n => raidMap.has(n));
             const hasCustomRaids = customRaids.length > 0;
+            // 레이드는 3종뿐이라 편집 구성에 없는 레이드도 뒤에 붙여 항상 전부 보여 준다
+            // (골드는 2개만 받아도 재료만 받으러 나머지를 가는 경우가 있다). 편집 구성은 순서 · 난이도만 정한다
             const allRaidGroups = hasCustomRaids
-              ? customRaids.map(n => getRaidGroupName(n)).filter((g, i, arr) => arr.indexOf(g) === i)
+              ? [...customRaids.map(n => getRaidGroupName(n)), ...ALL_RAID_GROUPS].filter((g, i, arr) => arr.indexOf(g) === i)
               : [
-                  ...getAllRaidGroups(char.itemLevel),
+                  ...ALL_RAID_GROUPS,
                   ...UPCOMING_RAID_GROUPS.map(u => u.group),
                 ];
 
-            // 재화 데이터
-            const chaosReward = getChaosDailyReward(char.itemLevel);
-            const chaosChecks = charState.chaosDungeon?.checks.reduce((s, v) => s + (typeof v === 'number' ? v : (v ? 1 : 0)), 0) || 0;
-            const guardianReward = getGuardianDailyReward(char.itemLevel);
-            const guardianChecks = charState.guardianRaid?.checks.reduce((s, v) => s + (typeof v === 'number' ? v : (v ? 1 : 0)), 0) || 0;
-            const hasChaos = chaosReward && chaosChecks > 0;
-            const hasGuardian = guardianReward && guardianChecks > 0;
-            // 1640~1679: 체크는 됐지만 수급 티어 표(최저 1680)에 데이터가 없음 → '데이터 없음'으로 표기
-            const chaosNoData = !chaosReward && chaosChecks > 0;
-            const guardianNoData = !guardianReward && guardianChecks > 0;
+            // 모험가 의뢰 횟수별 색 (5회 = 초록, 추가 1회까지 = 파랑, 하는 중 = 주황)
 
-            // 일일 컨텐츠 렌더 함수 (데스크톱: 오른쪽 상자, 모바일: 카드 내부)
-            const MULTI_COLORS = ['', styles.dailyX1, styles.dailyX2, styles.dailyX3, styles.dailyX4];
-            const MULTI_CARD_COLORS = ['', styles.dailyCardX1, styles.dailyCardX2, styles.dailyCardX3, styles.dailyCardX4];
-            const renderDailySide = (
-              label: string,
-              field: 'chaosDungeon' | 'guardianRaid',
-              blockClass: string = styles.sideDaily,
-            ) => {
-              const state: DailyContentState =
-                charState[field] && typeof charState[field] === 'object'
-                  ? charState[field] as DailyContentState
-                  : EMPTY_DAILY;
-              const maxVal = Math.max(...state.checks.map(v => typeof v === 'number' ? v : (v ? 1 : 0)), 0);
-
+            // 원정대 공통(모험 섬 · 월드 보스) 카드 — 대표 캐릭터 카드에만. 정해진 요일의 오늘만 체크할 수 있다.
+            // 오늘 여부는 마운트 후 상태로만 판정해 SSR HTML 이 날짜와 무관하게 유지된다 (CDN 캐시 전제).
+            const renderExpeditionCard = (content: (typeof EXPEDITION_CONTENTS)[number]) => {
+              const isToday = gameDayOfWeek !== null && content.days.includes(gameDayOfWeek);
+              // 주 1회짜리는 이번 주 어느 날 체크했든 완료로 보인다
+              const doneKey = Object.keys(commonContent.checks).find(k => commonContent.checks[k] === true && k.endsWith(`-${content.name}`));
+              const todayChecked = gameDayOfWeek !== null && commonContent.checks[`${gameDayOfWeek}-${content.name}`] === true;
+              const checked = content.weekly ? !!doneKey : todayChecked;
+              // 주 1회짜리(월드 보스)는 등장 요일이 아니어도 체크할 수 있다 — 어제 한 걸 오늘 체크하기도 한다
+              const clickable = checked || isToday || content.weekly;
               return (
-                <div className={`${blockClass} ${MULTI_CARD_COLORS[maxVal] || ''}`}>
-                  <div className={styles.dailyHeader}>
-                    <span className={styles.dailyLabel}>{label}</span>
+                <div
+                  className={`${styles.raidCard} ${checked ? styles.raidChecked : ''} ${clickable ? '' : styles.commonInactive}`}
+                  onClick={() => {
+                    if (gameDayOfWeek === null) return;
+                    // 주 1회짜리를 다른 날 체크해 뒀으면 그 날 칸을 푼다
+                    if (content.weekly && doneKey) { toggleCommonContent(Number(doneKey.slice(0, doneKey.indexOf('-'))), content.name); return; }
+                    if (!isToday && !content.weekly) return;
+                    toggleCommonContent(gameDayOfWeek, content.name);
+                  }}
+                >
+                  {content.image ? <CardBgImage src={content.image} alt={content.name} className={styles.raidImage} /> : <div className={styles.guardianCardPlaceholder} />}
+                  <div className={styles.raidOverlay} />
+                  <div className={styles.raidInfo}>
+                    <span className={styles.raidName}>{content.name}</span>
+                    <span className={styles.raidLevel}>{content.schedule}</span>
                   </div>
-                  <div className={styles.dailyChecks}>
-                    {WEEKLY_DAY_LABELS.map((day, idx) => {
-                      const val = typeof state.checks[idx] === 'number' ? state.checks[idx] : (state.checks[idx] ? 1 : 0);
-                      return (
-                        <button
-                          key={idx}
-                          className={`${styles.dailyDayBtn} ${val > 0 ? MULTI_COLORS[val] : ''}`}
-                          onClick={() => toggleDailyCheck(char.name, field, idx)}
-                        >
-                          {val > 0
-                            ? <span className={styles.dailyCheckMark}>×{val}</span>
-                            : <span className={styles.dailyDayText}>{day}</span>
-                          }
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {checked && <div className={styles.raidCheck}>✓</div>}
                 </div>
               );
             };
@@ -2065,119 +2034,120 @@ export default function MyPage() {
                 className={styles.cardWrapper}
                 ref={el => { charCardRefs.current[char.name] = el; }}
               >
-              <div className={`${styles.characterCard} ${!isDesktop && char.itemLevel >= 1640 ? styles.characterCardMergedBottom : ''}`}>
-                {/* 카드 헤더: 닉네임 + 갱신버튼 + 레벨 */}
-                <div className={styles.cardHeader}>
-                  {/* 왼쪽: 순번 · 닉네임 · 골드 표시(노란=골드 지정 6명 / 분홍=전부 귀속) · 대표 */}
-                  <span className={styles.characterName}>
-                    <span className={styles.charNum}>{charIdx + 1}.</span>
-                    <span className={styles.charNameText}>{char.name}</span>
-                    <Image
-                      src="/gold.webp"
-                      alt={isGoldChar ? '골드 획득' : '귀속 골드'}
-                      title={isGoldChar ? '골드 획득 캐릭터' : '골드 지정 밖 — 레이드 골드 전부 귀속'}
-                      width={20}
-                      height={20}
-                      className={styles.charGoldMark}
-                      style={isGoldChar ? undefined : { filter: BOUND_GOLD_FILTER }}
-                    />
-                    {char.name === representativeChar && <span className={styles.repBadge}>대표</span>}
-                  </span>
-                  {/* 오른쪽: [레벨 + 갱신] 한 칸(무엇을 갱신하는지 바로 보이게) · 설정 · 달력 */}
-                  <div className={styles.headerRight}>
-                    <div className={styles.levelChip}>
-                      <span className={styles.characterLevel}>Lv.{char.itemLevel.toFixed(0)}</span>
-                        <button
-                          className={`${styles.levelRefreshBtn} ${!isDemo && !canRefresh(char.name) ? styles.headerToolBtnCooldown : ''}`}
-                          onClick={() => isDemo ? setDemoLoginPrompt(true) : handleRefresh(char.name)}
-                          disabled={!isDemo && (refreshingChar === char.name || !canRefresh(char.name))}
-                          title={isDemo ? '레벨 갱신 (로그인 필요)' : canRefresh(char.name) ? '레벨 갱신' : `레벨 갱신 — ${Math.floor(getRemainingCooldown(char.name) / 60)}분 ${getRemainingCooldown(char.name) % 60}초 후 가능`}
-                          aria-label="레벨 갱신"
-                        >
-                          {refreshingChar === char.name ? (
-                            <Spinner animation="border" size="sm" style={{ width: '12px', height: '12px', borderWidth: '2px' }} />
-                          ) : (
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                              <path d="M20 12a8 8 0 1 1-2.34-5.66" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-                              <path d="M20 4v4.5h-4.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          )}
-                        </button>
-                    </div>
-                    <button
-                      className={styles.headerToolBtn}
-                      onClick={() => openRaidEditor(char)}
-                      title="카드에 표시할 레이드·난이도·순서 편집"
-                      aria-label="레이드 설정"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" stroke="currentColor" strokeWidth="2.2" />
-                        <path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.5 7.5 0 0 0-2.6-1.5L14 2.4h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4.9 2-3.4-2-1.6Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                      </svg>
-                    </button>
-                    {!isDemo && activeExpedition === 1 && (
-                      <button
-                      className={styles.headerToolBtn}
-                      onClick={() => { setCalendarChar(char.name); setCalendarOpen(true); }}
-                      title="이 캐릭터의 숙제 기록 달력"
-                      aria-label="숙제 기록 달력"
-                      >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" stroke="currentColor" strokeWidth="2.2" />
-                        <line x1="8" y1="2.8" x2="8" y2="6.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                        <line x1="16" y1="2.8" x2="16" y2="6.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                        <path d="M3.5 9.5H20.5" stroke="currentColor" strokeWidth="2.2" />
-                      </svg>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* 카드 본문 */}
-                <div className={styles.cardBody}>
-                  {/* 왼쪽: 캐릭터 이미지 (2줄 높이) */}
-                  <div className={styles.characterImageArea}>
-                    {char.imageUrl ? (
-                      <Image
-                        src={char.imageUrl}
-                        alt={char.name}
-                        width={160}
-                        height={150}
-                        className={styles.characterImage}
-                        unoptimized
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className={styles.characterPlaceholder}>
-                        <Spinner animation="border" size="sm" style={{ color: 'var(--text-muted)', opacity: 0.5 }} />
+              <div className={styles.characterCard}>
+                {/* 카드 = 왼쪽 프로필(초상 · 닉네임 · 레벨 · 전투력 · 축복 · 갱신/설정) + 오른쪽 숙제(레이드 / 주간 · 일일 / 모험가 의뢰).
+                    2026-12-26 통째로 다시 짰다 — 예전엔 검은 머리띠 + 초상 옆 2줄 구조였다 */}
+                <div className={styles.pcLayout}>
+                  <aside className={styles.pcProfile}>
+                    <div className={styles.pcPortrait}>
+                      {char.imageUrl ? (
+                        <Image src={char.imageUrl} alt={char.name} fill sizes="240px" className={styles.pcPortraitImg} unoptimized loading="lazy" />
+                      ) : (
+                        <div className={styles.pcPortraitEmpty}>
+                          <Spinner animation="border" size="sm" style={{ color: '#fff', opacity: 0.5 }} />
+                        </div>
+                      )}
+                      <div className={styles.pcPortraitShade} />
+                      <div className={styles.pcIdentity}>
+                        <div className={styles.pcNameRow}>
+                          <span className={styles.pcNum}>{charIdx + 1}</span>
+                          <span className={styles.pcName}>{char.name}</span>
+                          {char.name === representativeChar && <span className={styles.pcRep}>대표</span>}
+                          <Image
+                            src="/gold.webp"
+                            alt={isGoldChar ? '골드 획득' : '귀속 골드'}
+                            title={isGoldChar ? '골드 획득 캐릭터' : '골드 지정 밖 — 레이드 골드 전부 귀속'}
+                            width={18}
+                            height={18}
+                            className={styles.pcGold}
+                            style={isGoldChar ? undefined : { filter: BOUND_GOLD_FILTER }}
+                          />
+                        </div>
+                        {/* 레벨 · 전투력 · 단계 + 바로 옆 갱신 버튼(이 수치를 다시 불러온다) */}
+                        <div className={styles.pcStatsRow}>
+                          <div className={styles.pcStats}>
+                            Lv.<b>{char.itemLevel.toFixed(0)}</b>
+                            {char.combatPower != null && (
+                              <>
+                                <i aria-hidden="true">·</i>
+                                전투력 <b>{Math.floor(char.combatPower).toLocaleString('ko-KR')}</b>
+                                <i aria-hidden="true">·</i>
+                                {rewardGradeOf(char.combatPower)}단계
+                              </>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            className={styles.pcRefresh}
+                            onClick={() => isDemo ? setDemoLoginPrompt(true) : handleRefresh(char.name)}
+                            disabled={!isDemo && (refreshingChar === char.name || !canRefresh(char.name))}
+                            title={isDemo ? '레벨 · 전투력 갱신 (로그인 필요)' : canRefresh(char.name) ? '레벨 · 전투력 갱신' : `갱신 — ${Math.floor(getRemainingCooldown(char.name) / 60)}분 ${getRemainingCooldown(char.name) % 60}초 뒤 가능`}
+                            aria-label="레벨 · 전투력 갱신"
+                          >
+                            {refreshingChar === char.name ? (
+                              <Spinner animation="border" size="sm" style={{ width: '12px', height: '12px', borderWidth: '2px' }} />
+                            ) : (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M20 12a8 8 0 1 1-2.34-5.66" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                                <path d="M20 4v4.5h-4.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
                       </div>
-                    )}
-                  </div>
+                    </div>
 
-                  {/* 오른쪽: 2줄 */}
-                  <div className={styles.cardRight}>
-                    {/* 1줄: 레이드 4개 + 넘기기 버튼 */}
+                    {/* 축복 — 큰 그림 타일. 켜면 모험가 의뢰가 한 칸씩 늘어난다. 아르케는 원정대 전체, 아제나는 이 캐릭터만 */}
+                    <div className={styles.pcBless}>
+                      <button
+                        type="button"
+                        className={`${styles.pcBlessTile} ${arkeOn ? styles.pcBlessOn : ''}`}
+                        onClick={toggleArke}
+                        aria-pressed={arkeOn}
+                        aria-label="아르케의 축복"
+                        title="아르케의 축복 — 누르면 원정대 전체에 켜집니다. 모험가 의뢰 +1"
+                      >
+                        <StaticIcon src={ARKE_IMAGE} alt="" width={64} height={64} className={styles.pcBlessImg} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.pcBlessTile} ${azenaOn[char.name] ? styles.pcBlessOn : ''}`}
+                        onClick={() => toggleAzena(char.name)}
+                        aria-pressed={!!azenaOn[char.name]}
+                        aria-label="아제나의 축복"
+                        title="아제나의 축복 — 이 캐릭터만 켜집니다. 모험가 의뢰 +1"
+                      >
+                        <StaticIcon src={AZENA_IMAGE} alt="" width={64} height={64} className={styles.pcBlessImg} />
+                      </button>
+                    </div>
+                  </aside>
+
+                  <div className={styles.pcTasks}>
+                    {/* 왼쪽: 레이드 줄 / 주간 · 일일 줄 / 모험가 의뢰. 오른쪽: 주간 수급량 칸(왼쪽 전체 높이).
+                        왼쪽 폭은 의뢰 줄이 7칸까지 늘어났을 때의 끝(보상 목록 오른쪽 끝)에 맞춘다 — 거기서부터 수급량 칸 */}
+                    <div className={styles.pcMain}>
+                    <div className={styles.pcRows}>
+                    <div className={styles.pcSection}>
+                    {/* 레이드 + (대표 캐릭터) 월드 보스 + 넘기기 버튼 */}
                     {(() => {
                       const raidCount = isDesktop ? 4 : 3;
+                      const row1Groups = allRaidGroups;
                       // 편집으로 목록이 줄면 스크롤 위치가 범위를 넘을 수 있어 클램프
-                      const startIdx = Math.min(raidScrollIndex[char.name] || 0, Math.max(0, allRaidGroups.length - raidCount));
+                      const startIdx = Math.min(raidScrollIndex[char.name] || 0, Math.max(0, row1Groups.length - raidCount));
                       const visibleRaids: { raid: typeof raids[0] | null; groupName: string; upcoming?: { label: string; image: string } }[] = [];
 
                       // 현재 보여줄 레이드 계산
-                      // 우선순위: 1) 체크된 난이도 보존  2) 사용자 수동 선택(톱니바퀴) 3) 가장 높은 난이도
+                      // 우선순위: 1) 체크된 난이도 보존  2) 사용자 수동 선택(톱니바퀴) 3) 전투력으로 갈 수 있는 가장 높은 난이도
                       for (let i = 0; i < raidCount; i++) {
                         const groupIdx = startIdx + i;
-                        if (groupIdx < allRaidGroups.length) {
-                          const groupName = allRaidGroups[groupIdx];
+                        if (groupIdx < row1Groups.length) {
+                          const groupName = row1Groups[groupIdx];
                           const upcomingInfo = UPCOMING_RAID_GROUPS.find(u => u.group === groupName);
                           if (upcomingInfo) {
                             visibleRaids.push({ raid: null, groupName, upcoming: { label: upcomingInfo.label, image: upcomingInfo.image } });
                             continue;
                           }
-                          // 편집 구성이 있으면 레벨 필터 없이 전체 난이도에서 찾는다
-                          const difficulties = hasCustomRaids
-                            ? getAllDifficulties(groupName)
-                            : getAvailableDifficulties(groupName, char.itemLevel);
+                          const difficulties = getAllDifficulties(groupName);
                           const checkedRaid = difficulties.find(d =>
                             charState.raids[d.name]?.some(v => v),
                           );
@@ -2189,7 +2159,7 @@ export default function MyPage() {
                           const overrideRaid = overrideName
                             ? difficulties.find(d => d.name === overrideName)
                             : null;
-                          const selectedRaid = checkedRaid || customRaid || overrideRaid || difficulties[0];
+                          const selectedRaid = checkedRaid || customRaid || overrideRaid || getDefaultDifficulty(groupName, char);
                           visibleRaids.push({ raid: selectedRaid || null, groupName });
                         } else {
                           visibleRaids.push({ raid: null, groupName: '' });
@@ -2197,7 +2167,7 @@ export default function MyPage() {
                       }
 
                       const canScrollLeft = startIdx > 0;
-                      const canScrollRight = startIdx + raidCount < allRaidGroups.length;
+                      const canScrollRight = startIdx + raidCount < row1Groups.length;
 
                       return (
                         <div className={styles.raidRowWrapper}>
@@ -2236,9 +2206,7 @@ export default function MyPage() {
                                 );
                               }
 
-                              const difficulties = hasCustomRaids
-                                ? getAllDifficulties(groupName)
-                                : getAvailableDifficulties(groupName, char.itemLevel);
+                              const difficulties = getAllDifficulties(groupName);
                               const difficulty = raid.name.startsWith(groupName) ? raid.name.slice(groupName.length).trim() : '';
                               const groupImage = raidGroupImages[groupName] || raid.image;
                               const newLabel = getRaidNewLabel(groupName);
@@ -2258,7 +2226,7 @@ export default function MyPage() {
                                     {newLabel && <span className={styles.raidNewTag}>{newLabel}</span>}
                                     <span className={styles.raidName}>{groupName}</span>
                                     {difficulty && <span className={styles.raidDifficulty}>{difficulty}</span>}
-                                    <span className={styles.raidLevel}>Lv.{raid.level}</span>
+                                    <span className={styles.raidLevel}>전투력 {raid.power.toLocaleString('ko-KR')}</span>
                                   </div>
                                   {checked && (
                                     <div
@@ -2318,7 +2286,7 @@ export default function MyPage() {
                                               setDifficultyOpenKey(null);
                                             }}
                                           >
-                                            {diffName} (Lv.{diff.level})
+                                            {diffName} ({diff.power.toLocaleString('ko-KR')})
                                           </button>
                                         );
                                       })}
@@ -2335,7 +2303,7 @@ export default function MyPage() {
                               className={`${styles.raidNavBtn} ${styles.raidNavRight}`}
                               onClick={() => setRaidScrollIndex(prev => ({
                                 ...prev,
-                                [char.name]: Math.min(allRaidGroups.length - raidCount, (prev[char.name] || 0) + 1)
+                                [char.name]: Math.min(row1Groups.length - raidCount, (prev[char.name] || 0) + 1)
                               }))}
                             >
                               ›
@@ -2345,144 +2313,51 @@ export default function MyPage() {
                       );
                     })()}
 
-                    {/* 2줄: 일일+공통 (1줄과 동일 스크롤 구조) */}
+                    </div>
+                    <div className={styles.pcSection}>
+                    {/* 주간 · 일일 카드 */}
                     {(() => {
-                      // 모든 2줄 카드를 배열로 구성
                       type Row2Card = { id: string; render: () => React.ReactNode };
                       const row2Cards: Row2Card[] = [];
 
-                      // 균열/전선
-                      row2Cards.push({ id: 'chaos', render: () => {
-                        const chaosState: DailyContentState = charState.chaosDungeon && typeof charState.chaosDungeon === 'object' ? charState.chaosDungeon as DailyContentState : EMPTY_DAILY;
-                        const gameDayIdx = gameDayOfWeek === null ? null : WEEKLY_DAY_MAP[gameDayOfWeek];
-                        const chaosVal = gameDayIdx === null ? 0 : (typeof chaosState.checks[gameDayIdx] === 'number' ? chaosState.checks[gameDayIdx] : (chaosState.checks[gameDayIdx] ? 1 : 0));
-                        return (
-                          <div className={`${styles.raidCard} ${chaosVal > 0 ? MULTI_CARD_COLORS[chaosVal] : ''}`} onClick={() => { if (gameDayIdx === null) return; toggleDailyCheck(char.name, 'chaosDungeon', gameDayIdx); }}>
-                            <CardBgImage src={char.itemLevel >= 1730 ? '/content/chaos-dungeon.webp' : '/content/kurzan-front.webp'} alt="" className={styles.raidImage} />
-                            <div className={styles.raidOverlay} />
-                            {char.itemLevel >= 1680 && <button type="button" className={styles.contentInfoBtn} aria-label="1회 수급 가치" onClick={(e) => { e.stopPropagation(); setValueInfo({ type: 'rift', level: char.itemLevel }); }}>{INFO_ICON}</button>}
-                            <div className={styles.raidInfo}>
-                              <span className={styles.raidName}>{char.itemLevel >= 1730 ? '균열' : '전선'}</span>
-                              <span className={styles.raidLevel}>Lv.{getChaosTierLabel(char.itemLevel)}</span>
-                            </div>
-                            <div className={styles.dailyCardLegend}>
-                              <div className={styles.dailyLegendGrid}>
-                                <span className={styles.dailyLegendRow}><span className={`${styles.legendDotLg} ${styles.dailyX1}`}>1</span>일반</span>
-                                <span className={styles.dailyLegendRow}><span className={`${styles.legendDotLg} ${styles.dailyX2}`}>2</span>휴게</span>
-                                <span className={styles.dailyLegendRow}><span className={`${styles.legendDotLg} ${styles.dailyX3}`}>3</span>PC방</span>
-                                <span className={styles.dailyLegendRow}><span className={`${styles.legendDotLg} ${styles.dailyX4}`}>4</span>PC방+휴게</span>
-                              </div>
-                            </div>
-                            {chaosVal > 0 && <div className={`${styles.raidCheck} ${MULTI_COLORS[chaosVal]}`}>×{chaosVal}</div>}
-                          </div>
-                        );
-                      }});
+                      const isRepChar = char.name === representativeChar;
+                      const [islandDef, worldBossDef] = EXPEDITION_CONTENTS;
 
-                      // 가토
-                      row2Cards.push({ id: 'guardian', render: () => {
-                        const guardianState: DailyContentState = charState.guardianRaid && typeof charState.guardianRaid === 'object' ? charState.guardianRaid as DailyContentState : EMPTY_DAILY;
-                        const gameDayIdx = gameDayOfWeek === null ? null : WEEKLY_DAY_MAP[gameDayOfWeek];
-                        const guardVal = gameDayIdx === null ? 0 : (typeof guardianState.checks[gameDayIdx] === 'number' ? guardianState.checks[gameDayIdx] : (guardianState.checks[gameDayIdx] ? 1 : 0));
-                        const guardian = getCurrentGuardian(char.itemLevel);
-                        return (
-                          <div className={`${styles.raidCard} ${guardVal > 0 ? MULTI_CARD_COLORS[guardVal] : ''}`} onClick={() => { if (gameDayIdx === null) return; toggleDailyCheck(char.name, 'guardianRaid', gameDayIdx); }}>
-                            {guardian.image ? <CardBgImage src={guardian.image} alt={guardian.name} className={styles.raidImage} /> : <div className={styles.guardianCardPlaceholder} />}
-                            <div className={styles.raidOverlay} />
-                            {char.itemLevel >= 1680 && <button type="button" className={styles.contentInfoBtn} aria-label="1회 수급 가치" onClick={(e) => { e.stopPropagation(); setValueInfo({ type: 'guardian', level: char.itemLevel }); }}>{INFO_ICON}</button>}
-                            <div className={styles.raidInfo}>
-                              <span className={styles.raidName}>{guardian.name}</span>
-                              {guardian.element && <span className={styles.raidDifficulty}>{guardian.element}</span>}
-                              <span className={styles.raidLevel}>Lv.{getGuardianTierLabel(char.itemLevel)}</span>
-                            </div>
-                            <div className={styles.dailyCardLegend}>
-                              <div className={styles.dailyLegendGrid}>
-                                <span className={styles.dailyLegendRow}><span className={`${styles.legendDotLg} ${styles.dailyX1}`}>1</span>일반</span>
-                                <span className={styles.dailyLegendRow}><span className={`${styles.legendDotLg} ${styles.dailyX2}`}>2</span>휴게</span>
-                              </div>
-                            </div>
-                            {guardVal > 0 && <div className={`${styles.raidCheck} ${MULTI_COLORS[guardVal]}`}>×{guardVal}</div>}
-                          </div>
-                        );
-                      }});
+                      // 원정대 공통 — 대표 캐릭터 카드에만
+                      if (isRepChar) row2Cards.push({ id: `common-${islandDef.name}`, render: () => renderExpeditionCard(islandDef) });
+                      if (isRepChar) row2Cards.push({ id: `common-${worldBossDef.name}`, render: () => renderExpeditionCard(worldBossDef) });
 
-                      // 모래시계 (1730+) / 낙원 (<1730)
-                      if (char.itemLevel >= 1730) {
-                        row2Cards.push({ id: 'sand', render: () => (
-                          <div className={`${styles.raidCard} ${charState.sandOfTime ? styles.raidChecked : ''}`} onClick={() => toggleExtra(char.name, 'sandOfTime')}>
-                            <CardBgImage src="/content/hal-sandglass.webp" alt="할의 모래시계" className={styles.raidImage} />
-                            <div className={styles.raidOverlay} />
-                            <button type="button" className={styles.contentInfoBtn} aria-label="1회 수급 가치" onClick={(e) => { e.stopPropagation(); setValueInfo({ type: 'sand', level: char.itemLevel, enhance: charState.sandOfTimeLevel || 0 }); }}>{INFO_ICON}</button>
-                            <div className={styles.sandTimeLevels} onClick={(e) => e.stopPropagation()}>
-                              <span className={styles.sandTimeLevelLabel}>보상강화</span>
-                              <div className={styles.sandTimeBtns}>
-                                {[1,2,3,4,5].map(lv => {
-                                  const currentLv = charState.sandOfTimeLevel || 0;
-                                  return <button key={lv} className={`${styles.sandTimeLvBtn} ${lv <= currentLv ? styles.sandTimeLvActive : ''}`} onClick={() => { setWeeklyChecklist(prev => ({ ...prev, [char.name]: { ...prev[char.name], sandOfTimeLevel: currentLv === lv ? lv - 1 : lv }})); setHasChanges(true); }} />;
-                                })}
-                              </div>
-                            </div>
-                            <div className={styles.raidInfo}>
-                              <span className={styles.raidName}>모래시계</span>
-                              <span className={styles.raidLevel}>Lv.{eventTierOf(char.itemLevel)}</span>
-                            </div>
-                            {charState.sandOfTime && <div className={styles.raidCheck}>✓</div>}
+                      // 가디언 프론티어 (캐릭터 주간)
+                      row2Cards.push({ id: 'frontier', render: () => (
+                        <div className={`${styles.raidCard} ${charState.guardianFrontier ? styles.raidChecked : ''}`} onClick={() => toggleExtra(char.name, 'guardianFrontier')}>
+                          <CardBgImage src={FRONTIER_IMAGE} alt={FRONTIER_LABEL} className={styles.raidImage} />
+                          <div className={styles.raidOverlay} />
+                          <div className={styles.raidInfo}>
+                            <span className={styles.raidName}>{FRONTIER_LABEL}</span>
+                            <span className={styles.raidLevel}>주간</span>
                           </div>
-                        )});
-                        // 낙원 (1730+)
-                        row2Cards.push({ id: 'paradise', render: () => (
-                          <div className={`${styles.raidCard} ${charState.paradise ? styles.raidChecked : ''}`} onClick={() => toggleExtra(char.name, 'paradise')}>
-                            <CardBgImage src="/content/paradise.webp" alt="낙원" className={styles.raidImage} />
-                            <div className={styles.raidOverlay} />
-                            <div className={styles.raidInfo}><span className={styles.raidName}>낙원</span></div>
-                            {charState.paradise && <div className={styles.raidCheck}>✓</div>}
-                          </div>
-                        )});
-                        // 대표: 공통 컨텐츠 (카게·필보) — 요일 무관 상시 노출, 오늘(06시 경계)이 아니면 체크 불가.
-                        // 오늘 여부는 마운트 후 상태로만 판정해 SSR HTML 이 날짜와 무관하게 유지된다 (CDN 캐시 전제).
-                        // 표시 순서: 낙원 → 카게 → 필보.
-                        if (char.name === representativeChar) {
-                          const commonOrder = ['카게', '필보'];
-                          const orderedCommons = [...COMMON_CONTENTS].sort((a, b) => {
-                            const ai = commonOrder.indexOf(a.shortName);
-                            const bi = commonOrder.indexOf(b.shortName);
-                            return (ai === -1 ? commonOrder.length : ai) - (bi === -1 ? commonOrder.length : bi);
-                          });
-                          orderedCommons.forEach(content => {
-                            row2Cards.push({ id: `common-${content.name}`, render: () => {
-                              const isToday = gameDayOfWeek !== null && content.days.includes(gameDayOfWeek);
-                              const checked = isToday && commonContent.checks[`${gameDayOfWeek}-${content.name}`] === true;
-                              return (
-                                <div className={`${styles.raidCard} ${checked ? styles.raidChecked : ''} ${isToday ? '' : styles.commonInactive}`} onClick={() => { if (!isToday || gameDayOfWeek === null) return; toggleCommonContent(gameDayOfWeek, content.name); }}>
-                                  <div className={styles.commonCardBg} style={{ background: content.color }}><CardBgImage src={content.image} alt={content.name} className={styles.raidImage} /></div>
-                                  <div className={styles.raidOverlay} />
-                                  <button type="button" className={styles.contentInfoBtn} aria-label="1회 수급 가치" onClick={(e) => { e.stopPropagation(); setValueInfo({ type: 'event', name: content.name, level: content.level }); }}>{INFO_ICON}</button>
-                                  <div className={styles.raidInfo}>
-                                    <span className={styles.raidName}>{content.level} {content.shortName}</span>
-                                    {content.gold > 0 && <span className={styles.raidLevel}>{content.gold.toLocaleString()}G</span>}
-                                  </div>
-                                  {checked && <div className={styles.raidCheck}>✓</div>}
-                                </div>
-                              );
-                            }});
-                          });
-                        }
-                      } else {
-                        row2Cards.push({ id: 'paradise', render: () => (
-                          <div className={`${styles.raidCard} ${charState.paradise ? styles.raidChecked : ''}`} onClick={() => toggleExtra(char.name, 'paradise')}>
-                            <CardBgImage src="/content/paradise.webp" alt="낙원" className={styles.raidImage} />
-                            <div className={styles.raidOverlay} />
-                            <div className={styles.raidInfo}><span className={styles.raidName}>낙원</span></div>
-                            {charState.paradise && <div className={styles.raidCheck}>✓</div>}
-                          </div>
-                        )});
-                      }
+                          {charState.guardianFrontier && <div className={styles.raidCheck}>✓</div>}
+                        </div>
+                      )});
+
+                      // 낙원
+                      row2Cards.push({ id: 'paradise', render: () => (
+                        <div className={`${styles.raidCard} ${charState.paradise ? styles.raidChecked : ''}`} onClick={() => toggleExtra(char.name, 'paradise')}>
+                          <CardBgImage src="/content/paradise.webp" alt="낙원" className={styles.raidImage} />
+                          <div className={styles.raidOverlay} />
+                          <div className={styles.raidInfo}><span className={styles.raidName}>낙원</span></div>
+                          {charState.paradise && <div className={styles.raidCheck}>✓</div>}
+                        </div>
+                      )});
 
                       // 2줄 편집 구성(기기 저장)이 있으면 그 구성·순서로 표시
-                      const row2Cfg = cardRow2Config[char.name];
+                      // 2부 이전에 저장한 구성(균열 · 가토 · 모래시계가 들어 있는 것)은 버리고 기본 구성을 쓴다
+                      const savedRow2 = cardRow2Config[char.name];
+                      const row2Cfg = savedRow2?.some(id => LEGACY_ROW2_IDS.has(id)) ? undefined : savedRow2;
                       const row2Final = row2Cfg?.length
                         ? row2Cfg.map(id => row2Cards.find(c => c.id === id)).filter((c): c is Row2Card => !!c)
                         : row2Cards;
-
+                      // 2줄은 다시 카드 자리만 쓴다 (모험가 의뢰는 카드 아래 전용 줄)
                       const r2Count = isDesktop ? 4 : 3;
                       const r2Start = Math.min(row2ScrollIndex[char.name] || 0, Math.max(0, row2Final.length - r2Count));
                       const visibleR2 = row2Final.slice(r2Start, r2Start + r2Count);
@@ -2501,362 +2376,153 @@ export default function MyPage() {
                         </div>
                       );
                     })()}
-                  </div>
-                </div>
-                {/* 카드 푸터: 균열 + 가토 */}
-                {char.itemLevel >= 1640 && (
-                  <div className={styles.cardFooter}>
-                    {/* 1640~1679는 수급 티어 표(RIFT/GUARDIAN_TIERS 최저 1680)에 없어 라벨이 빈 문자열 → 폴백 */}
-                    {renderDailySide(getChaosDungeonLabel(char.itemLevel) || '전선', 'chaosDungeon', styles.footerDaily)}
-                    {renderDailySide(getGuardianRaidLabel(char.itemLevel) || '가디언 토벌', 'guardianRaid', styles.footerDaily)}
-                  </div>
-                )}
-              </div>
-
-              {/* 수급량 + 골드 상자 — 데스크톱은 오른쪽 사이드 컬럼, 모바일은 카드 하단에
-                  접이식(기본 접힘)으로 표시(앱과 동일 UX). */}
-              {char.itemLevel >= 1640 && (
-                <div className={isDesktop ? styles.dailySideBox : styles.mobileMatsBox}>
-                  {!isDesktop && (
-                    <button
-                      type="button"
-                      className={styles.mobileMatsToggle}
-                      onClick={() => toggleMatsOpen(char.name)}
-                    >
-                      <span>주간 수급량</span>
-                      <span>{matsOpenChars.has(char.name) ? '접기 ↑' : '상세 ↓'}</span>
-                    </button>
-                  )}
-                  {(isDesktop || matsOpenChars.has(char.name)) && (
-                  <>
-                  {/* 수급량 */}
-                  {(() => {
-                    // 카던/가토 수급량
-                    const hasDailyMats = hasChaos || hasGuardian;
-
-                    // 레이드별 재료 계산 (골드는 일반/귀속 분리)
-                    const raidMats: { raidName: string; groupName: string; goldFree: number; goldBound: number; materials: { itemId: number; name: string; image: string; amount: number }[] }[] = [];
-                    Object.entries(charState.raids).forEach(([raidName, gates]) => {
-                      if (!gates.some(v => v)) return;
-                      const amountMap: Record<number, number> = {};
-                      const buyMore = charState.raidMoreGoldExclude?.[raidName] === true;
-                      const receiveGold = charState.raidGoldReceive?.[raidName] !== false;
-                      let raidGoldSum = 0;
-                      let raidBoundSum = 0;
-                      let raidMoreCost = 0;
-
-                      gates.forEach((checked, i) => {
-                        if (!checked) return;
-                        const gateNum = i + 1;
-                        const raid = raidMap.get(raidName);
-                        if (raid?.gates[i]) {
-                          if (receiveGold) {
-                            raidGoldSum += raid.gates[i].gold;
-                            raidBoundSum += isGoldChar ? raid.gates[i].boundGold : raid.gates[i].gold;
-                          }
-                          if (buyMore) {
-                            raidMoreCost += raid.gates[i].moreGold;
-                          }
-                        }
-                        const clearReward = raidClearRewards.find(r => r.raidName === raidName && r.gate === gateNum);
-                        if (clearReward) {
-                          for (const mat of clearReward.materials) {
-                            if (mat.itemId === 0 || mat.amount === 0) continue;
-                            amountMap[mat.itemId] = (amountMap[mat.itemId] || 0) + mat.amount;
-                          }
-                        }
-                        if (buyMore) {
-                          const moreReward = raidRewards.find(r => r.raidName === raidName && r.gate === gateNum);
-                          if (moreReward) {
-                            for (const mat of moreReward.materials) {
-                              if (mat.itemId === 0 || mat.amount === 0) continue;
-                              amountMap[mat.itemId] = (amountMap[mat.itemId] || 0) + mat.amount;
-                            }
-                          }
-                        }
-                      });
-
-                      // 더보기 비용은 귀속 골드에서 우선 차감 후 일반 골드에서 차감
-                      const baseFree = raidGoldSum - raidBoundSum;
-                      const boundDeduct = Math.min(raidBoundSum, raidMoreCost);
-                      const goldBound = raidBoundSum - boundDeduct;
-                      const goldFree = baseFree - (raidMoreCost - boundDeduct);
-
-                      const mats = Object.entries(amountMap)
-                        .filter(([, amt]) => amt > 0)
-                        .map(([id, amt]) => {
-                          const numId = Number(id);
-                          const info = itemIdInfoRef[numId];
-                          return {
-                            itemId: numId,
-                            name: info?.name || `재료#${id}`,
-                            image: info?.image || '/default-material.webp',
-                            amount: amt,
-                          };
-                        });
-
-                      if (mats.length > 0 || goldFree !== 0 || goldBound !== 0) {
-                        raidMats.push({
-                          raidName,
-                          groupName: getRaidGroupName(raidName),
-                          goldFree,
-                          goldBound,
-                          materials: mats,
-                        });
-                      }
-                    });
-
-                    // 카게·필보는 대표 캐릭터가 도는 콘텐츠라 수급량도 대표 칸에 붙인다 (카드 노출 칸과 일치)
-                    const isRepChar = char.name === representativeChar;
-                    const hasCommonChecked = isRepChar && Object.values(commonContent.checks).some(v => v);
-                    const hasSandReward = charState.sandOfTime;
-                    const hasAny = hasDailyMats || chaosNoData || guardianNoData || raidMats.length > 0 || hasCommonChecked || hasSandReward;
-
-                    // 재료 합산 (앱과 동일 — 골드 제외, 아이콘별 전체 합계를 맨 위 한 줄로 요약)
-                    const matTotalsMap = new Map<string, number>();
-                    const addMatTotal = (image: string, amount: number) => {
-                      if (!image || !amount) return;
-                      matTotalsMap.set(image, (matTotalsMap.get(image) || 0) + amount);
-                    };
-                    if (hasChaos) chaosReward.materials.forEach(mat => addMatTotal(mat.image, mat.daily * chaosChecks));
-                    if (hasGuardian) guardianReward.materials.forEach(mat => addMatTotal(mat.image, mat.daily * guardianChecks));
-                    if (charState.sandOfTime) {
-                      const stLv = charState.sandOfTimeLevel || 0;
-                      const stReward = getSandOfTimeRewards(char.itemLevel)[stLv];
-                      if (stReward && (stReward.gems !== 0 || stReward.stones !== 0)) {
-                        addMatTotal('/1fpqrjqghk.webp', stReward.gems * SAND_GEM_TO_LV1[eventTierOf(char.itemLevel)]);
-                        addMatTotal('/top-destiny-breakthrough-stone5.webp', stReward.stones);
-                        addMatTotal('/breath-lava5.webp', stReward.lavaBreath);
-                        addMatTotal('/breath-glacier5.webp', stReward.glacierBreath);
-                      }
-                    }
-                    raidMats.forEach(({ materials }) => materials.forEach(mat => addMatTotal(mat.image, mat.amount)));
-                    if (isRepChar) {
-                      COMMON_CONTENTS.forEach(content => {
-                        const checkedCount = Object.entries(commonContent.checks)
-                          .filter(([k, v]) => k.endsWith(`-${content.name}`) && v === true).length;
-                        if (checkedCount === 0) return;
-                        const rewards = COMMON_CONTENT_MATERIALS_BY_LEVEL[content.name]?.[chaosGateLevelTier];
-                        rewards?.filter(r => r.image && r.image !== '/gold.webp').forEach(r => addMatTotal(r.image!, r.amount * checkedCount));
-                      });
-                    }
-                    const matTotalsList = Array.from(matTotalsMap.entries()).map(([image, amount]) => ({ image, amount }));
-
-                    return (
-                      <div className={styles.sideMaterialSection}>
-                        {/* 모바일은 위 mobileMatsToggle이 색 헤더 역할을 하므로 중복 헤더 숨김(겹침 방지). 데스크톱만 표시 */}
-                        {isDesktop && <div className={styles.sideMaterialTitle}>주간 수급량</div>}
-                        {!hasAny && <div className={styles.sideMaterialEmpty}>레이드를 체크하면 수급량이 표시됩니다</div>}
-                        {matTotalsList.length > 0 && (
-                          <div className={`${styles.sideMaterialRow} ${styles.sideMaterialTotalRow}`}>
-                            <span className={styles.sideMaterialLabel}>합산</span>
-                            <div className={styles.sideMaterialItems}>
-                              {matTotalsList.map((item, mi) => (
-                                <div key={mi} className={styles.sideMaterialItem}>
-                                  <StaticIcon src={item.image} alt="" width={20} height={20} className={styles.matIcon2} />
-                                  <span className={styles.sideMatOp}>×</span>
-                                  <span className={styles.sideMatAmount}>
-                                    {Number.isInteger(item.amount) ? item.amount.toLocaleString() : item.amount.toLocaleString(undefined, { maximumFractionDigits: 1 })}
-                                  </span>
-                                </div>
-                              ))}
+                    </div>
+                {/* 모험가 의뢰 — 받은 보상을 골라 센다.
+                    왼쪽 '오늘 한 의뢰' 칸(기본 5, 프로필의 아르케 · 아제나를 켜면 금색 6 · 7칸)에 받은 보상 그림이 차례로 채워지고, 채워진 칸을 누르면 그 한 번이 취소된다.
+                    가운데 보상 목록은 누르면 한 번 추가. 오른쪽은 휴게 보너스 — 기본 0, 직접 넣은 값에서 의뢰를 체크할 때마다 1개씩 준다(5회까지, 자동 충전 없음) */}
+                {(() => {
+                  const savedCfg = cardRow2Config[char.name];
+                  const cfg = savedCfg?.some(id => LEGACY_ROW2_IDS.has(id)) ? undefined : savedCfg;
+                  if (cfg?.length && !cfg.includes('quest')) return null;
+                  const gameDayIdx = gameDayOfWeek === null ? null : WEEKLY_DAY_MAP[gameDayOfWeek];
+                  const picks: Record<string, number> = gameDayIdx === null ? {} : (charState.questPicks?.[gameDayIdx] || {});
+                  const total = questPickTotal(picks);
+                  const questMax = QUEST_DAILY + (arkeOn ? 1 : 0) + (azenaOn[char.name] ? 1 : 0);
+                  const slotCount = Math.max(questMax, total); // 축복을 끈 뒤에도 이미 체크한 칸은 보이게
+                  const full = total >= questMax;
+                  const grade = rewardGradeOf(char.combatPower);
+                  const rest = questRestTimeline(charState.questRest, questNormalCounts(charState.questPicks));
+                  const restUsed = gameDayIdx === null ? 0 : rest.used[gameDayIdx];
+                  const restLeft = gameDayIdx === null ? 0 : rest.start[gameDayIdx] - restUsed;
+                  // 받은 보상을 한 번에 한 칸씩 펼친다 (보상표 순서, 표에 없는 키는 뒤에 그림 없이)
+                  const done: { key: string; label: string; image: string; gold?: boolean }[] = [
+                    ...QUEST_REWARDS.flatMap(r => new Array(picks[r.key] || 0).fill(r)),
+                    ...Object.keys(picks).filter(k => !QUEST_REWARDS.some(r => r.key === k)).flatMap(k => new Array(picks[k] || 0).fill({ key: k, label: '의뢰', image: '' })),
+                  ];
+                  return (
+                    <div className={`${styles.pcSection} ${styles.questStrip}`}>
+                      {/* 왼쪽 — 윗줄: 이름 · 횟수 · 휴게 / 아랫줄: 오늘 한 의뢰 칸 */}
+                      <div className={styles.questLeft}>
+                        <div className={styles.questHead}>
+                          <span className={styles.pcLabel}>{QUEST_LABEL}</span>
+                          <span className={`${styles.questCount} ${total >= questMax ? styles.questCountDone : ''}`}>
+                            <b>{total}</b> / {questMax}
+                          </span>
+                          {gameDayIdx !== null && (
+                            <div className={styles.questRest} title="휴게 보너스 — 게임에 보이는 값을 − + 로 넣으면, 의뢰를 체크할 때마다 1개씩 줄어듭니다 (최대 10개)">
+                              <StaticIcon src="/rest-potion.webp" alt="휴게 보너스" width={20} height={20} />
+                              <button type="button" aria-label="휴게 보너스 줄이기" disabled={restLeft <= 0} onClick={() => setQuestRestNow(char.name, gameDayIdx, restLeft - QUEST_REST_STEP)}>−</button>
+                              <b>{restLeft}</b>
+                              <button type="button" aria-label="휴게 보너스 늘리기" disabled={restLeft >= QUEST_REST_MAX} onClick={() => setQuestRestNow(char.name, gameDayIdx, restLeft + QUEST_REST_STEP)}>+</button>
                             </div>
-                          </div>
-                        )}
-                        {hasChaos && (
-                          <div className={styles.sideMaterialRow}>
-                            <span className={styles.sideMaterialLabel}>{getChaosDungeonLabel(char.itemLevel) || (char.itemLevel >= 1730 ? '균열' : '전선')}</span>
-                            <div className={styles.sideMaterialItems}>
-                              {chaosReward.materials.map((mat, mi) => (
-                                <div key={mi} className={styles.sideMaterialItem}>
-                                  <StaticIcon src={mat.image} alt={mat.alt} width={20} height={20} className={styles.matIcon2} />
-                                  <span className={styles.sideMatOp}>×</span>
-                                  <span className={styles.sideMatAmount}>
-                                    {(() => { const v = mat.daily * chaosChecks; return Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 1 }); })()}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {hasGuardian && (
-                          <div className={styles.sideMaterialRow}>
-                            <span className={styles.sideMaterialLabel}>{getGuardianRaidLabel(char.itemLevel) || '가토'}</span>
-                            <div className={styles.sideMaterialItems}>
-                              {guardianReward.materials.map((mat, mi) => (
-                                <div key={mi} className={styles.sideMaterialItem}>
-                                  <StaticIcon src={mat.image} alt={mat.alt} width={20} height={20} className={styles.matIcon2} />
-                                  <span className={styles.sideMatOp}>×</span>
-                                  <span className={styles.sideMatAmount}>
-                                    {(() => { const v = mat.daily * guardianChecks; return Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 1 }); })()}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {chaosNoData && (
-                          <div className={styles.sideMaterialRow}>
-                            <span className={styles.sideMaterialLabel}>{getChaosDungeonLabel(char.itemLevel) || '전선'}</span>
-                            <span className={styles.sideMatNoData}>데이터 없음</span>
-                          </div>
-                        )}
-                        {guardianNoData && (
-                          <div className={styles.sideMaterialRow}>
-                            <span className={styles.sideMaterialLabel}>{getGuardianRaidLabel(char.itemLevel) || '가토'}</span>
-                            <span className={styles.sideMatNoData}>데이터 없음</span>
-                          </div>
-                        )}
-                        {charState.sandOfTime && (() => {
-                          const stLv = charState.sandOfTimeLevel || 0;
-                          const rewards = getSandOfTimeRewards(char.itemLevel);
-                          const stReward = rewards[stLv];
-                          if (!stReward || (stReward.gems === 0 && stReward.stones === 0)) return null;
-                          const gem1Equiv = stReward.gems * SAND_GEM_TO_LV1[eventTierOf(char.itemLevel)]; // 1730=2레벨 ×3, 1750·1770=3레벨 ×9
+                          )}
+                        </div>
+                        <div className={styles.questSlots}>
+                          {Array.from({ length: slotCount }, (_, i) => {
+                            const r = done[i];
+                            const bonus = i >= QUEST_DAILY; // 축복으로 늘어난 칸
+                            const cls = `${styles.questSlot} ${bonus ? styles.questSlotBonus : ''}`;
+                            if (!r) return <span key={i} className={cls} title={bonus ? '축복 추가 의뢰' : `${i + 1}번째 의뢰`}>{i + 1}</span>;
+                            return (
+                              <button
+                                key={i}
+                                type="button"
+                                className={`${cls} ${styles.questSlotOn}`}
+                                title={`${r.label} — 누르면 취소`}
+                                aria-label={`${r.label} 취소`}
+                                onClick={() => { if (gameDayIdx !== null) changeQuestPick(char.name, gameDayIdx, r.key, -1); }}
+                              >
+                                {r.image
+                                  ? <StaticIcon src={r.image} alt="" width={34} height={34} className={styles.questIcon} style={r.gold ? { filter: BOUND_GOLD_FILTER } : undefined} />
+                                  : '✓'}
+                                {i < restUsed && <StaticIcon src="/rest-potion.webp" alt="휴게 보너스 적용" width={18} height={18} className={styles.questSlotRest} />}
+                                <span className={styles.questSlotX} aria-hidden="true">×</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      {/* 오른쪽 — 보상 목록 6 × 2. 누르면 한 번 추가 */}
+                      <div className={styles.questRewards}>
+                        {QUEST_REWARDS.map(r => {
+                          const amountText = grade != null ? (r.texts?.[grade] ?? r.amounts[grade]?.toLocaleString()) : undefined;
                           return (
-                            <div className={styles.sideMaterialRow}>
-                              <span className={styles.sideMaterialLabel}>{eventTierOf(char.itemLevel)} 모래</span>
-                              <div className={styles.sideMaterialItems}>
-                                <div className={styles.sideMaterialItem}>
-                                  <StaticIcon src="/1fpqrjqghk.webp" alt="보석" width={20} height={20} className={styles.matIcon2} />
-                                  <span className={styles.sideMatOp}>×</span>
-                                  <span className={styles.sideMatAmount}>{gem1Equiv}</span>
-                                </div>
-                                <div className={styles.sideMaterialItem}>
-                                  <StaticIcon src="/top-destiny-breakthrough-stone5.webp" alt="위돌" width={20} height={20} className={styles.matIcon2} />
-                                  <span className={styles.sideMatOp}>×</span>
-                                  <span className={styles.sideMatAmount}>{stReward.stones}</span>
-                                </div>
-                                <div className={styles.sideMaterialItem}>
-                                  <StaticIcon src="/breath-lava5.webp" alt="용숨" width={20} height={20} className={styles.matIcon2} />
-                                  <span className={styles.sideMatOp}>×</span>
-                                  <span className={styles.sideMatAmount}>{stReward.lavaBreath}</span>
-                                </div>
-                                <div className={styles.sideMaterialItem}>
-                                  <StaticIcon src="/breath-glacier5.webp" alt="빙숨" width={20} height={20} className={styles.matIcon2} />
-                                  <span className={styles.sideMatOp}>×</span>
-                                  <span className={styles.sideMatAmount}>{stReward.glacierBreath}</span>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })()}
-                        {raidMats.map(({ raidName: rn, groupName: gn, goldFree: rFree, goldBound: rBound, materials: mats }) => (
-                          <div key={rn} className={styles.sideMaterialRow}>
-                            <span className={styles.sideMaterialLabel}>{raidGroupShortNames[gn] || gn}</span>
-                            <div className={styles.sideMaterialItems}>
-                              {mats.map((mat) => (
-                                <div key={mat.itemId} className={styles.sideMaterialItem}>
-                                  <StaticIcon src={mat.image} alt={mat.name} width={20} height={20} className={styles.matIcon2} />
-                                  <span className={styles.sideMatOp}>×</span>
-                                  <span className={styles.sideMatAmount}>{mat.amount.toLocaleString()}</span>
-                                </div>
-                              ))}
-                              {rFree !== 0 && (
-                                <div className={styles.sideMaterialItem} title="일반 골드">
-                                  <StaticIcon src="/gold.webp" alt="일반 골드" width={16} height={16} className={styles.matIcon2} />
-                                  <span className={rFree > 0 ? styles.sideMatGold : styles.sideMatGoldNeg}>{rFree.toLocaleString()}</span>
-                                </div>
-                              )}
-                              {rBound !== 0 && (
-                                <div className={styles.sideMaterialItem} title="귀속 골드">
-                                  <StaticIcon src="/gold.webp" alt="귀속 골드" width={16} height={16} className={styles.matIcon2} style={{ filter: BOUND_GOLD_FILTER }} />
-                                  <span className={rBound > 0 ? styles.sideMatGold : styles.sideMatGoldNeg} style={{ color: BOUND_GOLD_TEXT }}>{rBound.toLocaleString()}</span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                        {/* 공통 컨텐츠 재화 (대표 캐릭터만 — 카드가 노출되는 칸과 같다) */}
-                        {isRepChar && COMMON_CONTENTS.map(content => {
-                          const checkedCount = Object.entries(commonContent.checks)
-                            .filter(([k, v]) => k.endsWith(`-${content.name}`) && v === true).length;
-                          if (checkedCount === 0) return null;
-                          const levelRewards = COMMON_CONTENT_MATERIALS_BY_LEVEL[content.name];
-                          const rewards = levelRewards?.[chaosGateLevelTier];
-                          if (!rewards || rewards.length === 0) return null;
-                          const goldReward = rewards.find(r => r.image === '/gold.webp');
-                          const nonGoldRewards = rewards.filter(r => r.image !== '/gold.webp');
-                          return (
-                            <div key={content.name} className={styles.sideMaterialRow}>
-                              <span className={styles.sideMaterialLabel}>{content.level} {content.shortName}</span>
-                              <div className={styles.sideMaterialItems}>
-                                {nonGoldRewards.map((r, ri) => (
-                                  <div key={ri} className={styles.sideMaterialItem}>
-                                    {r.image ? (
-                                      <StaticIcon src={r.image} alt={r.label} width={20} height={20} className={styles.matIcon2} />
-                                    ) : (
-                                      <span className={styles.sideMatTextIcon}>{r.label}</span>
-                                    )}
-                                    <span className={styles.sideMatOp}>×</span>
-                                    <span className={styles.sideMatAmount}>
-                                      {(() => { const v = r.amount * checkedCount; return Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 1 }); })()}
-                                    </span>
-                                  </div>
-                                ))}
-                                {goldReward && (
-                                  <div className={styles.sideMaterialItem}>
-                                    <StaticIcon src="/gold.webp" alt="골드" width={16} height={16} className={styles.matIcon2} />
-                                    <span className={styles.sideMatGold}>{(goldReward.amount * checkedCount).toLocaleString()}</span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
+                            <button
+                              key={r.key}
+                              type="button"
+                              className={styles.questRewardBtn}
+                              disabled={gameDayIdx === null || full}
+                              title={amountText ? `${r.label} ${amountText}` : r.label}
+                              aria-label={`${r.label} 받음`}
+                              onClick={() => { if (gameDayIdx !== null) changeQuestPick(char.name, gameDayIdx, r.key, 1, questMax); }}
+                            >
+                              <StaticIcon src={r.image} alt="" width={32} height={32} className={styles.questIcon} style={r.gold ? { filter: BOUND_GOLD_FILTER } : undefined} />
+                            </button>
                           );
                         })}
                       </div>
-                    );
-                  })()}
-                  </>
-                  )}
-
-                  {/* 추가골드 + 총획득 — 접힘 상태에서도 항상 표시(앱과 동일) */}
-                  <div className={isDesktop || matsOpenChars.has(char.name) ? styles.sideGoldSection : `${styles.sideGoldSection} ${styles.sideGoldSectionCollapsed}`}>
-                    <div className={styles.sideGoldRow}>
-                      <span className={styles.sideGoldLabel}>추가획득</span>
-                      <span className={styles.sideGoldValue}>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          value={(charState.additionalGold ?? 0).toLocaleString()}
-                          onChange={(e) => {
-                            const num = parseInt(e.target.value.replace(/,/g, '')) || 0;
-                            updateAdditionalGold(char.name, num);
-                          }}
-                          className={styles.sideGoldInput}
-                          onClick={(e) => { e.stopPropagation(); (e.target as HTMLInputElement).select(); }}
-                        />G
-                      </span>
                     </div>
-                    <div className={styles.sideGoldRow}>
-                      <span className={styles.sideGoldLabel}>총 획득</span>
-                      <span className={styles.sideGoldTotal}>{charGold.toLocaleString()}G</span>
+                  );
+                })()}
                     </div>
-                    {charGold > 0 && (
-                      <div className={styles.sideGoldRow}>
-                        <span className={styles.sideGoldLabel} style={{ fontSize: '0.7rem', opacity: 0.85 }}>
-                          일반/귀속
-                        </span>
-                        <span className={styles.sideGoldValue} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem' }}>
-                            <Image src="/gold.webp" alt="일반" width={10} height={10} style={{ borderRadius: '2px' }} />
-                            {charFree.toLocaleString()}
-                          </span>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem', color: BOUND_GOLD_TEXT }}>
-                            <Image src="/gold.webp" alt="귀속" width={10} height={10} style={{ borderRadius: '2px', filter: BOUND_GOLD_FILTER }} />
-                            {charBound.toLocaleString()}
-                          </span>
-                        </span>
-                      </div>
-                    )}
+                    {/* 주간 수급량 — 간소화(2026-12-26): 레이드 · 주간 두 줄 오른쪽의 좁은 칸. 체크한 레이드의 재료 합계 + 골드(일반 · 귀속 · 추가 · 총).
+                        예전엔 카드 밖 옆 상자에 레이드별로 나눠 적었다 */}
+                    {char.itemLevel >= 1640 && (() => {
+                      // 체크한 관문의 클리어 보상 + (더보기를 산 레이드는) 더보기 보상을 재료별로 합친다
+                      const amountMap: Record<number, number> = {};
+                      Object.entries(charState.raids).forEach(([raidName, gates]) => {
+                        const buyMore = charState.raidMoreGoldExclude?.[raidName] === true;
+                        gates.forEach((checked, i) => {
+                          if (!checked) return;
+                          const gateNum = i + 1;
+                          const add = (materials: { itemId: number; amount: number }[] | undefined) => {
+                            for (const mat of materials || []) {
+                              if (mat.itemId === 0 || mat.amount === 0) continue;
+                              amountMap[mat.itemId] = (amountMap[mat.itemId] || 0) + mat.amount;
+                            }
+                          };
+                          add(raidClearRewards.find(r => r.raidName === raidName && r.gate === gateNum)?.materials);
+                          if (buyMore) add(raidRewards.find(r => r.raidName === raidName && r.gate === gateNum)?.materials);
+                        });
+                      });
+                      const mats = Object.entries(amountMap)
+                        .filter(([id, amt]) => amt > 0 && !!itemIdInfoRef[Number(id)])
+                        .map(([id, amt]) => ({ id, amount: amt, ...itemIdInfoRef[Number(id)] }));
+                      return (
+                        <aside className={styles.pcSupply}>
+                          <div className={styles.pcLabelRow}><span className={styles.pcLabel}>주간 수급량</span></div>
+                          {mats.length > 0 && (
+                            <div className={styles.pcMats}>
+                              {mats.map(m => (
+                                <span key={m.id} className={styles.pcGoldItem} title={m.name}>
+                                  <StaticIcon src={m.image} alt={m.name} width={22} height={22} className={styles.pcMatIcon} />
+                                  <b>{m.amount.toLocaleString()}</b>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          <div className={styles.pcGoldRow}>
+                            <span className={styles.pcGoldItem} title="일반 골드">
+                              <Image src="/gold.webp" alt="일반" width={18} height={18} />
+                              <b>{charFree.toLocaleString()}</b>
+                            </span>
+                            <span className={styles.pcGoldItem} title="귀속 골드" style={{ color: BOUND_GOLD_TEXT }}>
+                              <Image src="/gold.webp" alt="귀속" width={18} height={18} style={{ filter: BOUND_GOLD_FILTER }} />
+                              <b>{charBound.toLocaleString()}</b>
+                            </span>
+                          </div>
+                          <div className={styles.pcGoldTotal}>
+                            <span>총 획득</span>
+                            <span><b>{charGold.toLocaleString()}</b>G</span>
+                          </div>
+                        </aside>
+                      );
+                    })()}
+                    </div>
                   </div>
                 </div>
-              )}
-              {/* 1640 미만: 수급량 상자가 없으면 flex 래퍼에서 카드가 전폭으로 늘어나
-                  raidCard(aspect-ratio:1)까지 커진다 → 같은 폭을 차지하는 투명 자리채움으로 방지 */}
-              {char.itemLevel < 1640 && isDesktop && (
-                <div className={styles.dailySideBox} aria-hidden="true" style={{ visibility: 'hidden' }} />
-              )}
+              </div>
+
               </div>
               {/* 모바일 인-콘텐츠 광고 — 얇은 띠(320×100). 캐릭터 3명마다 1개, 최대 3자리(9명분).
                   캐릭터가 3명 미만이면 마지막 캐릭터 아래 1개. (2026-10-30: 300×250 을 2명마다 4자리까지
@@ -2892,14 +2558,27 @@ export default function MyPage() {
           </div>
         )}
 
+        {/* 원정대 맨 끝(데스크톱) — 골드 기록 차트(상단 골드 요약을 눌렀을 때와 같은 것) + 옆에 300×250 광고.
+            모바일은 차트가 위쪽 원정대 줄 아래에 이미 있다 */}
+        {isDesktop && characters.length > 0 && (
+          <div className={styles.endRow}>
+            <div className={styles.endChart}>
+              <WeeklyGoldChart
+                history={weeklyGoldHistory}
+                currentWeek={{ total: totalGold, free: totalGoldSplit.free, bound: totalGoldSplit.bound }}
+              />
+            </div>
+            <div className={styles.endAd}>
+              <DesktopBannerAd />
+            </div>
+          </div>
+        )}
 
         {/* 안내 문구 */}
         {characters.length > 0 && !isDemo && (
           <div className={styles.notice}>
             <p>매주 수요일 06:00 이후 첫 접속 시 이전 주 골드가 자동 저장됩니다.</p>
             <p>레이드 체크 후 상단의 '저장하기' 버튼을 눌러야 변경사항이 반영됩니다.</p>
-            <p>체크한 숙제는 날짜별 기록으로 남아 '달력'에서 과거 기록과 골드·재료 정산을 확인할 수 있으며, 저장 시 계정에 백업되어 앱과도 공유됩니다.</p>
-            <p>카오스게이트, 필드보스, 복주머니 등은 재료의 가치는 제외하고 획득하는 골드만 설정했습니다.</p>
             <p>아바타 변경이 안될 시 인게임에서 아바타 해제 → 영지 이동 → 아바타 재장착 → 영지 밖 이동 후 다시 시도해주세요.</p>
           </div>
         )}
@@ -3001,7 +2680,7 @@ export default function MyPage() {
                                   applyRaidEditList(raidEditChar.name, next);
                                 }}
                               >
-                                {diffLabel === r.name ? '단일' : diffLabel} <span className={styles.raidEditDiffLv}>{r.level}</span>
+                                {diffLabel === r.name ? '단일' : diffLabel} <span className={styles.raidEditDiffLv}>{r.power.toLocaleString('ko-KR')}</span>
                               </button>
                             );
                           })}
@@ -3060,252 +2739,179 @@ export default function MyPage() {
           );
         })()}
 
-        {/* 숙제 기록 달력 (원정대 1 — 앱과 동일 기록 공유) */}
-        {!isDemo && activeExpedition === 1 && characters.length > 0 && calendarOpen && (
-          <HomeworkCalendar
-            show={calendarOpen}
-            onClose={() => setCalendarOpen(false)}
-            log={activityLog}
-            todayKey={todayGameDateKey()}
-            characters={characters.map(c => ({ name: c.name, imageUrl: c.imageUrl }))}
-            initialChar={calendarChar}
-            maxLevel={maxCharLevel}
-          />
-        )}
-
-        {/* 캐릭터 등록 모달 (2단계) */}
-        {!isDemo && <Modal show={showRegisterModal} onHide={closeRegisterModal} centered size={registerStep === 2 ? 'lg' : undefined}>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              {registerStep === 1
-                ? `캐릭터 검색${activeExpedition > 1 ? ` (원정대 ${activeExpedition})` : ''}`
-                : `원정대${activeExpedition > 1 ? ` ${activeExpedition}` : ''} 선택 (${selectedCharNames.size}/6)`}
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            {registerStep === 1 ? (
-              <>
-                <Form.Group>
-                  <Form.Label>캐릭터 이름</Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="캐릭터 이름을 입력하세요"
-                    value={registerName}
-                    onChange={(e) => setRegisterName(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleSearchSiblings()}
-                  />
-                  <Form.Text className="text-muted">
-                    입력한 캐릭터의 원정대 전체가 검색됩니다.
-                  </Form.Text>
-                </Form.Group>
-              </>
-            ) : (
-              <>
-                {/* 선택된 캐릭터 (드래그로 순서 변경) */}
-                {selectedCharOrder.filter(n => selectedCharNames.has(n)).length > 0 && (
-                  <div className={styles.selectedList}>
-                    <div className={styles.selectedListTitle}>선택된 캐릭터 · 골드 획득 {selectedGoldNames.size}/{GOLD_CHAR_MAX} (지정 밖 캐릭터는 레이드 골드 전부 귀속)</div>
-                    {selectedCharOrder.filter(n => selectedCharNames.has(n)).map((name, idx) => {
+        {/* 캐릭터 등록 (2단계: 검색 → 구성) · 원정대 편집 — 같은 구성 화면(rosterEditor)을 쓴다 */}
+        {!isDemo && (() => {
+          const picked = selectedCharOrder.filter(n => selectedCharNames.has(n));
+          const others = allSiblings.filter(c => !selectedCharNames.has(c.name));
+          // 구성 화면 — 왼쪽: 숙제에 올릴 캐릭터(순서 · 골드 · 대표 · 빼기), 오른쪽: 원정대의 나머지 캐릭터(누르면 추가)
+          const rosterEditor = (
+            <div className={styles.rosterCols}>
+              <section className={styles.rosterCol}>
+                <div className={styles.rosterColHead}>
+                  <b>숙제 캐릭터</b>
+                  <span>{picked.length}명</span>
+                  <span className={styles.rosterGoldCount}>
+                    <Image src="/gold.webp" alt="" width={14} height={14} />
+                    골드 {selectedGoldNames.size}/{GOLD_CHAR_MAX}
+                  </span>
+                </div>
+                {picked.length === 0 ? (
+                  <div className={styles.rosterEmpty}>오른쪽에서 캐릭터를 눌러 추가하세요</div>
+                ) : (
+                  <div className={styles.rosterList}>
+                    {picked.map((name, idx) => {
                       const char = allSiblings.find(c => c.name === name);
                       if (!char) return null;
                       const isRep = selectedRepChar === name;
+                      const isGold = selectedGoldNames.has(name);
                       return (
-                        <div
-                          key={`${idx}-${name}`}
-                          className={`${styles.selectedItem} ${isRep ? styles.selectedRep : ''}`}
-                        >
-                          <button className={styles.orderArrowBtn} onClick={() => moveCharOrder(name, -1)} disabled={idx === 0}>▲</button>
-                          <button className={styles.orderArrowBtn} onClick={() => moveCharOrder(name, 1)} disabled={idx === selectedCharOrder.filter(n => selectedCharNames.has(n)).length - 1}>▼</button>
-                          <span className={styles.selectedNum}>{idx + 1}</span>
-                          <div className={styles.selectInfo}>
-                            <span className={styles.selectName}>{char.name}</span>
-                            <span className={styles.selectDetails}>{char.class} · Lv.{char.itemLevel.toFixed(0)}</span>
-                          </div>
+                        <div key={name} className={styles.rosterRow}>
+                          <span className={styles.rosterMove}>
+                            <button type="button" onClick={() => moveCharOrder(name, -1)} disabled={idx === 0} aria-label="위로">▲</button>
+                            <button type="button" onClick={() => moveCharOrder(name, 1)} disabled={idx === picked.length - 1} aria-label="아래로">▼</button>
+                          </span>
+                          <span className={styles.rosterNum}>{idx + 1}</span>
+                          <span className={styles.rosterInfo}>
+                            <b>{char.name}</b>
+                            <small>{char.class} · Lv.{char.itemLevel.toFixed(0)}</small>
+                          </span>
                           <button
-                            className={`${styles.orderRepBtn} ${selectedGoldNames.has(name) ? styles.orderGoldActive : ''}`}
+                            type="button"
+                            className={`${styles.rosterChip} ${isGold ? styles.rosterChipGold : ''}`}
                             onClick={() => toggleGoldChar(name)}
-                            disabled={!selectedGoldNames.has(name) && selectedGoldNames.size >= GOLD_CHAR_MAX}
-                            title={selectedGoldNames.has(name) ? '골드 획득 캐릭터' : '골드 지정 밖 — 레이드 골드 전부 귀속'}
-                          >골드</button>
+                            disabled={!isGold && selectedGoldNames.size >= GOLD_CHAR_MAX}
+                            aria-pressed={isGold}
+                            title={isGold ? '골드 획득 캐릭터' : '골드 지정 밖 — 레이드 골드 전부 귀속'}
+                          >
+                            <Image src="/gold.webp" alt="" width={15} height={15} style={isGold ? undefined : { filter: 'grayscale(1)', opacity: 0.5 }} />
+                            골드
+                          </button>
                           <button
-                            className={`${styles.orderRepBtn} ${isRep ? styles.orderRepActive : ''}`}
+                            type="button"
+                            className={`${styles.rosterChip} ${isRep ? styles.rosterChipRep : ''}`}
                             onClick={() => setSelectedRepChar(isRep ? '' : name)}
-                          >대표</button>
-                          <button className={styles.removeCharBtn} onClick={() => toggleCharacterSelection(name)}>✕</button>
+                            aria-pressed={isRep}
+                          >
+                            대표
+                          </button>
+                          <button type="button" className={styles.rosterRemove} onClick={() => toggleCharacterSelection(name)} aria-label={`${char.name} 빼기`} title="숙제에서 빼기">×</button>
                         </div>
                       );
                     })}
                   </div>
                 )}
-                {/* 추가 가능한 캐릭터 */}
-                <div className={styles.characterSelectGrid}>
-                  {allSiblings.filter(c => !selectedCharNames.has(c.name)).map((char) => {
-                    const tooLow = char.itemLevel < 1640;
-                    const canSelect = !tooLow;
-                    return (
-                      <div
-                        key={char.name}
-                        className={`${styles.characterSelectItem} ${!canSelect ? styles.disabled : ''}`}
-                        onClick={() => canSelect && toggleCharacterSelection(char.name)}
-                      >
-                        <div className={styles.selectCheckbox}>+</div>
-                        <div className={styles.selectInfo}>
-                          <span className={styles.selectName}>{char.name}</span>
-                          <span className={styles.selectDetails}>{char.class} · Lv.{char.itemLevel.toFixed(0)}{tooLow && ' (1640 미만)'}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-            {registerError && (
-              <Alert variant="danger" className="mt-3 mb-0">
-                {registerError}
-              </Alert>
-            )}
-          </Modal.Body>
-          <Modal.Footer>
-            {registerStep === 1 ? (
-              <>
-                <Button variant="secondary" size="sm" onClick={closeRegisterModal}>
-                  취소
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleSearchSiblings}
-                  disabled={isSearching || !registerName.trim()}
-                >
-                  {isSearching ? <Spinner animation="border" size="sm" /> : '검색'}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button variant="secondary" size="sm" onClick={() => setRegisterStep(1)}>
-                  뒤로
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleRegister}
-                  disabled={isRegistering || selectedCharNames.size === 0}
-                >
-                  {isRegistering ? <Spinner animation="border" size="sm" /> : `${selectedCharNames.size}개 캐릭터 등록`}
-                </Button>
-              </>
-            )}
-          </Modal.Footer>
-        </Modal>}
+                <p className={styles.rosterNote}>골드로 지정하지 않은 캐릭터는 레이드 골드가 전부 귀속으로 계산됩니다.</p>
+              </section>
 
-        {/* 원정대 편집 모달 */}
-        {!isDemo && <Modal show={showEditModal} onHide={() => setShowEditModal(false)} centered size="lg">
-          <Modal.Header closeButton>
-            <Modal.Title>원정대{activeExpedition > 1 ? ` ${activeExpedition}` : ''} 편집 ({selectedCharNames.size}명 · 골드 {selectedGoldNames.size}/{GOLD_CHAR_MAX})</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-              <small className="text-muted">게임에서 캐릭터를 지우거나 새로 만들었다면 원정대를 갱신하세요.</small>
-              <Button variant="outline-primary" size="sm" onClick={handleRefreshRoster} disabled={isRefreshingRoster} style={{ whiteSpace: 'nowrap' }}>
-                {isRefreshingRoster ? <Spinner animation="border" size="sm" /> : '원정대 갱신'}
-              </Button>
+              <section className={styles.rosterCol}>
+                <div className={styles.rosterColHead}>
+                  <b>원정대 캐릭터</b>
+                  <span>{others.length}명</span>
+                </div>
+                {others.length === 0 ? (
+                  <div className={styles.rosterEmpty}>모든 캐릭터를 추가했습니다</div>
+                ) : (
+                  <div className={styles.rosterList}>
+                    {others.map((char) => {
+                      const tooLow = char.itemLevel < 1640;
+                      return (
+                        <button
+                          key={char.name}
+                          type="button"
+                          className={`${styles.rosterRow} ${styles.rosterAddRow}`}
+                          onClick={() => toggleCharacterSelection(char.name)}
+                          disabled={tooLow}
+                        >
+                          <span className={styles.rosterAdd} aria-hidden="true">+</span>
+                          <span className={styles.rosterInfo}>
+                            <b>{char.name}</b>
+                            <small>{char.class} · Lv.{char.itemLevel.toFixed(0)}{tooLow && ' (1640 미만)'}</small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
             </div>
-            {rosterMessage && <Alert variant="info" className="py-2 px-3 small">{rosterMessage}</Alert>}
-            {allSiblings.length === 0 ? (
-              <div className="text-center py-4">
-                <p className="text-muted mb-0">
-                  원정대 정보가 없습니다. 캐릭터를 다시 등록해주세요.
-                </p>
-              </div>
-            ) : (
-              <>
-                {selectedCharOrder.filter(n => selectedCharNames.has(n)).length > 0 && (
-                  <div className={styles.selectedList}>
-                    <div className={styles.selectedListTitle}>선택된 캐릭터 · 골드 획득 {selectedGoldNames.size}/{GOLD_CHAR_MAX} (지정 밖 캐릭터는 레이드 골드 전부 귀속)</div>
-                    {selectedCharOrder.filter(n => selectedCharNames.has(n)).map((name, idx) => {
-                      const char = allSiblings.find(c => c.name === name);
-                      if (!char) return null;
-                      const isRep = selectedRepChar === name;
-                      return (
-                        <div
-                          key={`${idx}-${name}`}
-                          className={`${styles.selectedItem} ${isRep ? styles.selectedRep : ''}`}
-                        >
-                          <button className={styles.orderArrowBtn} onClick={() => moveCharOrder(name, -1)} disabled={idx === 0}>▲</button>
-                          <button className={styles.orderArrowBtn} onClick={() => moveCharOrder(name, 1)} disabled={idx === selectedCharOrder.filter(n => selectedCharNames.has(n)).length - 1}>▼</button>
-                          <span className={styles.selectedNum}>{idx + 1}</span>
-                          <div className={styles.selectInfo}>
-                            <span className={styles.selectName}>{char.name}</span>
-                            <span className={styles.selectDetails}>{char.class} · Lv.{char.itemLevel.toFixed(0)}</span>
-                          </div>
-                          <button
-                            className={`${styles.orderRepBtn} ${selectedGoldNames.has(name) ? styles.orderGoldActive : ''}`}
-                            onClick={() => toggleGoldChar(name)}
-                            disabled={!selectedGoldNames.has(name) && selectedGoldNames.size >= GOLD_CHAR_MAX}
-                            title={selectedGoldNames.has(name) ? '골드 획득 캐릭터' : '골드 지정 밖 — 레이드 골드 전부 귀속'}
-                          >골드</button>
-                          <button
-                            className={`${styles.orderRepBtn} ${isRep ? styles.orderRepActive : ''}`}
-                            onClick={() => setSelectedRepChar(isRep ? '' : name)}
-                          >대표</button>
-                          <button className={styles.removeCharBtn} onClick={() => toggleCharacterSelection(name)}>✕</button>
-                        </div>
-                      );
-                    })}
-                  </div>
+          );
+          const expLabel = activeExpedition > 1 ? ` ${activeExpedition}` : '';
+          return (
+            <>
+              <Sheet
+                open={showRegisterModal}
+                onClose={closeRegisterModal}
+                wide={registerStep === 2}
+                title={registerStep === 1 ? `캐릭터 등록${activeExpedition > 1 ? ` · 원정대 ${activeExpedition}` : ''}` : `원정대${expLabel} 구성`}
+                footer={registerStep === 1 ? (
+                  <>
+                    <span className={styles.sheetFootSpace} />
+                    <button type="button" className={styles.sheetBtn} onClick={closeRegisterModal}>취소</button>
+                    <button type="button" className={`${styles.sheetBtn} ${styles.sheetBtnPrimary}`} onClick={handleSearchSiblings} disabled={isSearching || !registerName.trim()}>
+                      {isSearching ? <Spinner animation="border" size="sm" /> : '검색'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className={styles.sheetBtn} onClick={() => setRegisterStep(1)}>뒤로</button>
+                    <span className={styles.sheetFootSpace} />
+                    <button type="button" className={`${styles.sheetBtn} ${styles.sheetBtnPrimary}`} onClick={handleRegister} disabled={isRegistering || selectedCharNames.size === 0}>
+                      {isRegistering ? <Spinner animation="border" size="sm" /> : `${selectedCharNames.size}명 등록`}
+                    </button>
+                  </>
                 )}
-                <div className={styles.characterSelectGrid}>
-                  {allSiblings.filter(c => !selectedCharNames.has(c.name)).map((char) => {
-                    const tooLow = char.itemLevel < 1640;
-                    const canSelect = !tooLow;
-                    return (
-                      <div
-                        key={char.name}
-                        className={`${styles.characterSelectItem} ${!canSelect ? styles.disabled : ''}`}
-                        onClick={() => canSelect && toggleCharacterSelection(char.name)}
-                      >
-                        <div className={styles.selectCheckbox}>+</div>
-                        <div className={styles.selectInfo}>
-                          <span className={styles.selectName}>{char.name}</span>
-                          <span className={styles.selectDetails}>{char.class} · Lv.{char.itemLevel.toFixed(0)}{tooLow && ' (1640 미만)'}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </Modal.Body>
-          <Modal.Footer className="d-flex justify-content-between">
-            <Button
-              variant="outline-danger"
-              size="sm"
-              onClick={handleDeleteExpedition}
-              disabled={isRegistering}
-            >
-              원정대 삭제
-            </Button>
-            <div className="d-flex gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setShowEditModal(false)}>
-                취소
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleEditSave}
-                disabled={isRegistering || selectedCharNames.size === 0 || allSiblings.length === 0}
               >
-                {isRegistering ? <Spinner animation="border" size="sm" /> : '저장'}
-              </Button>
-            </div>
-          </Modal.Footer>
-        </Modal>}
+                {registerStep === 1 ? (
+                  <label className={styles.sheetField}>
+                    <span>캐릭터 이름</span>
+                    <input
+                      type="text"
+                      placeholder="캐릭터 이름을 입력하세요"
+                      value={registerName}
+                      autoFocus
+                      onChange={(e) => setRegisterName(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSearchSiblings()}
+                    />
+                    <small>입력한 캐릭터의 원정대 전체가 검색됩니다.</small>
+                  </label>
+                ) : rosterEditor}
+                {registerError && <div className={styles.sheetError}>{registerError}</div>}
+              </Sheet>
+
+              <Sheet
+                open={showEditModal}
+                onClose={() => setShowEditModal(false)}
+                wide
+                title={`원정대${expLabel} 편집`}
+                meta={
+                  <button type="button" className={styles.sheetBtn} onClick={handleRefreshRoster} disabled={isRefreshingRoster} title="게임에서 캐릭터를 지우거나 새로 만들었다면 원정대를 갱신하세요">
+                    {isRefreshingRoster ? <Spinner animation="border" size="sm" /> : '원정대 갱신'}
+                  </button>
+                }
+                footer={
+                  <>
+                    <button type="button" className={`${styles.sheetBtn} ${styles.sheetBtnDanger}`} onClick={handleDeleteExpedition} disabled={isRegistering}>원정대 삭제</button>
+                    <span className={styles.sheetFootSpace} />
+                    <button type="button" className={styles.sheetBtn} onClick={() => setShowEditModal(false)}>취소</button>
+                    <button type="button" className={`${styles.sheetBtn} ${styles.sheetBtnPrimary}`} onClick={handleEditSave} disabled={isRegistering || selectedCharNames.size === 0 || allSiblings.length === 0}>
+                      {isRegistering ? <Spinner animation="border" size="sm" /> : '저장'}
+                    </button>
+                  </>
+                }
+              >
+                {rosterMessage && <div className={styles.sheetInfo}>{rosterMessage}</div>}
+                {allSiblings.length === 0
+                  ? <div className={styles.rosterEmpty}>원정대 정보가 없습니다. 캐릭터를 다시 등록해주세요.</div>
+                  : rosterEditor}
+              </Sheet>
+            </>
+          );
+        })()}
 
         {/* 닉네임 미설정 시 모달 */}
         {!isDemo && userProfile && !userProfile.nickname && <NicknameModal />}
 
       </Container>
-      {valueInfo && <ContentValueModal target={valueInfo} onClose={closeValueInfo} />}
     </div>
   );
 }

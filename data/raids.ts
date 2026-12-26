@@ -6,6 +6,7 @@ import { RAID_TABLE } from './rewardTable';
 const ALL_RAIDS = RAID_TABLE.map((entry) => ({
   name: entry.name,
   level: entry.level,
+  power: entry.power ?? 0, // 입장 최소 전투력
   image: entry.image,
   gates: entry.gates.map((g) => ({
     gate: g.gate,

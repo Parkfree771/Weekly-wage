@@ -1,6 +1,7 @@
 import { useTheme } from './ThemeProvider';
 import { useMemo, useCallback, useContext, useState, useEffect, Fragment, ReactNode } from 'react';
 import Image from 'next/image';
+import { iconBgStyle } from './ItemSelector';
 import { Card, Spinner } from 'react-bootstrap';
 import { ComposedChart, Line, Area, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea } from 'recharts';
 import { yAxisWidth } from '@/lib/axis-label-width';
@@ -327,7 +328,7 @@ const CANDLE_MIN_HALF_RANGE = 0.2;
 
 export default function CompactPriceChart({ selectedItem, history, loading, categoryStyle, hidePeriodButtons = false, fillHeight = false }: CompactPriceChartProps) {
   const { theme } = useTheme();
-  const { selectedPeriod, setSelectedPeriod, eventRangeActive, filteredHistory, comparisonData, activeReferenceLines, showEventDots, toggleEventDots, showWednesdayDots, toggleWednesdayDots, showRegularDots, toggleRegularDots, showComparisonLine, toggleComparisonLine, wonMode, toggleWonMode, openChartSettings, chartMode, setChartMode } = useContext(PriceContext);
+  const { selectedPeriod, setSelectedPeriod, eventRangeActive, filteredHistory, comparisonData, activeReferenceLines, showEventDots, toggleEventDots, showWednesdayDots, toggleWednesdayDots, showRegularDots, toggleRegularDots, showComparisonLine, toggleComparisonLine, wonMode, toggleWonMode, tuneExchange, tuneMode, tuneIndex, openChartSettings, chartMode, setChartMode } = useContext(PriceContext);
 
   // 이벤트 대비 카드로 구간을 잡은 동안에는 어떤 기간 버튼도 켜 두지 않는다 —
   // 차트가 보여 주는 구간과 켜진 버튼이 다르면 무엇이 적용됐는지 알 수 없다.
@@ -368,7 +369,8 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
   // 현재 아이템의 커스텀 가격선
   const currentCustomLines = selectedItem ? customPriceLines[selectedItem.id] : undefined;
   // 차트에 그리는 가격선 — 골드로 입력한 값이라 원화 환산 중에는 숨긴다
-  const chartCustomLines = wonMode ? undefined : currentCustomLines;
+  // 원화 · 조율석 교환가로 볼 때는 값의 단위가 달라 내가 그어 둔 가격선을 숨긴다
+  const chartCustomLines = wonMode || tuneMode ? undefined : currentCustomLines;
 
   // 가격선 저장
   const savePriceLines = () => {
@@ -404,7 +406,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
   // 데스크톱은 차트 위 도구 줄에서, 그 밖(모바일·태블릿)은 아래 막대의 칩에서 고른다.
   // 받아 온 일봉은 종목 id 와 같이 둔다 — 종목을 바꾼 직후 앞 종목의 봉이 잠깐 그려지지 않게.
   const [candleData, setCandleData] = useState<{ id: string; list: Candle[] } | null>(null);
-  const canCandle = !!selectedItem && CANDLE_ITEM_IDS.has(selectedItem.id) && !wonMode;
+  const canCandle = !!selectedItem && CANDLE_ITEM_IDS.has(selectedItem.id) && !wonMode && !tuneMode;
   const wantCandle = canCandle && chartMode === 'candle';
   const candles = useMemo(
     () => (selectedItem && candleData?.id === selectedItem.id ? candleData.list : []),
@@ -1428,6 +1430,19 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
     );
   };
 
+  // 조율석 교환가 보기 — 아이템 목록에서 조율석을 고르면 머리부의 그림 · 이름 · 설명이 그 조율석으로 바뀐다
+  const tuneOn = tuneMode && !!tuneExchange && tuneIndex !== null;
+  const tunePick = tuneIndex ?? 0;
+  const headerIcon = tuneOn && tuneExchange ? tuneExchange.images[tunePick] : (selectedItem?.icon ? smallIcon(selectedItem.icon) : '');
+  const headerName = tuneOn && tuneExchange ? tuneExchange.stones[tunePick] : (selectedItem?.displayName || selectedItem?.name || '');
+  const headerNote = tuneOn && tuneExchange ? (
+    <>
+      <b style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
+        {tuneExchange.sourceName} {tuneExchange.cost.toLocaleString('ko-KR')}개 = 조율석 1개
+      </b>
+      {` · 주간 ${tuneExchange.weeklyLimit}회`}
+    </>
+  ) : null;
   if (!selectedItem) {
     return (
       <div className="text-center py-5">
@@ -1446,7 +1461,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
           <div className="d-flex align-items-center gap-2" style={{ flex: '1' }}>
             {selectedItem.icon && (
               <Image
-                src={smallIcon(selectedItem.icon)}
+                src={headerIcon}
                 alt={selectedItem.name}
                 width={48}
                 height={48}
@@ -1457,6 +1472,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                 }}
                 style={{
                   borderRadius: '8px',
+                  ...(tuneOn ? iconBgStyle(headerIcon) : {}),
                   border: `2px solid ${selectedItem.iconBorderColor || chartColor}`,
                   boxShadow: `0 2px 8px ${selectedItem.iconBorderColor ? selectedItem.iconBorderColor + '33' : chartColor + '33'}`
                 }}
@@ -1489,10 +1505,10 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                 ) : (
                   <>
                     <h5 className="mb-0" style={{ fontWeight: '700', color: chartColor }}>
-                      <ColoredItemName name={selectedItem.displayName || selectedItem.name} />
+                      <ColoredItemName name={headerName} />
                     </h5>
                     <small style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
-                      {selectedItem.type === 'market' ? '거래소' : '경매장'}{bundleNote}
+                      {headerNote ?? <>{selectedItem.type === 'market' ? '거래소' : '경매장'}{bundleNote}</>}
                     </small>
                   </>
                 )}
@@ -1580,7 +1596,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
           <div className="d-flex align-items-center" style={{ gap: '10px', minWidth: 0 }}>
             {selectedItem.icon && (
               <Image
-                src={smallIcon(selectedItem.icon)}
+                src={headerIcon}
                 alt={selectedItem.name}
                 width={46}
                 height={46}
@@ -1593,6 +1609,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                   flexShrink: 0,
                   height: '46px',
                   borderRadius: '8px',
+                  ...(tuneOn ? iconBgStyle(headerIcon) : {}),
                   border: `2px solid ${selectedItem.iconBorderColor || chartColor}`,
                   boxShadow: `0 2px 6px ${selectedItem.iconBorderColor ? selectedItem.iconBorderColor + '33' : chartColor + '33'}`
                 }}
@@ -1625,10 +1642,10 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                 ) : (
                   <>
                     <h6 className="mb-0" style={{ fontWeight: '700', color: chartColor, fontSize: '1rem', lineHeight: '1.3', wordBreak: 'keep-all', whiteSpace: 'pre-line' }}>
-                      <ColoredItemName name={selectedItem.displayName || selectedItem.name} />
+                      <ColoredItemName name={headerName} />
                     </h6>
                     <small style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                      {selectedItem.type === 'market' ? '거래소' : '경매장'}{bundleNote}
+                      {headerNote ?? <>{selectedItem.type === 'market' ? '거래소' : '경매장'}{bundleNote}</>}
                     </small>
                   </>
                 )}

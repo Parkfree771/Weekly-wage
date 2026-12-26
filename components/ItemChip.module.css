@@ -100,3 +100,23 @@
   border-radius: 4px;
   background: var(--bg-secondary);
 }
+
+/* 작은 줄 — 부모 아이템에 딸린 줄(조율석). 그림 칸과 글자를 한 단계 줄인다 */
+.small {
+  gap: 10px;
+}
+
+.small .iconTile {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+}
+
+.small .iconTile img {
+  border-radius: 8px;
+}
+
+.small .text {
+  gap: 3px;
+  font-size: 0.9em;
+}

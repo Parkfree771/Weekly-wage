@@ -1,7 +1,7 @@
 'use client';
 
 import { ItemCategory, TrackedItem, TRACKED_ITEMS, getItemsByCategory, RefineAdditionalSubCategory, REFINE_ADDITIONAL_SUBCATEGORIES, getItemsBySubCategory } from '@/lib/items-to-track';
-import React, { useMemo, useState, useContext, useEffect } from 'react';
+import React, { Fragment, useMemo, useState, useContext, useEffect } from 'react';
 import { useTheme } from './ThemeProvider';
 import { Offcanvas } from 'react-bootstrap';
 import { PriceContext, PeriodOption } from './PriceComparisonStats';
@@ -46,6 +46,7 @@ export const chipIcon = (item: TrackedItem) => {
 export const iconBgStyle = (icon?: string): React.CSSProperties | undefined =>
   icon === ENGRAVING_BOOK ? { background: ENGRAVING_BG }
     : icon?.startsWith(SEONGHWI_PLAIN) ? { background: JEWEL_BG.ancient }
+    : icon?.startsWith('/growth/tune_') ? { background: JEWEL_BG.ancient } // 고대 조율석
     : icon?.startsWith(GEM_PLAIN_DIR) ? { background: GEM_BG }
     : radianceBg(icon);
 const radianceBg = (icon?: string): React.CSSProperties | undefined => {
@@ -228,11 +229,11 @@ export function sortByPriceDesc(items: TrackedItem[], quotes: Record<string, Ite
 }
 
 // 아이템 버튼 내용 — 아이콘 | 이름 / 현재가·등락 배지. label 을 주면 이름 자리를 그걸로 그린다(악세 옵션 색칠 등).
-export function ItemChipBody({ item, quote, label }: { item: TrackedItem; quote?: ItemQuote; label?: React.ReactNode }) {
+export function ItemChipBody({ item, quote, label, small }: { item: TrackedItem; quote?: ItemQuote; label?: React.ReactNode; small?: boolean }) {
   const dir = !quote ? null : quote.change > 0.1 ? 'up' : quote.change < -0.1 ? 'down' : 'flat';
   const icon = chipIcon(item);
   return (
-    <span className={chipStyles.body}>
+    <span className={`${chipStyles.body} ${small ? chipStyles.small : ''}`}>
       {icon && (
         <span className={chipStyles.iconTile} style={iconBgStyle(icon)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -291,7 +292,7 @@ export default function ItemSelector({
   itemQuotes,
 }: ItemSelectorProps) {
   const { theme } = useTheme();
-  const { isGridView, onToggleGridView, selectedPeriod, setSelectedPeriod, eventRangeActive } = useContext(PriceContext);
+  const { isGridView, onToggleGridView, selectedPeriod, setSelectedPeriod, eventRangeActive, tuneExchange, tuneIndex, tuneMode, selectTune } = useContext(PriceContext);
   const catVars = (cat: ChartCategory) => {
     const cs = styleOf(cat);
     return {
@@ -491,13 +492,16 @@ export default function ItemSelector({
           {(bottomSheetCategory !== 'refine_additional' || bottomSheetSubCategory) && (
             <div className={mStyles.grid}>
               {bottomSheetItems.map((item) => {
-                const isSelected = selectedItem.id === item.id && selectedCategory === bottomSheetCategory;
+                const isCurrent = selectedItem.id === item.id && selectedCategory === bottomSheetCategory;
+                const isSelected = isCurrent && !tuneMode;
+                // 파괴석 · 수호석을 고르면 바로 뒤에 바꿀 수 있는 조율석 2개가 따라 나온다 (교환 비율로 매긴 값)
+                const subExchange = isCurrent && !isGridView ? tuneExchange : null;
                 return (
+                  <Fragment key={item.id}>
                   <button
-                    key={item.id}
                     type="button"
                     className={`${mStyles.item} ${isSelected ? mStyles.itemActive : ''}`}
-                    onClick={() => handleBottomSheetItemSelect(item)}
+                    onClick={() => { selectTune(null); handleBottomSheetItemSelect(item); }}
                     aria-pressed={isSelected}
                   >
                     {/* 모바일은 좁아 가격·등락까지 넣으면 잘린다 — 아이콘 + 이름만. 시세는 위 차트 머리에 나온다 */}
@@ -507,6 +511,20 @@ export default function ItemSelector({
                     )}
                     <ColoredItemName name={item.name} />
                   </button>
+                  {subExchange && subExchange.stones.map((stone, i) => (
+                    <button
+                      key={stone}
+                      type="button"
+                      className={`${mStyles.item} ${tuneIndex === i ? mStyles.itemActive : ''}`}
+                      onClick={() => selectTune(i)}
+                      aria-pressed={tuneIndex === i}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img className={mStyles.itemIcon} src={subExchange.images[i]} alt="" loading="lazy" decoding="async" style={iconBgStyle(subExchange.images[i])} />
+                      {stone}
+                    </button>
+                  ))}
+                  </Fragment>
                 );
               })}
               {bottomSheetCategory === 'favorite' && (

@@ -7,8 +7,8 @@ import NextImage from 'next/image';
 import styles from './WeeklyGoldChart.module.css';
 import { WeeklyGoldRecord, getThisWeekWednesday6AM, getCurrentWeekStart } from '@/types/user';
 
-const ACCENT = '#ca8a04'; // 골드 차트 강조 — 노란 골드 계열 (선택 막대 라벨)
-const BOUND_GOLD_FILTER = 'hue-rotate(280deg) saturate(1.0)';
+const ACCENT = 'var(--text-primary)'; // 선택 막대 라벨
+const BOUND_GOLD_FILTER = 'hue-rotate(280deg) saturate(1.0)'; // 귀속 골드 그림(분홍) — 사이트 공통
 
 // 차트 축·막대 라벨 (만 단위 축약)
 const fmtMan = (v: number) => (Math.abs(v) >= 10000 ? `${(v / 10000).toFixed(1).replace(/\.0$/, '')}만` : v.toLocaleString());
@@ -22,13 +22,14 @@ const niceCeil = (v: number) => {
   return nice * pow;
 };
 
-// 차트 전용 색 — 앱과 동일
-const CHART_FREE = '#eab308';    // 유통 — 노란 골드 (골드 아이콘과 같은 계열)
-const CHART_BOUND = '#e879f9';   // 귀속 — 분홍 골드 (BOUND_GOLD_TEXT 와 동일)
-const CHART_UNSPLIT = '#9ca3af'; // 유통/귀속 분리 기록이 없는 옛 주
-const CHART_PLOT_H = 150;        // 막대 영역 높이 (앱과 동일)
+// 차트 색 — 사이트 팔레트 그대로 한 가지 색의 진하기로만 나눈다 (2026-12-26, 노랑 · 분홍 폐기).
+//   유통 = 본문 검정(다크에서는 밝은 회색) / 귀속 = 같은 색 34% / 분리 기록 없는 옛 주 = 같은 색 16%
+const CHART_FREE = 'var(--text-primary)';
+const CHART_BOUND = 'color-mix(in srgb, var(--text-primary) 34%, transparent)';
+const CHART_UNSPLIT = 'color-mix(in srgb, var(--text-primary) 16%, transparent)';
+const CHART_PLOT_H = 220;                 // 막대 영역 높이
 const CHART_HEADROOM = 10;       // 막대 위 여유
-const CHART_TIP_W = 136;         // 막대 툴팁 폭
+const CHART_TIP_W = 150;         // 막대 툴팁 폭
 
 type ChartPeriod = 'week' | 'month' | 'year' | 'all';
 const CHART_PERIODS: Array<[ChartPeriod, string]> = [
@@ -159,30 +160,28 @@ export default function WeeklyGoldChart({ history, currentWeek }: Props) {
   const { buckets, niceMax, avg, heroTotal, heroFree, heroBound, navLabel, canBack } = goldChart;
   const scale = CHART_PLOT_H / niceMax;
   const n = buckets.length;
-  const barW = n <= 6 ? 24 : n <= 8 ? 20 : 14;
+  const barW = n <= 6 ? 52 : n <= 8 ? 44 : 30;
   const canForward = chartOffset < 0;
 
   return (
     <div className={styles.chartCard}>
-      {/* 제목 */}
+      {/* 제목 + 기간 세그먼트(주/월/년/전체) 한 줄 */}
       <div className={styles.titleRow}>
         <span className={styles.title}>골드 기록</span>
-      </div>
-
-      {/* 기간 세그먼트 (주/월/년/전체) */}
-      <div className={styles.seg}>
-        {CHART_PERIODS.map(([p, label]) => {
-          const on = chartPeriod === p;
-          return (
-            <button
-              key={p}
-              className={`${styles.segItem} ${on ? styles.segItemOn : ''}`}
-              onClick={() => { setChartPeriod(p); setChartOffset(0); setActiveBar(null); }}
-            >
-              {label}
-            </button>
-          );
-        })}
+        <div className={styles.seg}>
+          {CHART_PERIODS.map(([p, label]) => {
+            const on = chartPeriod === p;
+            return (
+              <button
+                key={p}
+                className={`${styles.segItem} ${on ? styles.segItemOn : ''}`}
+                onClick={() => { setChartPeriod(p); setChartOffset(0); setActiveBar(null); }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* 기간 네비 (‹ 기간 ›) + 우측 기간 합계(유통·귀속) */}
@@ -205,15 +204,20 @@ export default function WeeklyGoldChart({ history, currentWeek }: Props) {
         <span style={{ flex: 1 }} />
         {/* 기간 합계 HERO */}
         <div className={styles.hero}>
-          <span className={styles.heroTotal}>{heroTotal.toLocaleString()} G</span>
+          <span className={styles.heroTotal}>
+            <NextImage src="/gold.webp" alt="" width={20} height={20} />
+            {heroTotal.toLocaleString()}
+          </span>
           <span className={styles.heroSplit}>
             <span className={styles.heroSplitItem}>
-              <NextImage src="/gold.webp" alt="유통" width={12} height={12} unoptimized style={{ borderRadius: 2 }} />
-              유통 {fmtMan(heroFree)}
+              <i className={styles.dot} style={{ background: CHART_FREE }} />
+              <NextImage src="/gold.webp" alt="" width={16} height={16} />
+              유통 <b>{fmtMan(heroFree)}</b>
             </span>
             <span className={styles.heroSplitItem}>
-              <NextImage src="/gold.webp" alt="귀속" width={12} height={12} unoptimized style={{ borderRadius: 2, filter: BOUND_GOLD_FILTER }} />
-              귀속 {fmtMan(heroBound)}
+              <i className={styles.dot} style={{ background: CHART_BOUND }} />
+              <NextImage src="/gold.webp" alt="" width={16} height={16} style={{ filter: BOUND_GOLD_FILTER }} />
+              귀속 <b>{fmtMan(heroBound)}</b>
             </span>
           </span>
         </div>
@@ -223,7 +227,7 @@ export default function WeeklyGoldChart({ history, currentWeek }: Props) {
       <div className={styles.plotRow}>
         <div className={styles.yAxis} style={{ height: CHART_PLOT_H + CHART_HEADROOM }}>
           {[niceMax, niceMax / 2, 0].map(v => (
-            <span key={v} className={styles.yLabel} style={{ bottom: Math.max(v * scale - 5, 0) }}>
+            <span key={v} className={styles.yLabel} style={{ bottom: Math.max(v * scale - 7, 0) }}>
               {fmtMan(v)}
             </span>
           ))}
@@ -258,7 +262,7 @@ export default function WeeklyGoldChart({ history, currentWeek }: Props) {
                   >
                     {hSum > 0 && (
                       <span className={styles.barStack} style={{ width: barW }}>
-                        {hUnsplit > 0 && <span style={{ display: 'block', height: hUnsplit, background: CHART_UNSPLIT, opacity: 0.65 }} />}
+                        {hUnsplit > 0 && <span style={{ display: 'block', height: hUnsplit, background: CHART_UNSPLIT }} />}
                         {hBound > 0 && <span style={{ display: 'block', height: hBound, background: CHART_BOUND }} />}
                         {hFree > 0 && <span style={{ display: 'block', height: hFree, background: CHART_FREE }} />}
                       </span>
@@ -268,9 +272,14 @@ export default function WeeklyGoldChart({ history, currentWeek }: Props) {
                       <span className={styles.tip} style={{ ...anchor, bottom: hSum + 8, width: CHART_TIP_W }}>
                         <span className={styles.tipBox}>
                           <span className={styles.tipDate}>{b.tip}</span>
-                          <span className={styles.tipValue}>{b.total.toLocaleString()} G</span>
+                          <span className={styles.tipValue}>{b.total.toLocaleString()}</span>
                           {(b.free > 0 || b.bound > 0) && (
-                            <span className={styles.tipSub}>유통 {fmtMan(b.free)} · 귀속 {fmtMan(b.bound)}</span>
+                            <span className={styles.tipSub}>
+                              <NextImage src="/gold.webp" alt="" width={13} height={13} />
+                              유통 {fmtMan(b.free)}
+                              <NextImage src="/gold.webp" alt="" width={13} height={13} style={{ filter: BOUND_GOLD_FILTER, marginLeft: 6 }} />
+                              귀속 {fmtMan(b.bound)}
+                            </span>
                           )}
                         </span>
                       </span>

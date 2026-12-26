@@ -16,7 +16,8 @@
 
 /* 컨테이너 — 상단은 body의 네비 클리어런스(52px) 위에 최소 여백만 (기존 80px는 과다) */
 .container {
-  max-width: 1500px;
+  /* 1272 = 카드 1240(프로필 300 + 여백 28 + 숙제 687 + 간격 16 + 수급량 206 + 테두리 3) + 좌우 여백 32 */
+  max-width: 1272px;
   margin: 0 auto;
   padding: 24px 16px 40px;
 }
@@ -204,9 +205,9 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 1020;
-  width: 720px;
+  width: 760px;
   max-width: 90vw;
-  padding: 4px;
+  padding: 0;
   border-radius: 14px;
   background: var(--card-bg);
   box-shadow: var(--shadow-xl);
@@ -3818,4 +3819,1230 @@
 .contentInfoBtn:hover {
   background: rgba(0, 0, 0, 0.7);
   border-color: #fff;
+}
+
+/* ── 모험가 의뢰 보상 선택창 ── */
+/* ── 캐릭터 카드 (2026-12-26 통째로 다시 짬) ──
+   왼쪽 프로필(초상 위에 닉네임 · 레벨 · 전투력, 아래 축복 타일) + 오른쪽 숙제(레이드 / 주간 · 일일 / 모험가 의뢰) */
+.pcLayout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.pcProfile {
+  display: flex;
+  flex-direction: column;
+  background: #17181c;
+  color: #fff;
+}
+
+/* 초상 — 프로필 칸을 꽉 채우고, 아래쪽을 어둡게 눌러 그 위에 닉네임 · 수치를 얹는다 */
+.pcPortrait {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 210px;
+  overflow: hidden;
+}
+
+.pcPortraitImg {
+  object-fit: cover;
+  object-position: center 14%;
+}
+
+.pcPortraitEmpty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pcPortraitShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(23, 24, 28, 0) 46%, rgba(23, 24, 28, 0.92) 86%, #17181c 100%);
+  pointer-events: none;
+}
+
+/* 순번 · 대표 — 닉네임 줄 안에서 조용하게(초상 위에 색 배지로 얹지 않는다) */
+.pcNum {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pcRep {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 5px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* 레벨 · 전투력 줄 + 갱신 버튼 */
+.pcStatsRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pcRefresh {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.pcRefresh:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.pcRefresh:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pcIdentity {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pcNameRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pcName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.pcGold {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+/* 레벨 · 전투력 · 단계 — 배지 없이 글자 한 줄 */
+.pcStats {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.pcStats b {
+  margin-left: 1px;
+  color: #fff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pcStats i {
+  margin: 0 6px;
+  font-style: normal;
+  opacity: 0.5;
+}
+
+/* 축복 타일 — 그림만 크게. 색을 입히지 않는다(그림이 파랑 · 보라라 금색 판과 부딪혔다).
+   꺼짐: 판이 거의 안 보이고 그림은 흑백으로 가라앉음 / 켜짐: 밝은 판 + 흰 테두리 + 그림 원색 */
+.pcBless {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px;
+}
+
+.pcBlessTile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 84px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pcBlessTile:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.pcBlessImg {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.28;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.pcBlessOn,
+.pcBlessOn:hover {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pcBlessOn .pcBlessImg {
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+  opacity: 1;
+}
+
+/* 오른쪽 숙제 — 섹션 셋(레이드 / 주간 · 일일 / 모험가 의뢰), 섹션마다 작은 이름표 */
+.pcTasks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+}
+
+.pcSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pcSection + .pcSection {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.pcLabelRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.pcLabel {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+/* 위쪽 — 왼쪽 두 줄(레이드 / 주간 · 일일) + 오른쪽 주간 수급량 칸 */
+/* 레이드 줄과 주간 · 일일 줄 사이에는 구분선 · 여백을 두지 않는다 — 카드 두 줄이 한 덩어리로 붙는다(간격 6px) */
+.pcRows > .pcSection:nth-child(2) {
+  margin-top: -6px;
+  padding-top: 0;
+  border-top: none;
+}
+
+.pcMain {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pcRows {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 주간 수급량 — 재료 합계(그림 + 수량) · 골드(일반 · 귀속) · 추가 입력 · 총 획득 */
+.pcSupply {
+  flex: 1 1 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--border-color);
+}
+
+.pcMats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+}
+
+.pcMatIcon {
+  border-radius: 5px;
+}
+
+.pcGoldRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.pcGoldItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+  font-family: var(--font-outfit, inherit);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pcGoldItem b {
+  font-weight: 700;
+}
+
+/* 총 획득 — 칸 맨 아래에 붙인다 */
+.pcGoldTotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.pcGoldTotal b {
+  margin-right: 1px;
+  color: var(--gold-text, var(--text-primary));
+  font-family: var(--font-outfit, inherit);
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 레이드 · 주간 카드는 정사각 그대로. 데스크톱에서는 왼쪽 폭을 의뢰 줄 끝에 맞추고, 남는 가로는 오른쪽 수급량 칸이 쓴다.
+   빈 자리(-)는 칸만 차지하고 안 보이게 */
+@media (min-width: 992px) {
+  /* 687px = 의뢰 칸 7개(46 × 7 + 간격 6 × 6 = 358) + 간격 20 + 보상 목록(왼쪽 여백 20 + 44 × 6 + 간격 5 × 5 = 309).
+     레이드 · 주간 카드 4칸이 이 폭을 나눠 가져 한 변이 약 168px 이 된다 */
+  .pcRows {
+    flex: 0 1 687px;
+  }
+
+  /* 의뢰 줄은 절대 줄바꿈하지 않는다 — 왼쪽(의뢰 7칸 자리)과 오른쪽(보상 6 × 2)이 358 : 309 비율로 폭을 나눠 갖고,
+     칸은 그 폭에 맞춰 정사각으로 줄거나 커진다. 축복을 켜고 꺼도 보상 목록은 제자리 */
+  .pcSection.questStrip {
+    flex-wrap: nowrap;
+  }
+
+  .questLeft {
+    flex: 358 1 0;
+    min-width: 0;
+  }
+
+  .questSlots {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  /* 7칸 격자에서 5칸 폭 = (전체 − 간격 6개) × 5/7 + 간격 4개 */
+  .questHead {
+    width: calc((100% - 36px) * 5 / 7 + 24px);
+  }
+
+  .questSlot {
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .questRewards {
+    flex: 309 1 0;
+    min-width: 0;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: auto;
+  }
+
+  .questRewardBtn {
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .questSlot .questIcon,
+  .questRewardBtn .questIcon {
+    width: 74%;
+    height: 74%;
+  }
+
+  .pcTasks .raidEmpty {
+    visibility: hidden;
+  }
+}
+
+/* 좁은 화면 — 수급량 칸을 두 줄 아래로 내린다 */
+@media (max-width: 1100px) {
+  .pcMain {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pcSupply {
+    flex: 0 0 auto;
+    padding-top: 12px;
+    padding-left: 0;
+    border-top: 1px solid var(--border-color);
+    border-left: none;
+  }
+
+  .pcMats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+}
+
+/* ── 모험가 의뢰 — 왼쪽(윗줄 이름 · 횟수 · 휴게, 아랫줄 의뢰 칸) + 오른쪽(보상 목록 6 × 2). 두 덩어리의 높이가 같다 ── */
+.pcSection.questStrip {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px 20px;
+}
+
+.questLeft {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.questHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  /* 머리줄은 의뢰 5번째 칸 끝까지만 — 오른쪽 끝의 휴게가 5번 칸 끝에 맞는다 (칸 46 × 5 + 간격 6 × 4) */
+  width: 254px;
+  max-width: 100%;
+}
+
+.questCount {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.questCount b {
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.questCountDone b {
+  color: #16a34a;
+}
+
+.questSlots {
+  display: flex;
+  gap: 6px;
+}
+
+/* 오늘 한 의뢰 칸 — 빈 칸은 점선 + 번호, 채워진 칸은 받은 보상 그림. 채워진 칸을 누르면 취소(올리면 ×) */
+.questSlot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1.5px dashed var(--border-color);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.questSlotBonus {
+  border-color: #c9a227;
+  color: #a8851c;
+}
+
+.questSlotOn {
+  border: 1.5px solid #16a34a;
+  background: rgba(22, 163, 74, 0.12);
+  color: #16a34a;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.questSlotBonus.questSlotOn {
+  border-color: #c9a227;
+  background: rgba(201, 162, 39, 0.14);
+}
+
+.questIcon {
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.questSlotRest {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+}
+
+.questSlotX {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.questSlotOn:hover .questSlotX {
+  display: flex;
+}
+
+/* 보상 목록 — 6 × 2 격자. 누르면 한 번 추가 */
+.questRewards {
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  grid-auto-rows: 44px;
+  gap: 5px;
+  align-content: space-between;
+  padding-left: 20px;
+  border-left: 1px solid var(--border-color);
+}
+
+.questRewardBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  background: var(--bg-secondary);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.questRewardBtn:hover:not(:disabled) {
+  border-color: var(--primary-fill);
+  background: var(--card-bg);
+}
+
+.questRewardBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* 휴게 보너스 — 의뢰 머리줄 오른쪽 끝. 물약 그림 + − 숫자 + */
+.questRest {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+
+.questRest b {
+  min-width: 24px;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.questRest button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.questRest button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (max-width: 768px) {
+  /* 모바일 — 프로필이 위, 숙제가 아래. 초상은 낮은 띠로 */
+  .pcLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pcPortrait {
+    min-height: 150px;
+  }
+
+  .pcPortraitImg {
+    object-position: center 22%;
+  }
+
+  .pcBless {
+    padding: 8px 10px 10px;
+  }
+
+  .pcTasks {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .pcSection + .pcSection {
+    padding-top: 10px;
+  }
+
+  .questSlots {
+    gap: 4px;
+  }
+
+  .questSlot,
+  .questRewardBtn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .questLeft {
+    width: 100%;
+  }
+
+  /* 모바일 칸 38 × 5 + 간격 4 × 4 */
+  .questHead {
+    width: 206px;
+  }
+
+  .questRewards {
+    grid-template-columns: repeat(6, 38px);
+    grid-auto-rows: 38px;
+    padding-left: 0;
+    border-left: none;
+  }
+
+}
+
+/* ── 상단 한 줄 (2026-12-26 다시 짬) — [숙제 체크] [원정대 알약 묶음] ........ [이번 주 골드 요약] [등록 · 편집 · 저장]
+   판 · 테두리 없이 한 줄로만 놓는다. 앞의 같은 이름 규칙을 덮어쓴다 ── */
+.expeditionRow {
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.expeditionMain {
+  flex: 1 1 auto;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.pageTitle {
+  margin: 4px 0 12px;
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.expeditionTabs {
+  gap: 2px;
+  margin-right: auto;
+  padding: 3px;
+  border-bottom: none;
+  border-radius: 10px;
+  background: var(--border-color);
+}
+
+.expeditionTab {
+  margin-bottom: 0;
+  padding: 7px 14px;
+  border-bottom: none;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.expeditionTab.activeTab {
+  background: var(--card-bg);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.expeditionTab .tabBadge,
+.expeditionTab.activeTab .tabBadge {
+  margin-left: 5px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.expSelect {
+  margin-right: auto;
+}
+
+.expeditionRight {
+  gap: 8px;
+}
+
+.goldSummaryWrap {
+  position: relative;
+}
+
+.goldSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.goldSummary:hover {
+  border-color: var(--text-muted);
+}
+
+.goldSummaryLabel {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.goldSummaryTotal {
+  color: var(--gold-text, var(--text-primary));
+  font-family: var(--font-outfit, inherit);
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.goldSummarySplit {
+  padding-left: 9px;
+  border-left: 1px solid var(--border-color);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goldSummarySplit i {
+  margin: 0 5px;
+  font-style: normal;
+  opacity: 0.5;
+}
+
+.goldSummaryCaret {
+  font-size: 11px;
+}
+
+.registerBtn,
+.editBtn,
+.saveButton {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .expeditionMain {
+    gap: 8px;
+  }
+
+  .registerBtn,
+  .editBtn,
+  .saveButton {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+}
+
+/* ── 숙제 체크 전용 창(Sheet) — 캐릭터 등록 · 원정대 편집 (2026-12-26) ──
+   바탕은 fixed + inset 0 이라 body zoom 과 상관없이 화면 전체를 덮는다 */
+.sheetShade {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 16, 20, 0.55);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  max-height: 100%;
+  border-radius: 16px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.sheetWide {
+  max-width: 920px;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.sheetTitle {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.sheetMeta {
+  margin-left: auto;
+}
+
+.sheetClose {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sheetMeta + .sheetClose {
+  margin-left: 0;
+}
+
+.sheetHead > .sheetTitle + .sheetClose {
+  margin-left: auto;
+}
+
+.sheetClose:hover {
+  background: var(--bg-secondary);
+}
+
+.sheetBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px;
+}
+
+.sheetFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border-color);
+}
+
+.sheetFootSpace {
+  flex: 1 1 auto;
+}
+
+.sheetBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheetBtn:hover:not(:disabled) {
+  background: var(--bg-secondary);
+}
+
+.sheetBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sheetBtnPrimary,
+.sheetBtnPrimary:hover:not(:disabled) {
+  border-color: var(--primary-fill);
+  background: var(--primary-fill);
+  color: var(--on-primary);
+}
+
+.sheetBtnDanger {
+  border-color: transparent;
+  color: #dc2626;
+}
+
+.sheetField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.sheetField input {
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 15px;
+  caret-color: auto !important;
+}
+
+.sheetField input:focus {
+  border-color: var(--primary-fill);
+}
+
+.sheetField small {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.sheetError,
+.sheetInfo {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sheetError {
+  margin: 12px 0 0;
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+}
+
+.sheetInfo {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+/* 구성 화면 — 왼쪽: 숙제 캐릭터(넓게), 오른쪽: 원정대의 나머지 캐릭터 */
+.rosterCols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.rosterCol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rosterColHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rosterColHead b {
+  color: var(--text-primary);
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.rosterGoldCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.rosterList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rosterRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.rosterMove {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rosterMove button {
+  width: 24px;
+  height: 17px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 9px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rosterMove button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.rosterNum {
+  flex-shrink: 0;
+  width: 18px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.rosterInfo {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rosterInfo b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.rosterInfo small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* 골드 · 대표 — 켜고 끄는 칩 */
+.rosterChip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--card-bg);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rosterChip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.rosterChipGold {
+  border-color: #c9a227;
+  background: rgba(201, 162, 39, 0.14);
+  color: var(--text-primary);
+}
+
+.rosterChipRep {
+  border-color: var(--primary-fill);
+  background: var(--primary-fill);
+  color: var(--on-primary);
+}
+
+.rosterRemove {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rosterRemove:hover {
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+}
+
+.rosterAddRow {
+  cursor: pointer;
+}
+
+.rosterAddRow:hover:not(:disabled) {
+  border-color: var(--primary-fill);
+  background: var(--bg-secondary);
+}
+
+.rosterAddRow:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rosterAdd {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.rosterEmpty {
+  padding: 26px 12px;
+  border: 1px dashed var(--border-color);
+  border-radius: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.rosterNote {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .sheetShade {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .sheet,
+  .sheetWide {
+    max-width: none;
+    max-height: 92%;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .rosterCols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rosterRow {
+    gap: 7px;
+    padding: 7px 8px;
+  }
+
+  .rosterChip {
+    padding: 0 8px;
+  }
+}
+
+/* ── 원정대 맨 끝 — 골드 기록 차트 + 오른쪽 300×250 광고 ── */
+.endRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.endChart {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.endAd {
+  flex: 0 0 auto;
 }

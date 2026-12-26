@@ -9,7 +9,7 @@ import { Modal } from 'react-bootstrap';
 import NextImage from 'next/image';
 import type { ActivityEntry, ActivityLog } from '@/lib/activity-log';
 import {
-  DAILY_COLORS, DAILY_LABELS, CHECKED_GREEN, BOUND_GOLD_COLOR, valueActivityEntry,
+  DAILY_COLORS, DAILY_LABELS, CHECKED_GREEN, BOUND_GOLD_COLOR, valueActivityEntry, questColorIdx,
 } from '@/lib/weekly-rewards';
 import styles from './HomeworkCalendar.module.css';
 
@@ -42,8 +42,8 @@ function buildDay(log: ActivityLog, key: string, charName: string | null): DayLi
   return {
     key,
     entries,
-    // 가토는 레이드처럼 이미지로 찍고, 균열/전선만 숫자 동그라미로
-    icons: entries.filter(e => e.kind !== 'daily' || e.id.includes('|guardianRaid')),
+    // 가토 · 모험가 의뢰는 레이드처럼 이미지로 찍고, 균열/전선만 숫자 동그라미로
+    icons: entries.filter(e => e.kind !== 'daily' || !e.id.includes('|chaosDungeon')),
     chaos: entries.find(e => e.kind === 'daily' && e.id.includes('|chaosDungeon')) || null,
   };
 }
@@ -408,8 +408,10 @@ export default function HomeworkCalendar({ show, onClose, log, todayKey, charact
                 <div className={styles.spreadRow}>
                   {selectedDay.entries.map(e => {
                     const isDaily = e.kind === 'daily';
-                    const chipColor = isDaily ? (DAILY_COLORS[e.value] || CHECKED_GREEN) : CHECKED_GREEN;
-                    const chipLabel = isDaily ? (DAILY_LABELS[e.value] || '완료') : '완료';
+                    // 모험가 의뢰는 값이 그날 한 횟수(5 또는 6)
+                    const isQuest = isDaily && e.id.endsWith('|adventureQuest');
+                    const chipColor = isQuest ? DAILY_COLORS[questColorIdx(e.value)] : isDaily ? (DAILY_COLORS[e.value] || CHECKED_GREEN) : CHECKED_GREEN;
+                    const chipLabel = isQuest ? `${e.value}회` : isDaily ? (DAILY_LABELS[e.value] || '완료') : '완료';
                     return (
                       <div key={e.id} className={styles.spreadItem}>
                         <span

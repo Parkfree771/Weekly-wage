@@ -1,5 +1,7 @@
 // 사용자 데이터 타입 정의
 import { raids } from '@/data/raids';
+import { RAID_CARD_IMAGES } from '@/data/rewardTable';
+import { carryQuestRest, type QuestRestBase } from '@/lib/quest-rest';
 
 // 주간 골드 기록
 export type WeeklyGoldRecord = {
@@ -22,6 +24,8 @@ export type Character = {
   class: string;
   itemLevel: number;
   combatLevel?: number;
+  /** 전투력 — 캐릭터 프로필을 받을 때 같이 저장한다. 숙제 카드의 레이드 기본 난이도에 쓴다(없으면 아이템 레벨 기준) */
+  combatPower?: number;
   imageUrl: string;
   lastUpdated: string;
   /** 골드 획득 캐릭터(원정대당 최대 6) — 없으면 앞 6명. 지정 밖은 레이드 골드 전부 귀속 (lib/gold-chars.ts) */
@@ -62,6 +66,10 @@ export type CharacterWeeklyState = {
   sandOfTime?: boolean;    // 할의 모래시계
   chaosDungeon?: DailyContentState;  // 카오스 던전
   guardianRaid?: DailyContentState;  // 가디언 토벌
+  adventureQuest?: DailyContentState; // 모험가 의뢰 — 요일별 그날 한 횟수 (questPicks 의 합, 하루 5회 · 추가 1회까지 6)
+  questPicks?: { [dayIdx: string]: { [rewardKey: string]: number } }; // 모험가 의뢰에서 고른 보상 — 요일(0 = 수) → 보상 키 → 횟수
+  questRest?: QuestRestBase;          // 모험가 의뢰 휴식 보너스 기준점 — 이번 주 day 번째 날 06시에 value 개 (lib/quest-rest.ts). 주간 초기화 때 이어 넘긴다
+  guardianFrontier?: boolean;         // 가디언 프론티어 (캐릭터 주간)
   excludeMoreGold?: boolean; // 전체 더보기 비용 골드 제외 (기본 true) - deprecated
   raidMoreGoldExclude?: RaidMoreGoldExclude; // 레이드별 더보기 비용 제외 설정
   raidGoldReceive?: RaidGoldReceive; // 레이드별 골드 수령 설정
@@ -145,19 +153,9 @@ export type UserProfile = {
   lastLoginAt?: any;
 };
 
-// 레이드 그룹 이미지 매핑
-export const raidGroupImages: { [key: string]: string } = {
-  '벨가르딘': '/belgardin2.webp',
-  '지평의 성당': '/wlvuddmltjdekd1.webp',
-  '세르카': '/cerka2.webp',
-  '종막': '/abrelshud.webp',
-  '4막': '/illiakan.webp',
-  '3막': '/ivory-tower.webp',
-  '2막': '/kazeros.webp',
-  '1막': '/aegir.webp',
-  '서막': '/echidna.webp',
-  '베히모스': '/behemoth.webp'
-};
+// 레이드 그룹 카드 그림 — 단일 원본 테이블(RAID_CARD_IMAGES)을 그대로 쓴다.
+// (여기 따로 적어 둔 경로가 2026-12-19 public 이미지 정리 때 옮겨진 파일을 가리켜 그림이 깨졌었다)
+export const raidGroupImages: { [key: string]: string } = RAID_CARD_IMAGES;
 
 // 레이드 그룹 줄임말 (사이드바 재료 표시 등)
 export const raidGroupShortNames: { [key: string]: string } = {
@@ -289,7 +287,7 @@ export function getCurrentWeekStart(): string {
 // 주간 체크리스트 초기화 (레이드 체크, 추가 골드만 - 캐릭터 정보 유지)
 export function resetWeeklyChecklist(
   weeklyChecklist: WeeklyChecklist,
-  characters: Character[]
+  characters: Character[],
 ): WeeklyChecklist {
   const newChecklist: WeeklyChecklist = {};
 
@@ -329,6 +327,12 @@ export function resetWeeklyChecklist(
       sandOfTimeLevel: existingState?.sandOfTimeLevel || 0,
       // 난이도 수동 선택 유지 (앱 resetWeeklyChecklist와 동일)
       raidDifficultyOverride: existingState?.raidDifficultyOverride || {},
+      // 모험가 의뢰 휴식 보너스 — 지난 주에 쓰고 남은 값을 넘긴다 (자동 충전 없음)
+      questRest: carryQuestRest(
+        existingState?.questRest,
+        // 휴게 보너스는 하루 5회짜리 의뢰만 센다 (축복 추가분 제외)
+        Array.from({ length: 7 }, (_, d) => Object.values(existingState?.questPicks?.[d] || {}).reduce((sum, n) => sum + (Number(n) || 0), 0)),
+      ),
     };
   });
 
