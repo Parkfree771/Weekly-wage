@@ -96,6 +96,12 @@ export type UserConsents = {
   characterData: ConsentItem;      // 캐릭터 데이터 수집
 };
 
+// 축복 켜짐 상태 — 주간 초기화와 무관하게 유지된다(끌 때까지). 아르케는 원정대 전체, 아제나는 캐릭터마다
+export type BlessingState = {
+  arke?: boolean;
+  azena?: { [charName: string]: boolean };
+};
+
 // 원정대 데이터 (원정대 2, 3용)
 export type ExpeditionData = {
   characters: Character[];
@@ -103,6 +109,7 @@ export type ExpeditionData = {
   mainCharacter?: string;
   weeklyChecklist: WeeklyChecklist;
   commonContent?: CommonContentState;
+  blessings?: BlessingState;
   weeklyGoldHistory?: WeeklyGoldRecord[];
   lastWeeklyReset?: string;
 };
@@ -129,6 +136,8 @@ export type UserProfile = {
   allCharacters?: Character[];  // 전체 원정대 캐릭터 목록
   // 원정대 공통 컨텐츠
   commonContent?: CommonContentState;
+  // 축복(아르케 · 아제나) 켜짐 상태
+  blessings?: BlessingState;
   // 주간 체크리스트
   weeklyChecklist: WeeklyChecklist;
   lastWeeklyReset?: string;  // 마지막 주간 초기화 시간 (ISO string)

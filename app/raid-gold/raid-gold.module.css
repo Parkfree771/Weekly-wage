@@ -186,6 +186,17 @@
 .sum .sumTotal dt { font-size: 0.95rem; font-weight: 700; color: var(--ink); }
 .sum .sumTotal dd { font-size: 1.6rem; }
 
+/* 장비 보상 줄 — 관문 표의 재료 줄 아래. 등급마다 한 묶음: 장비 그림 하나하나가 그 등급 바탕의 칸에 들어가고 옆에 등급 이름 */
+.table .gearRow td { white-space: normal; padding: 0.6rem 0.25rem; }
+.gearLine { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; flex-wrap: wrap; }
+.gearLabel { font-size: 0.9rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.gear { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.gearPart { display: inline-flex; align-items: center; gap: 4px; }
+.gearPart i { margin-right: 2px; font-style: normal; font-size: 1rem; font-weight: 700; color: var(--ink-3); }
+.gearPart b { margin-left: 2px; font-size: 0.92rem; font-weight: 700; white-space: nowrap; }
+.gearTile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0; }
+.gearTile img { width: 31px; height: 31px; object-fit: contain; }
+
 /* ---------- 골드 ---------- */
 .gold {
   display: inline-flex;
@@ -219,10 +230,33 @@
 .blockTitle { margin: 0 0 -0.25rem; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.035em; color: var(--ink); }
 .gates + .blockTitle { margin-top: 0.75rem; }
 
+/* 관문 표 — 관문마다 한 줄: 왼쪽 기본 클리어 | 오른쪽 더보기(1관문 줄, 그 아래 2관문 줄). 반 폭에 들어가게 표를 조금 촘촘하게 쓴다.
+   아주 좁은 화면(720px 이하)에서만 한 줄에 하나씩 쌓는다(1관문 → 1관문 더보기 → 2관문 → 2관문 더보기) */
+.gatesHead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
 .gates {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 1rem 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+}
+.gates .table th, .gates .table td { padding: 0.4rem 0.2rem; }
+.gates .table td { font-size: 0.9rem; }
+.gates .mat { gap: 0.35rem; }
+.gates .mat img { width: 22px; height: 22px; }
+.gates .gateMoney { gap: 0.3rem; }
+.gates .gateMoney .gold { margin-right: 0.3rem; font-size: 0.98rem; }
+/* 판이 좁으면(반 폭 칸에 표가 다 안 들어갈 때) 단가 열을 접고 글자를 한 단계 줄인다 — 총가치는 그대로 보인다 */
+.gatePanel { container-type: inline-size; }
+@container (max-width: 780px) {
+  .gates .unitCol { display: none; }
+  .gates { gap: 1rem 1rem; }
+  .gatesHead { gap: 0 1rem; }
+}
+@container (max-width: 600px) {
+  .gates .table td { font-size: 0.84rem; }
+  .gates .mat img { width: 20px; height: 20px; }
+  .gates .gateHead { flex-wrap: wrap; }
+  .gates .gearTile { width: 32px; height: 32px; }
+  .gates .gearTile img { width: 27px; height: 27px; }
 }
 
 .gate { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
@@ -559,6 +593,7 @@
   .cardImg { aspect-ratio: 16 / 9; }
   .panel { border-radius: 16px; }
   .gates { grid-template-columns: minmax(0, 1fr); }
+  .gatesHead { display: none; }
   .table td { font-size: 0.9rem; }
 
   .search input { flex: 1 1 0; max-width: none; }

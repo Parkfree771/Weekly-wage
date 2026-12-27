@@ -7,8 +7,9 @@
 // 조각 안에 그 아이템 그림과 % 를 넣는다(자리가 되는 조각만 — 좁으면 % → 그림 순으로 뺀다).
 // 색이 비슷한 이웃(티켓·각인서·야금술은 다 주황 계열)은 조각 사이 틈과 안의 그림이 가른다.
 //
-// 원엔 큰 순으로 여섯 조각까지만 두고 나머지는 "기타" 한 조각으로 접는다.
-// 조각이 많아지면 가는 조각끼리 구분이 안 되고, 어차피 범례가 전부 들고 있다.
+// 원엔 큰 순으로 여섯 조각까지는 그대로 두고, 그 뒤로는 몫이 MIN_SLICE_PCT 이상인 것만 조각으로 그린다.
+// 그보다 작은 것들은 "기타" 한 조각으로 접는다 — 가는 조각끼리는 구분이 안 되고, 어차피 범례가 전부 들고 있다.
+// (여섯 개에서 무조건 끊으면, 값이 고르게 퍼진 패키지는 5~7% 짜리 넷이 합쳐진 회색 "기타"가 1등보다 커진다)
 
 import { useId, useState, type CSSProperties } from 'react';
 import PeonBadge from '@/components/package/PeonBadge';
@@ -68,6 +69,7 @@ export function deepTone(hex: string, lightness: number): string {
 const ICON_BOOST = 1.15;
 
 const MAX_SLICES = 6;
+const MIN_SLICE_PCT = 3;
 const OTHER_KEY = '__other';
 
 const C = 100;   // 중심 (viewBox 200)
@@ -125,9 +127,10 @@ export default function SharePie({ rows, basis, basisLabel, noPeon }: Props) {
   // 한 화면에 원이 둘 이상이어도 필터 id 가 겹치지 않게 (useId 의 ':' 는 url(#) 에서 깨진다)
   const brightId = `bright-${useId().replace(/:/g, '')}`;
 
-  // 조각: 상위 MAX_SLICES 개 + 나머지를 접은 "기타"
-  const head = rows.slice(0, MAX_SLICES);
-  const rest = rows.slice(MAX_SLICES);
+  // 조각: 상위 MAX_SLICES 개 + 그 뒤로 몫이 MIN_SLICE_PCT 이상인 것 + 나머지를 접은 "기타"
+  const headCount = rows.findIndex((r, i) => i >= MAX_SLICES && r.pct < MIN_SLICE_PCT);
+  const head = headCount < 0 ? rows : rows.slice(0, headCount);
+  const rest = headCount < 0 ? [] : rows.slice(headCount);
   const restPct = rest.reduce((a, r) => a + r.pct, 0);
   const slices = restPct > 0
     ? [...head, { key: OTHER_KEY, name: `기타 ${rest.length}개`, icon: null, sub: rest.reduce((a, r) => a + r.sub, 0), pct: restPct, tint: undefined, peon: false }]
@@ -236,7 +239,7 @@ export default function SharePie({ rows, basis, basisLabel, noPeon }: Props) {
       {/* 범례 — 전부, 큰 순. 그림·이름이 색을 대신해 아이템을 가른다 */}
       <ul className={styles.legend}>
         {rows.map((r, i) => {
-          const folded = i >= MAX_SLICES;
+          const folded = i >= head.length;
           const active = hover === r.key || (folded && hover === OTHER_KEY);
           const dim = hover !== null && !active;
           return (

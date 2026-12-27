@@ -203,6 +203,8 @@ const AZENA_IMAGE = '/content/blessing-azena.webp';
 
 // JS dayOfWeek → 주간 인덱스 (수=0 ~ 화=6)
 const WEEKLY_DAY_MAP: Record<number, number> = { 3: 0, 4: 1, 5: 2, 6: 3, 0: 4, 1: 5, 2: 6 };
+// 주간 인덱스 순서의 요일 이름 (수요일 06시 초기화 기준 한 주)
+const WEEK_DAY_NAMES = ['수', '목', '금', '토', '일', '월', '화'];
 
 // KST 06:00 기준 현재 게임 요일 (JS getDay 기준 0=일 ~ 6=토). 06시 이전은 전날로 취급.
 // SSR HTML 이 날짜와 무관해야 페이지를 CDN 캐시할 수 있으므로,
@@ -256,7 +258,13 @@ export default function MyPage() {
   const [demoLoginPrompt, setDemoLoginPrompt] = useState(false);
   // 모험가 의뢰 보상 선택창을 연 캐릭터 이름
   const [showAllCharacters, setShowAllCharacters] = useState(false);
+  // 모바일 — 휴게 보너스 칸(물약 그림)을 눌러 − + 조절 창을 연 캐릭터 이름
+  const [restOpenChar, setRestOpenChar] = useState<string | null>(null);
+  // 모바일 — 오늘 받은 의뢰 보상의 순서(캐릭터별). 오늘 요일 칸을 누르면 마지막에 받은 것부터 취소한다(화면을 떠나면 잊는다)
+  const questPickOrderRef = useRef<Record<string, string[]>>({});
   const [hasChanges, setHasChanges] = useState(false);
+  // 축복 상태를 DB(프로필)에서 이미 받아 왔는지 — 받아 왔으면 기기 저장값으로 덮지 않는다
+  const blessingsFromDbRef = useRef(false);
   // 프로필 로드 이펙트가 미저장 변경을 덮어쓰지 않도록 하는 최신값 참조 (deps 추가 없이 읽음)
   const hasChangesRef = useRef(false);
   hasChangesRef.current = hasChanges;
@@ -441,25 +449,27 @@ export default function MyPage() {
 
   // 원정대별 데이터 추출 헬퍼
   const getExpeditionData = useCallback((profile: typeof userProfile, expIdx: 1 | 2 | 3) => {
-    if (!profile) return { chars: [], checklist: {}, goldHistory: [], saved: undefined, allChars: [], lastReset: undefined };
+    if (!profile) return { chars: [], checklist: {}, goldHistory: [], saved: undefined, blessings: undefined, allChars: [], lastReset: undefined };
     if (expIdx === 1) {
       return {
         chars: profile.characters || [],
         checklist: profile.weeklyChecklist || {},
         goldHistory: profile.weeklyGoldHistory || [],
         saved: profile.commonContent,
+        blessings: profile.blessings,
         allChars: profile.allCharacters || [],
         lastReset: profile.lastWeeklyReset,
       };
     }
     const expKey = expIdx === 2 ? 'expedition2' : 'expedition3';
     const exp = profile[expKey];
-    if (!exp) return { chars: [], checklist: {}, goldHistory: [], saved: undefined, allChars: [], lastReset: undefined };
+    if (!exp) return { chars: [], checklist: {}, goldHistory: [], saved: undefined, blessings: undefined, allChars: [], lastReset: undefined };
     return {
       chars: exp.characters || [],
       checklist: exp.weeklyChecklist || {},
       goldHistory: exp.weeklyGoldHistory || [],
       saved: exp.commonContent,
+      blessings: exp.blessings,
       allChars: exp.allCharacters || [],
       lastReset: exp.lastWeeklyReset,
     };
@@ -467,7 +477,13 @@ export default function MyPage() {
 
   // 원정대 데이터 로드 함수
   const loadExpeditionData = useCallback((profile: typeof userProfile, expIdx: 1 | 2 | 3) => {
-    const { chars, checklist, goldHistory, saved, allChars } = getExpeditionData(profile, expIdx);
+    const { chars, checklist, goldHistory, saved, blessings, allChars } = getExpeditionData(profile, expIdx);
+    // 축복(아르케 · 아제나) — DB 에 저장된 값이 있으면 그걸 쓴다. 없으면(저장한 적 없는 계정) 이 기기에 남은 값을 그대로 둔다
+    if (blessings) {
+      blessingsFromDbRef.current = true;
+      setArkeOn(!!blessings.arke);
+      setAzenaOn(blessings.azena || {});
+    }
 
     // characters 중복 제거 (이름 기준, 높은 레벨 유지)
     const charMap = new Map<string, typeof chars[0]>();
@@ -561,7 +577,12 @@ export default function MyPage() {
     // (주간 초기화 검사도 함께 미뤄지며, 저장 → 프로필 새로고침 때 다시 수행된다)
     if (hasChangesRef.current) return;
 
-    const { chars, checklist, goldHistory, saved, allChars, lastReset } = getExpeditionData(userProfile, activeExpedition);
+    const { chars, checklist, goldHistory, saved, blessings, allChars, lastReset } = getExpeditionData(userProfile, activeExpedition);
+    if (blessings) {
+      blessingsFromDbRef.current = true;
+      setArkeOn(!!blessings.arke);
+      setAzenaOn(blessings.azena || {});
+    }
 
     setCharacters(chars);
     setWeeklyChecklist(checklist);
@@ -1107,6 +1128,7 @@ export default function MyPage() {
           mainCharacter: '',
           weeklyChecklist: {},
           commonContent: deleteField(),
+          blessings: deleteField(),
           weeklyGoldHistory: [],
           lastWeeklyReset: deleteField(),
         });
@@ -1334,28 +1356,38 @@ export default function MyPage() {
     setHasChanges(true);
   };
 
-  // 축복 — 켜면 그 캐릭터의 하루 의뢰 칸이 한 칸씩 늘어난다 (5 → 6 → 7). 기기 저장.
+  // 축복 — 켜면 그 캐릭터의 하루 의뢰 칸이 한 칸씩 늘어난다 (5 → 6 → 7).
+  // 저장하면 체크와 같이 DB 에 올라가고(원정대별 blessings), 주간 초기화와 무관하게 끌 때까지 유지된다.
+  // 기기에도 같이 적어 둔다 — 로그인 전 예시 화면이나, DB 에 아직 값이 없는 계정이 쓴다.
   // 아르케의 축복은 원정대 단위라 어느 캐릭터 카드에서 눌러도 전체가 같이 켜지고, 아제나의 축복은 캐릭터마다 따로 켠다.
   const [arkeOn, setArkeOn] = useState(false);
   const [azenaOn, setAzenaOn] = useState<Record<string, boolean>>({});
   useEffect(() => {
+    // 프로필(DB) 값이 먼저 들어왔으면 기기 값으로 덮지 않는다
+    if (blessingsFromDbRef.current) return;
     try {
       setArkeOn(localStorage.getItem('mypage-arke') === '1');
       const saved = localStorage.getItem('mypage-azena');
       if (saved) setAzenaOn(JSON.parse(saved));
     } catch {}
   }, []);
-  const toggleArke = () => setArkeOn(v => {
-    try { localStorage.setItem('mypage-arke', v ? '0' : '1'); } catch {}
-    return !v;
-  });
-  const toggleAzena = (charName: string) => setAzenaOn(prev => {
-    const next = { ...prev };
-    if (next[charName]) delete next[charName];
-    else next[charName] = true;
-    try { localStorage.setItem('mypage-azena', JSON.stringify(next)); } catch {}
-    return next;
-  });
+  const toggleArke = () => {
+    setArkeOn(v => {
+      try { localStorage.setItem('mypage-arke', v ? '0' : '1'); } catch {}
+      return !v;
+    });
+    setHasChanges(true);
+  };
+  const toggleAzena = (charName: string) => {
+    setAzenaOn(prev => {
+      const next = { ...prev };
+      if (next[charName]) delete next[charName];
+      else next[charName] = true;
+      try { localStorage.setItem('mypage-azena', JSON.stringify(next)); } catch {}
+      return next;
+    });
+    setHasChanges(true);
+  };
 
   // 모험가 의뢰 휴식 보너스 — "지금 남은 개수"를 직접 맞춘다 (게임 값과 다를 때). 오늘을 기준점으로 다시 잡는다.
   const setQuestRestNow = (charName: string, dayIdx: number, remaining: number) => {
@@ -1553,6 +1585,7 @@ export default function MyPage() {
         [`${prefix}allCharacters`]: updatedSiblings,
         [`${prefix}weeklyChecklist`]: weeklyChecklist,
         [`${prefix}commonContent`]: commonContent,
+        [`${prefix}blessings`]: { arke: arkeOn, azena: azenaOn },
       };
       // 달력 로그 백업 — 같은 쓰기에 실어 보냄 (앱 pushCloudState와 동일, 지난 업로드와 같으면 생략)
       const packedLog = packForUpload(user.uid, activityLogRef.current);
@@ -2040,13 +2073,16 @@ export default function MyPage() {
                 <div className={styles.pcLayout}>
                   <aside className={styles.pcProfile}>
                     <div className={styles.pcPortrait}>
-                      {char.imageUrl ? (
-                        <Image src={char.imageUrl} alt={char.name} fill sizes="240px" className={styles.pcPortraitImg} unoptimized loading="lazy" />
-                      ) : (
-                        <div className={styles.pcPortraitEmpty}>
-                          <Spinner animation="border" size="sm" style={{ color: '#fff', opacity: 0.5 }} />
-                        </div>
-                      )}
+                      {/* 그림 틀 — 데스크톱은 프로필 칸 전체, 모바일은 왼쪽의 작은 세로 사진(얼굴 ~ 허리) */}
+                      <div className={styles.pcPortraitFrame}>
+                        {char.imageUrl ? (
+                          <Image src={char.imageUrl} alt={char.name} fill sizes="240px" className={styles.pcPortraitImg} unoptimized loading="lazy" />
+                        ) : (
+                          <div className={styles.pcPortraitEmpty}>
+                            <Spinner animation="border" size="sm" style={{ color: '#fff', opacity: 0.5 }} />
+                          </div>
+                        )}
+                      </div>
                       <div className={styles.pcPortraitShade} />
                       <div className={styles.pcIdentity}>
                         <div className={styles.pcNameRow}>
@@ -2108,6 +2144,8 @@ export default function MyPage() {
                         title="아르케의 축복 — 누르면 원정대 전체에 켜집니다. 모험가 의뢰 +1"
                       >
                         <StaticIcon src={ARKE_IMAGE} alt="" width={64} height={64} className={styles.pcBlessImg} />
+                        {/* 이름은 모바일 버튼에서만 보인다 (데스크톱은 큰 그림 타일) */}
+                        <span className={styles.pcBlessName}>아르케</span>
                       </button>
                       <button
                         type="button"
@@ -2118,6 +2156,7 @@ export default function MyPage() {
                         title="아제나의 축복 — 이 캐릭터만 켜집니다. 모험가 의뢰 +1"
                       >
                         <StaticIcon src={AZENA_IMAGE} alt="" width={64} height={64} className={styles.pcBlessImg} />
+                        <span className={styles.pcBlessName}>아제나</span>
                       </button>
                     </div>
                   </aside>
@@ -2405,15 +2444,58 @@ export default function MyPage() {
                       <div className={styles.questLeft}>
                         <div className={styles.questHead}>
                           <span className={styles.pcLabel}>{QUEST_LABEL}</span>
-                          <span className={`${styles.questCount} ${total >= questMax ? styles.questCountDone : ''}`}>
-                            <b>{total}</b> / {questMax}
-                          </span>
+                          {/* 이번 주 요일(수 ~ 화) — 그날 받은 횟수로 칠해진다: 다 함(5회 이상) = 초록 / 하는 중 = 주황 / 지나갔는데 안 함 = 회색.
+                                오늘 칸은 굵은 테두리 — 누르면 마지막에 받은 보상 하나를 취소한다.
+                                데스크톱은 이름표 옆의 작은 칸 7개, 모바일은 '오늘 한 의뢰' 칸 자리(7칸)에 크게 선다 */}
+                          <div className={styles.questDays}>
+                            {WEEK_DAY_NAMES.map((d, i) => {
+                              const n = questPickTotal(charState.questPicks?.[i]);
+                              const isToday = i === gameDayIdx;
+                              const state = n >= QUEST_DAILY ? styles.questDayDone : n > 0 ? styles.questDayPart : gameDayIdx !== null && i < gameDayIdx ? styles.questDayMiss : '';
+                              const cls = `${styles.questDay} ${state} ${isToday ? styles.questDayToday : ''}`;
+                              const body = <><span>{d}</span>{n > 0 && <b>{n}</b>}</>;
+                              if (!isToday) return <span key={d} className={cls} title={`${d}요일 — ${n}회`}>{body}</span>;
+                              return (
+                                <button
+                                  key={d}
+                                  type="button"
+                                  className={cls}
+                                  disabled={n <= 0}
+                                  title="오늘 — 누르면 마지막에 받은 보상 하나를 취소"
+                                  aria-label={`오늘(${d}요일) ${n}회 — 누르면 하나 취소`}
+                                  onClick={() => {
+                                    // 마지막에 받은 보상부터 — 순서를 모르면(새로 들어온 화면) 받은 것 중 하나
+                                    const order = questPickOrderRef.current[char.name] || [];
+                                    let key: string | undefined;
+                                    while (order.length && !key) { const k = order.pop()!; if ((picks[k] || 0) > 0) key = k; }
+                                    key = key ?? Object.keys(picks).find(k => (picks[k] || 0) > 0);
+                                    if (key) changeQuestPick(char.name, i, key, -1);
+                                  }}
+                                >
+                                  {body}
+                                </button>
+                              );
+                            })}
+                          </div>
                           {gameDayIdx !== null && (
-                            <div className={styles.questRest} title="휴게 보너스 — 게임에 보이는 값을 − + 로 넣으면, 의뢰를 체크할 때마다 1개씩 줄어듭니다 (최대 10개)">
-                              <StaticIcon src="/rest-potion.webp" alt="휴게 보너스" width={20} height={20} />
-                              <button type="button" aria-label="휴게 보너스 줄이기" disabled={restLeft <= 0} onClick={() => setQuestRestNow(char.name, gameDayIdx, restLeft - QUEST_REST_STEP)}>−</button>
-                              <b>{restLeft}</b>
-                              <button type="button" aria-label="휴게 보너스 늘리기" disabled={restLeft >= QUEST_REST_MAX} onClick={() => setQuestRestNow(char.name, gameDayIdx, restLeft + QUEST_REST_STEP)}>+</button>
+                            <div className={`${styles.questRest} ${restOpenChar === char.name ? styles.questRestOpen : ''}`} title="휴게 보너스 — 게임에 보이는 값을 − + 로 넣으면, 의뢰를 체크할 때마다 1개씩 줄어듭니다 (최대 10개)">
+                              {/* 모바일 — 의뢰 칸 옆 한 칸짜리 버튼(물약 그림 + 남은 개수). 누르면 − + 조절 창이 뜬다. 데스크톱에서는 안 보인다 */}
+                              <button
+                                type="button"
+                                className={styles.questRestCell}
+                                aria-label={`휴게 보너스 ${restLeft}개 — 눌러서 조절`}
+                                aria-expanded={restOpenChar === char.name}
+                                onClick={() => setRestOpenChar(restOpenChar === char.name ? null : char.name)}
+                              >
+                                <StaticIcon src="/rest-potion.webp" alt="" width={28} height={28} />
+                                <em>{restLeft}</em>
+                              </button>
+                              <span className={styles.questRestCtl}>
+                                <StaticIcon src="/rest-potion.webp" alt="휴게 보너스" width={20} height={20} />
+                                <button type="button" aria-label="휴게 보너스 줄이기" disabled={restLeft <= 0} onClick={() => setQuestRestNow(char.name, gameDayIdx, restLeft - QUEST_REST_STEP)}>−</button>
+                                <b>{restLeft}</b>
+                                <button type="button" aria-label="휴게 보너스 늘리기" disabled={restLeft >= QUEST_REST_MAX} onClick={() => setQuestRestNow(char.name, gameDayIdx, restLeft + QUEST_REST_STEP)}>+</button>
+                              </span>
                             </div>
                           )}
                         </div>
@@ -2454,9 +2536,15 @@ export default function MyPage() {
                               disabled={gameDayIdx === null || full}
                               title={amountText ? `${r.label} ${amountText}` : r.label}
                               aria-label={`${r.label} 받음`}
-                              onClick={() => { if (gameDayIdx !== null) changeQuestPick(char.name, gameDayIdx, r.key, 1, questMax); }}
+                              onClick={() => {
+                                if (gameDayIdx === null) return;
+                                (questPickOrderRef.current[char.name] ||= []).push(r.key);
+                                changeQuestPick(char.name, gameDayIdx, r.key, 1, questMax);
+                              }}
                             >
                               <StaticIcon src={r.image} alt="" width={32} height={32} className={styles.questIcon} style={r.gold ? { filter: BOUND_GOLD_FILTER } : undefined} />
+                              {/* 오늘 받은 개수 — 모바일에서만 보인다(데스크톱은 왼쪽 칸에 그림이 찬다) */}
+                              {(picks[r.key] || 0) > 0 && <em className={styles.questRewardCount}>{picks[r.key]}</em>}
                             </button>
                           );
                         })}

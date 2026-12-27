@@ -3845,6 +3845,12 @@
   overflow: hidden;
 }
 
+/* 그림 틀 — 데스크톱은 초상 칸 전체를 덮는다(모바일은 아래 미디어쿼리에서 작은 세로 사진으로 바뀐다) */
+.pcPortraitFrame {
+  position: absolute;
+  inset: 0;
+}
+
 .pcPortraitImg {
   object-fit: cover;
   object-position: center 14%;
@@ -4009,6 +4015,80 @@
   transition: filter 0.15s ease, opacity 0.15s ease;
 }
 
+/* 요일 칸(수 ~ 화) — 데스크톱은 의뢰 이름표 옆의 작은 칸 7개. 모바일은 아래 미디어쿼리에서 '오늘 한 의뢰' 칸 자리에 크게 선다.
+   아직 = 점선 / 다 함 = 초록 / 하는 중 = 주황 / 지나갔는데 안 함 = 회색. 오늘 = 굵은 테두리 */
+.questDays {
+  display: flex;
+  gap: 3px;
+}
+
+.questDay {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px dashed var(--border-color);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+button.questDay {
+  cursor: pointer;
+}
+
+button.questDay:disabled {
+  cursor: default;
+}
+
+/* 그날 횟수 — 작은 칸에는 넣지 않는다(올리면 title 로 보인다). 모바일의 큰 칸에서만 보인다 */
+.questDay b {
+  display: none;
+}
+
+.questDayDone {
+  border: 1.5px solid #16a34a;
+  background: #16a34a;
+  color: #fff;
+}
+
+.questDayPart {
+  border: 1.5px solid #ea580c;
+  background: #ea580c;
+  color: #fff;
+}
+
+.questDayMiss {
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.questDayToday {
+  border: 2.5px solid var(--text-primary);
+  color: var(--text-primary);
+}
+
+.questDayToday.questDayDone,
+.questDayToday.questDayPart {
+  color: #fff;
+}
+
+/* 보상 개수 배지 — 모바일 전용(데스크톱은 왼쪽 칸에 받은 보상 그림이 찬다) */
+.questRewardCount {
+  display: none;
+}
+
+/* 축복 이름 — 모바일 버튼에서만 쓴다 */
+.pcBlessName {
+  display: none;
+}
+
 .pcBlessOn,
 .pcBlessOn:hover {
   border-color: rgba(255, 255, 255, 0.85);
@@ -4052,6 +4132,7 @@
   font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 /* 위쪽 — 왼쪽 두 줄(레이드 / 주간 · 일일) + 오른쪽 주간 수급량 칸 */
@@ -4167,9 +4248,9 @@
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
-  /* 7칸 격자에서 5칸 폭 = (전체 − 간격 6개) × 5/7 + 간격 4개 */
+  /* 머리줄은 7칸 격자 폭 전체 — 이름표 · 요일 7칸 · 휴게 */
   .questHead {
-    width: calc((100% - 36px) * 5 / 7 + 24px);
+    width: 100%;
   }
 
   .questSlot {
@@ -4244,8 +4325,8 @@
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  /* 머리줄은 의뢰 5번째 칸 끝까지만 — 오른쪽 끝의 휴게가 5번 칸 끝에 맞는다 (칸 46 × 5 + 간격 6 × 4) */
-  width: 254px;
+  /* 머리줄은 의뢰 7번째 칸 끝까지 — 이름표 · 요일 7칸 · 휴게가 한 줄에 들어간다 (칸 46 × 7 + 간격 6 × 6) */
+  width: 358px;
   max-width: 100%;
 }
 
@@ -4254,6 +4335,7 @@
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .questCount b {
@@ -4403,27 +4485,120 @@
   cursor: pointer;
 }
 
+/* 조절 묶음(그림 − 숫자 +) — 데스크톱에서는 머리줄에 그대로 놓인다. 한 칸짜리 버튼은 모바일 전용 */
+.questRestCtl {
+  display: contents;
+}
+
+.questRestCell {
+  display: none;
+}
+
 .questRest button:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
 @media (max-width: 768px) {
-  /* 모바일 — 프로필이 위, 숙제가 아래. 초상은 낮은 띠로 */
+  /* 모바일 — 프로필이 위, 숙제가 아래.
+     프로필은 한 줄짜리 머리: 왼쪽에 작은 세로 사진(얼굴 ~ 허리), 그 옆에 닉네임 · 레벨 · 전투력, 오른쪽 아래에 축복 버튼 둘.
+     (넓은 띠에 그림을 깔면 캐릭터가 가슴께에서 잘리고, 큰 축복 타일 두 개가 화면 한 줄을 통째로 먹었다) */
   .pcLayout {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .pcProfile {
+    position: relative;
+  }
+
   .pcPortrait {
-    min-height: 150px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    flex: none;
+    min-height: 0;
+    padding: 10px;
+    overflow: visible;
   }
 
+  .pcPortraitFrame {
+    position: relative;
+    inset: auto;
+    flex-shrink: 0;
+    width: 92px;
+    height: 124px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0f1013;
+  }
+
+  /* 세로 틀에 그림을 그대로 채운다 — 캐릭터 전신이 가운데에 선다(위쪽 캐릭터 목록의 사진과 같은 모양) */
   .pcPortraitImg {
-    object-position: center 22%;
+    object-position: center 20%;
   }
 
+  .pcPortraitShade {
+    display: none;
+  }
+
+  .pcIdentity {
+    position: static;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-top: 4px;
+  }
+
+  .pcName {
+    text-shadow: none;
+  }
+
+  .pcStatsRow {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .pcStats {
+    white-space: normal;
+    text-shadow: none;
+  }
+
+  /* 축복 — 사진 옆 아랫줄의 버튼 둘: 그림 + 이름. 꺼짐은 흐린 테두리 · 회색 그림, 켜짐은 밝은 판 · 흰 테두리 · 원색 그림 */
   .pcBless {
-    padding: 8px 10px 10px;
+    position: absolute;
+    left: 114px;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .pcBlessTile {
+    gap: 8px;
+    width: auto;
+    height: 52px;
+    padding: 0 14px 0 8px;
+    border-radius: 12px;
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .pcBlessImg {
+    width: 38px;
+    height: 38px;
+    opacity: 0.6;
+  }
+
+  .pcBlessName {
+    display: inline;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .pcBlessOn .pcBlessName {
+    color: #fff;
   }
 
   .pcTasks {
@@ -4435,31 +4610,188 @@
     padding-top: 10px;
   }
 
-  .questSlots {
-    gap: 4px;
-  }
-
-  .questSlot,
-  .questRewardBtn {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
+  /* 모험가 의뢰 — 두 줄 높이. 칸 크기는 왼쪽 · 오른쪽이 같다(가로 10칸으로 나눈 셈):
+     왼쪽 4칸 폭 = 요일 7칸(윗줄 수 · 목 · 금 · 토 / 아랫줄 일 · 월 · 화) + 마지막 칸에 휴게 보너스 | 오른쪽 6칸 폭 = 보상 6 × 2 (누르면 오늘 한 번 추가).
+     머리줄(.questHead)과 요일 묶음(.questDays)을 풀어(display: contents) 요일 칸 · 휴게를 같은 격자에 세운다 */
+  .pcSection.questStrip {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    align-items: start;
+    gap: 10px;
+    max-width: 480px;
   }
 
   .questLeft {
-    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    width: auto;
+    min-width: 0;
   }
 
-  /* 모바일 칸 38 × 5 + 간격 4 × 4 */
-  .questHead {
-    width: 206px;
+  .questHead,
+  .questDays {
+    display: contents;
+  }
+
+  /* 이름표와 '오늘 한 의뢰' 칸은 모바일에서 뺀다 — 그 자리에 요일 칸 7개가 선다 */
+  .questHead .pcLabel,
+  .questSlots {
+    display: none;
+  }
+
+  /* 요일 칸 — 격자 한 칸을 꽉 채우는 정사각. 하는 중인 날은 구석에 횟수 */
+  .questDay {
+    order: 1;
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+
+  .questDay b {
+    position: absolute;
+    right: 2px;
+    bottom: 1px;
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 휴게 보너스 — 왼쪽 묶음의 마지막 칸(아랫줄 4번째, 의뢰 7 옆) 한 칸: 물약 그림 + 남은 개수.
+     누르면 그 칸 위로 − 숫자 + 조절 창이 뜬다 */
+  .questRest {
+    order: 2;
+    grid-column: 4;
+    grid-row: 2;
+    position: relative;
+    display: block;
+    margin: 0;
+  }
+
+  .questRestCell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    background: var(--bg-secondary);
+    cursor: pointer;
+  }
+
+  .questRest .questRestCell {
+    width: 100%;
+    height: auto;
+    font-size: inherit;
+  }
+
+  .questRestCell img {
+    width: 70%;
+    height: 70%;
+    object-fit: contain;
+  }
+
+  .questRestCell em {
+    position: absolute;
+    right: 2px;
+    bottom: 1px;
+    min-width: 15px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--text-primary);
+    color: var(--card-bg);
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 15px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .questRestCtl {
+    display: none;
+  }
+
+  .questRestOpen .questRestCtl {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--card-bg);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  }
+
+  .questRestCtl img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .questRestCtl button {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+
+  .questRestCtl b {
+    min-width: 26px;
+    font-size: 15px;
   }
 
   .questRewards {
-    grid-template-columns: repeat(6, 38px);
-    grid-auto-rows: 38px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 4px;
     padding-left: 0;
     border-left: none;
+  }
+
+  .questRewardBtn {
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 9px;
+  }
+
+  .questRewardBtn .questIcon {
+    width: 78%;
+    height: 78%;
+  }
+
+  /* 오늘 받은 개수 — 보상 그림 오른쪽 위 */
+  .questRewardBtn {
+    position: relative;
+  }
+
+  .questRewardCount {
+    position: absolute;
+    right: -3px;
+    top: -3px;
+    display: block;
+    min-width: 16px;
+    padding: 0 3px;
+    border-radius: 8px;
+    background: #16a34a;
+    color: #fff;
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
 
 }

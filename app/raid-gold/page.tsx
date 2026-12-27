@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import Image from 'next/image';
-import type { MaterialReward, RaidTableEntry } from '@/data/rewardTable';
+import type { GearGrade, MaterialReward, RaidGear, RaidTableEntry } from '@/data/rewardTable';
+import { ICON } from '@/components/growth/growthData';
 import { PriceProvider, usePriceData } from '@/contexts/PriceContext';
 import { GOLD_BY_DIFFICULTY, GOLD_RAID_SLOTS, POWER_BRACKETS, RAID_ENTRIES, RAID_GROUPS, pickByPower, raidGold, sumGold } from '@/lib/raid-gold';
 // 모양은 성장 페이지(components/refining/GrowthBoard.module.css)와 같은 틀 — 회색 바탕 위 흰 판, 가는 구분선
@@ -58,6 +59,40 @@ function RaidName({ entry, short = false }: { entry: RaidTableEntry; short?: boo
       <b>{short ? entry.group : entry.excelName}</b>
       <span className={styles.badge} style={diffStyle(diff)}>{DIFF_SHORT[diff] ?? diff}</span>
       <small className={entry.mode === '동료' ? styles.modeBuddy : ''}>{entry.mode}</small>
+    </span>
+  );
+}
+
+// 레이드에서 나오는 장비 — 종류마다 그림을 따로 쓴다(성장 페이지의 슬롯 그림). 장비 = 무기 · 방어구, 악세 = 목걸이 · 귀걸이 · 반지
+const GEAR_ICONS: Record<RaidGear, { icon: string; name: string }[]> = {
+  '장비': [{ icon: 'weapon', name: '무기' }, { icon: 'chest', name: '방어구' }],
+  '악세': [{ icon: 'necklace', name: '목걸이' }, { icon: 'earring', name: '귀걸이' }, { icon: 'ring', name: '반지' }],
+};
+// 등급 색 — 글자(등급 이름)와 그림 칸 바탕. 바탕은 인게임 아이템 칸의 등급 바탕색(어두운 쪽 → 등급 색)
+const GRADE_TEXT: Record<GearGrade, string> = { '희귀': '#2f8fe6', '영웅': '#a04ee6', '전설': '#e89a0c', '유물': '#e2591c', '고대': '#b8974a' };
+const GRADE_BG: Record<GearGrade, [string, string]> = {
+  '희귀': ['#10283c', '#1b6fb0'],
+  '영웅': ['#2a1338', '#7a2bb0'],
+  '전설': ['#3a2203', '#b06c06'],
+  '유물': ['#3a1a08', '#b5480a'],
+  '고대': ['#3d3325', '#a38c58'],
+};
+// 장비 보상 — 등급마다 한 묶음: 장비 그림 하나하나가 그 등급 바탕의 칸에 들어가고, 옆에 등급 이름. 묶음 사이는 ~
+function GearReward({ gear, grades }: { gear: RaidGear[]; grades: GearGrade[] }) {
+  const icons = gear.flatMap((kind) => GEAR_ICONS[kind]);
+  return (
+    <span className={styles.gear} aria-label={`${gear.join(' + ')} · ${grades.join(' ~ ')}`}>
+      {grades.map((grade, k) => (
+        <span key={grade} className={styles.gearPart}>
+          {k > 0 && <i>~</i>}
+          {icons.map((g) => (
+            <span key={g.icon} className={styles.gearTile} style={{ background: `linear-gradient(135deg, ${GRADE_BG[grade][0]}, ${GRADE_BG[grade][1]})` }} title={`${grade} ${g.name}`}>
+              <Image src={ICON(g.icon)} alt={g.name} width={34} height={34} unoptimized />
+            </span>
+          ))}
+          <b style={{ color: GRADE_TEXT[grade] }}>{grade}</b>
+        </span>
+      ))}
     </span>
   );
 }
@@ -249,7 +284,7 @@ function RaidGoldInner() {
           <tr>
             <th>재료</th>
             <th>수량</th>
-            <th>단가</th>
+            <th className={styles.unitCol}>단가</th>
             <th>총가치</th>
           </tr>
         </thead>
@@ -274,15 +309,25 @@ function RaidGoldInner() {
                   </label>
                 </td>
                 <td>{fmt(m.amount)}</td>
-                <td>{untradable ? '-' : loading ? '—' : unitPrice >= 1 ? unitPrice.toFixed(2) : unitPrice.toFixed(4)}</td>
+                <td className={styles.unitCol}>{untradable ? '-' : loading ? '—' : unitPrice >= 1 ? unitPrice.toFixed(2) : unitPrice.toFixed(4)}</td>
                 <td>{untradable ? '-' : loading ? '—' : fmt(unitPrice * m.amount)}</td>
               </tr>
             );
           })}
+          {/* 장비 보상 — 이 레이드 · 난이도에서 나오는 장비 종류와 등급(값은 매기지 않는다) */}
+          <tr className={styles.gearRow}>
+            <td colSpan={4}>
+              <span className={styles.gearLine}>
+                <span className={styles.gearLabel}>장비 보상</span>
+                <GearReward gear={entry.gear} grades={entry.gearGrade} />
+              </span>
+            </td>
+          </tr>
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan={3}>재료 가치</td>
+            <td colSpan={2}>재료 가치</td>
+            <td className={styles.unitCol} />
             <td>{loading ? '—' : fmt(checkedValue(materials, type, gate))}</td>
           </tr>
         </tfoot>
@@ -538,28 +583,26 @@ function RaidGoldInner() {
           </aside>
 
           {/* 오른쪽 — 관문별 보상 표 */}
-          <section className={styles.panel}>
-            <h2 className={styles.blockTitle}>기본 클리어 보상</h2>
-            <div className={styles.gates}>
-              {entry.gates.map((g) => (
-                <div key={`basic-${g.gate}`} className={styles.gate}>
-                  <div className={styles.gateHead}>
-                    <b>{g.gate}관문</b>
-                    <span className={styles.gateMoney}>
-                      <span>유통</span><Gold>{fmt(g.gold - g.boundGold)}</Gold>
-                      <span>귀속</span><Gold bound className={styles.bound}>{fmt(g.boundGold)}</Gold>
-                    </span>
-                  </div>
-                  {renderMaterialTable(g.clear, 'basic', g.gate)}
-                </div>
-              ))}
+          <section className={`${styles.panel} ${styles.gatePanel}`}>
+            {/* 관문마다 한 줄 — 왼쪽 기본 클리어 | 오른쪽 더보기 */}
+            <div className={styles.gatesHead}>
+              <h2 className={styles.blockTitle}>기본 클리어 보상</h2>
+              <h2 className={styles.blockTitle}>더보기 보상</h2>
             </div>
-
-            <h2 className={styles.blockTitle}>더보기 보상</h2>
             <div className={styles.gates}>
-              {entry.gates.map((g) => {
+              {entry.gates.flatMap((g) => {
                 const profit = checkedValue(g.more, 'more', g.gate) - g.moreGold;
-                return (
+                return [
+                  <div key={`basic-${g.gate}`} className={styles.gate}>
+                    <div className={styles.gateHead}>
+                      <b>{g.gate}관문</b>
+                      <span className={styles.gateMoney}>
+                        <span>유통</span><Gold>{fmt(g.gold - g.boundGold)}</Gold>
+                        <span>귀속</span><Gold bound className={styles.bound}>{fmt(g.boundGold)}</Gold>
+                      </span>
+                    </div>
+                    {renderMaterialTable(g.clear, 'basic', g.gate)}
+                  </div>,
                   <div key={`more-${g.gate}`} className={styles.gate}>
                     <div className={styles.gateHead}>
                       <b>{g.gate}관문 더보기</b>
@@ -572,8 +615,8 @@ function RaidGoldInner() {
                       <span>더보기 {profitWord(profit)}</span>
                       <Gold className={profit >= 0 ? styles.profit : styles.loss}>{loading ? '…' : signed(profit)}</Gold>
                     </div>
-                  </div>
-                );
+                  </div>,
+                ];
               })}
             </div>
           </section>

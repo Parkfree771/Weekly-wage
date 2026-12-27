@@ -112,8 +112,12 @@ export type RaidTableEntry = {
   power?: number;    // 최소 전투력
   image: string;
   moreDataIncomplete?: boolean; // 더보기 재련 재료 미공개 → raidRewards 파생 제외
+  gear: RaidGear[];      // 이 레이드에서 나오는 장비 종류 (레이드마다 다르다 — 성당 장비 + 악세 / 세르카 악세 / 벨가르딘 장비)
+  gearGrade: GearGrade[]; // 나오는 장비의 등급 범위 [낮은 쪽, 높은 쪽]. 한 등급만 나오면 하나
   gates: RaidTableGate[];
 };
+export type RaidGear = '장비' | '악세';
+export type GearGrade = '희귀' | '영웅' | '전설' | '유물' | '고대';
 
 type MatKey = keyof typeof MATERIAL_IDS;
 const m = (key: MatKey, amount: number): MaterialReward => ({
@@ -130,6 +134,7 @@ const m = (key: MatKey, amount: number): MaterialReward => ({
 // · 군단장 · 카제로스 레이드(종막 ~ 서막)는 2부에서 골드 · 더보기 · 재련 재료가 빠져 표에서 내렸다. 베히모스는 보상 미확인이라 같이 내렸다.
 // · 조율석은 클리어와 더보기가 같은 수량.
 // · 코어 · 고통의 가시 · 은총의 파편 · 사령의 잔영 · 죽음의 손은 2부 관문 보상 창에 더 이상 없다.
+// · 나오는 장비 종류(gear)와 등급 범위(gearGrade)는 2026-12-27 사용자가 준 정리표 기준 — 난이도로 정해지고 입장 모드와는 무관하게 넣었다.
 type GateSpec = Omit<RaidTableGate, 'boundGold'>;
 // 한 관문 — clear = [생명의 파괴석, 생명의 수호석] / more = [생명의 파괴석, 생명의 수호석] / extra = 클리어 · 더보기 공통(조율석)
 const g = (gate: number, gold: number, moreGold: number, clear: [number, number], more: [number, number], extra: MaterialReward[] = []): GateSpec => ({
@@ -143,45 +148,45 @@ const raid = (e: Omit<RaidTableEntry, 'gates'> & { bound: number; gates: GateSpe
   return { ...rest, gates: gates.map((gt) => ({ ...gt, boundGold: Math.round(gt.gold * bound) })) };
 };
 
-const BEL = { group: '벨가르딘', excelName: '벨가르딘', image: '/raids/belgardin.webp' };
+const BEL = { group: '벨가르딘', excelName: '벨가르딘', image: '/raids/belgardin.webp', gear: ['장비'] as RaidGear[] };
 const BEL_NIGHTMARE = [g(1, 30000, 9600, [45, 135], [70, 210]), g(2, 45000, 14400, [70, 210], [110, 330], [m('TUNE_WEAPON', 2), m('TUNE_ARMOR', 6)])];
 // 마스터 2관문의 무기 조율석은 창에 개수가 안 찍혀 있어 1개로 읽었다
 const BEL_MASTER = [g(1, 24800, 7940, [40, 120], [65, 195]), g(2, 37200, 11900, [60, 180], [90, 270], [m('TUNE_WEAPON', 1), m('TUNE_ARMOR', 3)])];
 const BEL_HARD = [g(1, 20000, 6400, [35, 105], [60, 180]), g(2, 30000, 9600, [50, 150], [80, 240])];
 const BEL_NORMAL = [g(1, 16000, 5120, [20, 60], [30, 90]), g(2, 24000, 7680, [30, 90], [50, 150])];
 
-const CERKA = { group: '세르카', excelName: '세르카', image: '/raids/cerka.webp' };
+const CERKA = { group: '세르카', excelName: '세르카', image: '/raids/cerka.webp', gear: ['악세'] as RaidGear[] };
 // 나이트메어 2관문 클리어 보상에는 장비 1종이 더 있다(이름 미확인 — 표에는 넣지 않았다)
 const CERKA_NIGHTMARE = [g(1, 25600, 8190, [40, 120], [70, 210]), g(2, 38400, 12290, [60, 180], [90, 270], [m('TUNE_RELIC', 2), m('TUNE_ACC', 6)])];
 const CERKA_MASTER = [g(1, 20000, 6400, [35, 105], [60, 180]), g(2, 30000, 9600, [50, 150], [80, 240])];
 const CERKA_HARD = [g(1, 16500, 5280, [20, 60], [35, 105]), g(2, 25500, 8160, [30, 90], [50, 150])];
 const CERKA_NORMAL = [g(1, 13500, 4320, [15, 45], [30, 90]), g(2, 16500, 5280, [25, 75], [40, 120])];
 
-const CATH = { group: '성당', excelName: '지평의 성당', image: '/raids/cathedral-2.webp' };
+const CATH = { group: '성당', excelName: '지평의 성당', image: '/raids/cathedral-2.webp', gear: ['장비', '악세'] as RaidGear[] };
 const CATH_MASTER = [g(1, 20000, 6400, [35, 105], [60, 180]), g(2, 30000, 9600, [50, 150], [80, 240])];
 const CATH_HARD = [g(1, 16000, 5120, [20, 60], [35, 105]), g(2, 24000, 7680, [30, 90], [50, 150])];
 const CATH_NORMAL = [g(1, 13500, 4320, [15, 45], [30, 90]), g(2, 16500, 5280, [25, 75], [40, 120])];
 
 // 같은 그룹 · 같은 레벨에서는 파티 모드가 먼저 온다 — 자동 선택(lib/raid-gold.ts)이 유통 골드가 있는 쪽을 먼저 집는다
 export const RAID_TABLE: RaidTableEntry[] = [
-  raid({ ...BEL, name: '벨가르딘 나메', difficulty: '나이트메어', mode: '파티', level: 1790, power: 8800, bound: 0, gates: BEL_NIGHTMARE }),
-  raid({ ...BEL, name: '벨가르딘 마스터', difficulty: '마스터', mode: '파티', level: 1765, power: 5700, bound: 0.25, gates: BEL_MASTER }),
-  raid({ ...BEL, name: '벨가르딘 동료 마스터', difficulty: '동료 마스터', mode: '동료', level: 1765, power: 5700, bound: 1, gates: BEL_MASTER }),
-  raid({ ...BEL, name: '벨가르딘 하드', difficulty: '하드', mode: '파티', level: 1740, power: 3400, bound: 0.5, gates: BEL_HARD }),
-  raid({ ...BEL, name: '벨가르딘 동료 하드', difficulty: '동료 하드', mode: '동료', level: 1740, power: 3400, bound: 1, gates: BEL_HARD }),
-  raid({ ...BEL, name: '벨가르딘 노말', difficulty: '노말', mode: '동료', level: 1715, power: 2000, bound: 1, gates: BEL_NORMAL }),
+  raid({ ...BEL, name: '벨가르딘 나메', difficulty: '나이트메어', mode: '파티', level: 1790, power: 8800, bound: 0, gearGrade: ['유물', '고대'], gates: BEL_NIGHTMARE }),
+  raid({ ...BEL, name: '벨가르딘 마스터', difficulty: '마스터', mode: '파티', level: 1765, power: 5700, bound: 0.25, gearGrade: ['전설', '고대'], gates: BEL_MASTER }),
+  raid({ ...BEL, name: '벨가르딘 동료 마스터', difficulty: '동료 마스터', mode: '동료', level: 1765, power: 5700, bound: 1, gearGrade: ['전설', '고대'], gates: BEL_MASTER }),
+  raid({ ...BEL, name: '벨가르딘 하드', difficulty: '하드', mode: '파티', level: 1740, power: 3400, bound: 0.5, gearGrade: ['영웅', '전설'], gates: BEL_HARD }),
+  raid({ ...BEL, name: '벨가르딘 동료 하드', difficulty: '동료 하드', mode: '동료', level: 1740, power: 3400, bound: 1, gearGrade: ['영웅', '전설'], gates: BEL_HARD }),
+  raid({ ...BEL, name: '벨가르딘 노말', difficulty: '노말', mode: '동료', level: 1715, power: 2000, bound: 1, gearGrade: ['희귀', '영웅'], gates: BEL_NORMAL }),
 
-  raid({ ...CERKA, name: '세르카 나메', difficulty: '나이트메어', mode: '파티', level: 1765, power: 6900, bound: 0.25, gates: CERKA_NIGHTMARE }),
-  raid({ ...CERKA, name: '세르카 마스터', difficulty: '마스터', mode: '파티', level: 1740, power: 4400, bound: 0.5, gates: CERKA_MASTER }),
-  raid({ ...CERKA, name: '세르카 동료 마스터', difficulty: '동료 마스터', mode: '동료', level: 1740, power: 4400, bound: 1, gates: CERKA_MASTER }),
-  raid({ ...CERKA, name: '세르카 하드', difficulty: '하드', mode: '파티', level: 1715, power: 2650, bound: 0.75, gates: CERKA_HARD }),
-  raid({ ...CERKA, name: '세르카 동료 하드', difficulty: '동료 하드', mode: '동료', level: 1715, power: 2650, bound: 1, gates: CERKA_HARD }),
-  raid({ ...CERKA, name: '세르카 노말', difficulty: '노말', mode: '동료', level: 1700, power: 1250, bound: 1, gates: CERKA_NORMAL }),
+  raid({ ...CERKA, name: '세르카 나메', difficulty: '나이트메어', mode: '파티', level: 1765, power: 6900, bound: 0.25, gearGrade: ['유물', '고대'], gates: CERKA_NIGHTMARE }),
+  raid({ ...CERKA, name: '세르카 마스터', difficulty: '마스터', mode: '파티', level: 1740, power: 4400, bound: 0.5, gearGrade: ['전설', '유물'], gates: CERKA_MASTER }),
+  raid({ ...CERKA, name: '세르카 동료 마스터', difficulty: '동료 마스터', mode: '동료', level: 1740, power: 4400, bound: 1, gearGrade: ['전설', '유물'], gates: CERKA_MASTER }),
+  raid({ ...CERKA, name: '세르카 하드', difficulty: '하드', mode: '파티', level: 1715, power: 2650, bound: 0.75, gearGrade: ['영웅', '전설'], gates: CERKA_HARD }),
+  raid({ ...CERKA, name: '세르카 동료 하드', difficulty: '동료 하드', mode: '동료', level: 1715, power: 2650, bound: 1, gearGrade: ['영웅', '전설'], gates: CERKA_HARD }),
+  raid({ ...CERKA, name: '세르카 노말', difficulty: '노말', mode: '동료', level: 1700, power: 1250, bound: 1, gearGrade: ['희귀', '영웅'], gates: CERKA_NORMAL }),
 
   // 지평의 성당 — 파티 · 동료 어느 쪽으로 가도 전액 귀속이고 보상이 같아 난이도당 한 줄
-  raid({ ...CATH, name: '성당 마스터', difficulty: '마스터', mode: '파티·동료', level: 1740, power: 3900, bound: 1, gates: CATH_MASTER }),
-  raid({ ...CATH, name: '성당 하드', difficulty: '하드', mode: '파티·동료', level: 1715, power: 2350, bound: 1, gates: CATH_HARD }),
-  raid({ ...CATH, name: '성당 노말', difficulty: '노말', mode: '동료', level: 1700, power: 1000, bound: 1, gates: CATH_NORMAL }),
+  raid({ ...CATH, name: '성당 마스터', difficulty: '마스터', mode: '파티·동료', level: 1740, power: 3900, bound: 1, gearGrade: ['영웅', '전설'], gates: CATH_MASTER }),
+  raid({ ...CATH, name: '성당 하드', difficulty: '하드', mode: '파티·동료', level: 1715, power: 2350, bound: 1, gearGrade: ['희귀', '영웅'], gates: CATH_HARD }),
+  raid({ ...CATH, name: '성당 노말', difficulty: '노말', mode: '동료', level: 1700, power: 1000, bound: 1, gearGrade: ['희귀'], gates: CATH_NORMAL }),
 ];
 
 // ─── 파생 헬퍼 ───
