@@ -1269,29 +1269,42 @@
 
 /* ---------- 마력 주입: 옵션 목표 판 ----------
    한 판에 왼쪽 고르는 칸(줄 이름 | 종류 | 등급) | 오른쪽 확률 · 평균 횟수 목록. 드는 재료 카드는 그 아래 */
-.goalSplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 1.5rem; align-items: end; }
+.goalSplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 1.5rem; align-items: stretch; }
 .goalSide { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .goalSplit .goalRow { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
 .goalSplit .goalSelect { width: 100%; min-width: 0; height: 44px; }
-.goalStats { margin: 0; border-radius: 16px; background: var(--fill); overflow: hidden; }
-.goalStats div { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 50px; padding: 0 1rem; }
+/* 오른쪽 상자(확률 줄 · 안내 문구)는 왼쪽 옵션 고르는 칸 3줄과 같은 높이로 늘어난다 */
+.goalStats { flex: 1; display: flex; flex-direction: column; margin: 0; border-radius: 16px; background: var(--fill); overflow: hidden; }
+.goalStats div { flex: 1; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 50px; padding: 0 1rem; }
 .goalStats div + div::before { content: ''; position: absolute; top: 0; left: 1rem; right: 0; height: 1px; background: var(--line); }
 .goalStats dt { font-size: 0.92rem; font-weight: 500; color: var(--ink-2); }
 .goalStats dd { margin: 0; display: flex; align-items: baseline; gap: 8px; font-family: var(--font-num), sans-serif; font-size: 1.3rem; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .goalStats dd em { font-family: inherit; font-style: normal; font-size: 0.85rem; font-weight: 500; letter-spacing: -0.015em; color: var(--ink-2); }
 .goalStats dd .gold { font-size: 1.3rem; }
-.goalHint { flex: 1; align-self: stretch; display: grid; place-items: center; min-height: 100px; margin: 0; padding: 1rem; border-radius: 16px; background: var(--fill); font-size: 0.95rem; font-weight: 500; color: var(--ink-2); text-align: center; text-wrap: balance; }
+.goalHint { flex: 1; align-self: stretch; display: grid; place-items: center; min-height: 0; margin: 0; padding: 1rem; border-radius: 16px; background: var(--fill); font-size: 0.95rem; font-weight: 500; color: var(--ink-2); text-align: center; text-wrap: balance; }
 
 /* 보유 제어기 — 확률 줄 위 한 줄: 개수 칸 | 최적 사용법 버튼. 사용법은 버튼 아래에 뜨는 작은 창 */
-.ctrlBar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; flex-wrap: wrap; }
-.ctrlPopWrap { position: relative; }
 .ctrlBackdrop { position: fixed; inset: 0; z-index: 30; }
-.ctrlPop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 31; width: min(360px, 84vw); display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.18); }
+.ctrlPop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 31; width: min(360px, 84vw); display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.18); }
 .ctrlPop > b { font-size: 1rem; font-weight: 700; color: var(--ink); }
 .ctrlPop > p { margin: 0; font-size: 0.85rem; font-weight: 500; line-height: 1.5; color: var(--ink-2); }
 .chip:disabled { opacity: 0.4; cursor: default; }
-.ctrlPrice { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 500; color: var(--ink-2); }
-.ctrlPrice input { width: 7.5rem; height: 36px; padding: 0 0.6rem; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font-family: var(--font-num), sans-serif; font-size: 1rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+/* 제목 줄 — 아래 .goalSplit 과 같은 두 칸: 왼쪽 칸 = 제목 | 오른쪽 칸 = 제어기 설정.
+   오른쪽 칸은 바로 아래 확률 상자와 폭이 같다 — 상자 왼쪽 끝에 보유 개수 · 최적 사용법 버튼, 오른쪽 끝에 제어기 1개 값. 입력칸은 둘 다 같은 밑줄 모양 */
+.ctrlBar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem 1.5rem; align-items: center; }
+.ctrlCell { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; flex-wrap: wrap; min-width: 0; }
+.ctrlGroup { position: relative; display: flex; align-items: center; gap: 0.6rem; }
+.ctrlField { display: inline-flex; align-items: center; gap: 6px; margin: 0; min-height: 34px; font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+.ctrlLead { display: inline-flex; align-items: center; gap: 6px; }
+.ctrlField img { width: 22px; height: 22px; border-radius: 5px; object-fit: contain; flex-shrink: 0; }
+.ctrlField i { font-style: normal; font-weight: 700; color: var(--ink-3); }
+/* 입력칸은 둘 다 사이트 공통 환율 줄(지옥 보상 · 패키지 갤러리)의 밑줄 입력 모양 */
+.ctrlField input { width: 66px; padding: 0; border: 0; border-bottom: 1px solid var(--ink-3); border-radius: 0; background: transparent; color: var(--color-accent); font-size: 0.95rem; font-weight: 700; text-align: center; outline: none; }
+.ctrlField input:focus { border-bottom-color: var(--color-accent); }
+.ctrlField input::placeholder { font-size: 0.8rem; font-weight: 500; color: var(--ink-3); }
+.ctrlGuideBtn { height: 34px; padding: 0 0.95rem; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.ctrlGuideBtn:hover:not(:disabled) { opacity: 0.85; }
+.ctrlGuideBtn:disabled { opacity: 0.3; cursor: default; }
 .ctrlGuide { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .ctrlGuide li { display: flex; align-items: baseline; gap: 0.6rem; font-size: 0.95rem; font-weight: 600; line-height: 1.45; color: var(--ink); }
 .ctrlGuide li span { flex: 0 0 5.2rem; padding: 3px 0; border-radius: 8px; background: var(--ink-3); color: #fff; font-size: 0.8rem; font-weight: 700; text-align: center; }
@@ -1300,6 +1313,7 @@
 
 @media (max-width: 900px) {
   .goalSplit { grid-template-columns: minmax(0, 1fr); }
+  .ctrlBar { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 720px) {
@@ -1501,7 +1515,6 @@
   .goalStats dd { margin-left: auto; font-size: 1.15rem; }
   .goalStats dd .gold { font-size: 1.15rem; }
 
-  .ctrlPrice input { width: 6.5rem; }
   .ctrlGuide li { font-size: 0.9rem; }
 }
 

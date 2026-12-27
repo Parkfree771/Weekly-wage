@@ -357,9 +357,12 @@ interface GoalCost {
   gold: number;                // 누르는 골드
   matGold: number;             // 재료의 거래소 시세 환산
   mats: { icon: string | null; name: string; count: number; gold: number }[];
-  // 마력 주입: 보유 제어기 안에서 가장 적게 주입하는 사용법(자동 돌리기가 그대로 따른다)과 그 사용법 표. owned = 넣은 보유 개수(null = 제한 없음)
+  // 마력 주입: 제어기 사용법(자동 돌리기가 그대로 따른다)과 그 사용법 표. owned = 넣은 보유 개수(null = 비움)
+  // 보유 개수를 넣으면 그 안에서 가장 적게 주입하는 사용법, 비우면 제어기를 상점에서 사서 쓴다고 보고 총비용이 가장 적은 사용법
+  // ctrlGold = 상점에서 살 때 제어기 1개 값(골드). 0 = 사지 않는다(보유분만 쓰거나 환율을 안 넣음)
   plan?: InfusePlan;
   owned?: number | null;
+  ctrlGold?: number;
   rules?: OptimalRule[];
   // 연마: 줄별 풀이. done = 지금 효과가 이미 목표를 채움 / open = 열린 줄
   lines?: { line: number; chance: number; tries: number; done: boolean; open: boolean }[];
@@ -970,8 +973,12 @@ export default function GrowthBoard() {
     return { bySlot, stones, gold, gear };
   }, [board, polishNames, polishTier]);
   const [infuseGoals, setInfuseGoals] = useState<Record<string, InfuseGoal>>({});
-  // 보유 마력 제어기 개수(직접 입력) — 비우면 제한 없이 쓴다. 이 개수 안에서 주입이 가장 적은 사용법으로 계산 · 자동 돌리기를 한다
+  // 보유 마력 제어기 개수(직접 입력) — 넣으면 이 개수 안에서 주입이 가장 적은 사용법으로 계산 · 자동 돌리기를 한다.
+  // 비우면 제어기를 상점에서 블루 크리스탈로 사서 쓴다고 본다(아래 환율로 골드 환산) — 주입 비용 + 제어기 값이 가장 적은 사용법
   const [ctrlOwned, setCtrlOwned] = useState('');
+  // 환율 — 블루 크리스탈 100개당 골드(기본값은 2026-12-27 화폐 거래소 시세 근처). 0 이면 제어기에 값을 매기지 않는다.
+  // 화면에서는 따로 묻지 않고 '제어기 1개 = 블루 크리스탈 N개 = 골드 얼마'의 골드 칸을 고치면 거기서 거꾸로 구한다
+  const [crystalRate, setCrystalRate] = useState(19500);
   // chance = 1회 확률(마력 주입만 — 연마는 줄마다 달라 줄 옆에 따로 적는다), tries = 평균 횟수, mats = 드는 재료 개수
   const goalCost = useMemo((): GoalCost | null => {
     const s = curKey ? SLOT[curKey] : null;
@@ -982,25 +989,31 @@ export default function GrowthBoard() {
       if (infuseGoalOdds(goal).chance <= 0) return null;
       const m = infuseMatOf(s);
       const owned = ctrlOwned === '' ? null : Number(ctrlOwned);
-      const plan = infuseGoalOwned(goal, owned);
+      const corePrice = prices[MAT_PRICE_ID[m.icon]] ?? 0;
+      // 보유 개수를 비웠으면 상점 값(블루 크리스탈 × 환율)으로 사서 쓴다 — 보유분은 값을 치지 않는다
+      const ctrlGold = owned == null ? m.controllerCrystal * crystalRate / 100 : 0;
+      const plan = ctrlGold > 0
+        ? infuseGoalOptimal(goal, infuseGoldOf(curKey) + INFUSE_MAT_COUNT * corePrice, ctrlGold * TRANSMUTE_MAT_COUNT)
+        : infuseGoalOwned(goal, owned);
       if (!plan) return null;
       const { chance } = plan;
       const tries = plan.tries ?? 1 / chance;
       const core = tries * INFUSE_MAT_COUNT;
+      const ctrl = plan.ctrl ?? tries * plan.controllers * TRANSMUTE_MAT_COUNT;
       return {
-        plan, owned, rules: plan.rules,
-        chance, tries, polishes: 0, gold: tries * infuseGoldOf(curKey), matGold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0),
+        plan, owned, ctrlGold, rules: plan.rules,
+        chance, tries, polishes: 0, gold: tries * infuseGoldOf(curKey), matGold: core * corePrice + ctrl * ctrlGold,
         mats: [
-          { icon: m.icon, name: m.name, count: core, gold: core * (prices[MAT_PRICE_ID[m.icon]] ?? 0) },
-          { icon: m.controllerIcon, name: m.controllerName, count: plan.ctrl ?? tries * plan.controllers * TRANSMUTE_MAT_COUNT, gold: 0 },
+          { icon: m.icon, name: m.name, count: core, gold: core * corePrice },
+          { icon: m.controllerIcon, name: m.controllerName, count: ctrl, gold: ctrl * ctrlGold },
         ],
       };
     }
     return null;
-  }, [tab, curKey, board, infuseGoals, prices, ctrlOwned]);
+  }, [tab, curKey, board, infuseGoals, prices, ctrlOwned, crystalRate]);
 
-  // ----- 마력 주입: 보유 제어기 — 개수를 넣으면 그 안에서 주입이 가장 적은 사용법으로 계산한다(비우면 제한 없음) -----
-  // 확률 줄 바로 위 한 줄: 개수 칸 | 최적 사용법 버튼. 사용법(주입 결과가 목표와 몇 칸 틀렸을 때 변성을 쓰는지)은 버튼을 눌러야 뜬다
+  // ----- 마력 주입: 제어기 — 보유 개수를 넣으면 그 안에서 주입이 가장 적은 사용법, 비우면 상점에서 사서 쓸 때 총비용이 가장 적은 사용법 -----
+  // 제목 줄의 오른쪽 칸(확률 상자 바로 위) 왼쪽 끝: 보유 개수 칸 · 최적 사용법 버튼. 사용법(주입 결과가 목표와 몇 칸 틀렸을 때 변성을 쓰는지)은 버튼을 눌러야 뜬다
   const [showGuide, setShowGuide] = useState(false);
   const ctrlPanel = () => {
     if (!slot || !active(slot)) return null;
@@ -1009,31 +1022,49 @@ export default function GrowthBoard() {
     const rules = goalCost?.rules ?? [];
     const yes = rules.filter(x => first(x) > 0.999), some = rules.filter(x => first(x) >= 0.001 && first(x) <= 0.999), no = rules.filter(x => first(x) < 0.001);
     const none = yes.length === 0 && some.length === 0;
+    const m = infuseMatOf(slot);
     return (
-      <div className={styles.ctrlBar}>
-        <label className={styles.ctrlPrice}>
-          보유 {infuseMatOf(slot).controllerName}
-          <input type="text" inputMode="numeric" value={ctrlOwned ? Number(ctrlOwned).toLocaleString('ko-KR') : ctrlOwned} placeholder="제한 없음" aria-label="보유 마력 제어기 개수" onChange={e => setCtrlOwned(e.target.value.replace(/[^0-9]/g, '').slice(0, 7))} />
-          개
+      <>
+        <label className={styles.ctrlField}>
+          <span className={styles.ctrlLead}><img src={ICON(m.controllerIcon)} alt={m.controllerName} />보유</span>
+          <input type="text" inputMode="numeric" value={ctrlOwned ? Number(ctrlOwned).toLocaleString('ko-KR') : ctrlOwned} placeholder="보유 개수" aria-label={`보유 ${m.controllerName} 개수`} onChange={e => setCtrlOwned(e.target.value.replace(/[^0-9]/g, '').slice(0, 7))} />
+          <span>개</span>
         </label>
         <span className={styles.ctrlPopWrap}>
-          <button type="button" className={`${styles.chip} ${showGuide ? styles.chipOn : ''}`} aria-expanded={showGuide} disabled={!goalCost?.plan} title={goalCost?.plan ? undefined : '옵션 목표를 먼저 정하세요'} onClick={() => setShowGuide(v => !v)}>최적 사용법</button>
+          <button type="button" className={styles.ctrlGuideBtn} aria-expanded={showGuide} disabled={!goalCost?.plan} title={goalCost?.plan ? undefined : '옵션 목표를 먼저 정하세요'} onClick={() => setShowGuide(v => !v)}>최적 사용법</button>
           {showGuide && goalCost?.plan && (
             <>
               <div className={styles.ctrlBackdrop} onClick={() => setShowGuide(false)} />
               <div className={styles.ctrlPop} role="dialog" aria-label="마력 제어기 최적 사용법">
-                <b>{goalCost.owned == null ? '제한 없이 쓸 때' : `${fmt(goalCost.owned)}개로 주입을 가장 적게 하려면`}</b>
+                <b>{goalCost.owned != null ? `${fmt(goalCost.owned)}개로 주입을 가장 적게 하려면` : goalCost.ctrlGold ? `1개 ${fmt(Math.round(goalCost.ctrlGold))}골드에 사서 가장 싸게 하려면` : '제한 없이 쓸 때'}</b>
                 <ul className={styles.ctrlGuide}>
                   {yes.length > 0 && <li className={styles.ctrlYes}><span>변성 사용</span>{no.length === 0 && some.length === 0 ? '틀린 칸 3칸 이하' : `틀린 칸이 ${yes.map(name).join(' · ')}`}</li>}
                   {some.map(x => <li key={`${x.kind}.${x.grade}`}><span>쉬운 칸만</span>틀린 칸이 {name(x)}</li>)}
                   <li className={styles.ctrlNo}><span>다시 주입</span>{none ? '변성을 쓰지 않습니다' : no.length > 0 ? `틀린 칸이 ${no.map(name).join(' · ')} 이상` : '틀린 칸 4칸 이상'}</li>
                 </ul>
-                <p>주입 결과가 목표와 틀린 칸(종류 · 등급) 수 기준입니다. 제어기가 줄어들수록 더 아껴 씁니다. 목표까지 자동은 이대로 돌립니다.</p>
+                <p>주입 결과가 목표와 틀린 칸(종류 · 등급) 수 기준입니다. {goalCost.owned != null ? '제어기가 줄어들수록 더 아껴 씁니다. ' : goalCost.ctrlGold ? '주입 비용과 제어기 값을 더한 총비용이 가장 적은 쪽을 고릅니다. ' : ''}목표까지 자동은 이대로 돌립니다.</p>
               </div>
             </>
           )}
         </span>
-      </div>
+      </>
+    );
+  };
+
+  // ----- 마력 주입: 제어기 1개 값 — 제목 줄의 오른쪽 칸(확률 상자 바로 위) 오른쪽 끝. 제어기 1개 = 블루 크리스탈 N개 = 골드 얼마 -----
+  // 골드 칸을 고치면 환율이 바뀐다(환율 칸을 따로 두지 않는다). 보유 개수를 비웠을 때 이 값으로 사서 쓴다고 본다
+  const ctrlWorth = () => {
+    if (!slot || !active(slot)) return null;
+    const m = infuseMatOf(slot);
+    return (
+      <label className={styles.ctrlField} title={`${m.controllerName} 1개 = 상점 블루 크리스탈 ${m.controllerCrystal}개 (주간 구매 제한) · 골드는 지금 환율에 맞게 고치세요`}>
+        <span className={styles.ctrlLead}>
+          <img src={ICON(m.controllerIcon)} alt={m.controllerName} />1개<i>=</i>
+          <img src="/blue.webp" alt="블루 크리스탈" />{m.controllerCrystal}<i>=</i>
+          <img src="/gold.webp" alt="골드" />
+        </span>
+        <input type="text" inputMode="numeric" value={crystalRate > 0 ? fmt(m.controllerCrystal * crystalRate / 100) : ''} placeholder="골드" aria-label={`${m.controllerName} 1개(블루 크리스탈 ${m.controllerCrystal}개)의 골드 값`} onChange={e => { const v = Number(e.target.value.replace(/[^0-9]/g, '').slice(0, 7)); setCrystalRate(v * 100 / m.controllerCrystal); }} />
+      </label>
     );
   };
 
@@ -1446,15 +1477,7 @@ export default function GrowthBoard() {
         );
       }
     }
-    return (
-      <>
-        <div className={styles.probHead}>
-          <h2>옵션 목표</h2>
-          <span>원하는 옵션이 나올 때까지 주입 (변성 3회는 가장 유리하게)</span>
-        </div>
-        {editor}
-      </>
-    );
+    return editor;
   };
 
   // ----- 옵션 목표 기댓값 — 위에서 정한 옵션이 나올 때까지 평균 얼마가 드는지 -----
@@ -2133,14 +2156,22 @@ export default function GrowthBoard() {
         </div>
         )}
 
-        {/* 마력 주입 — 옵션 목표를 한 판에 모은다: 왼쪽 고르는 칸 | 오른쪽 확률 · 평균 횟수, 그 아래 드는 재료 */}
+        {/* 마력 주입 — 옵션 목표를 한 판에 모은다: 제목 줄(제목 | 보유 개수 · 최적 사용법 · 제어기 1개 값), 왼쪽 고르는 칸 | 오른쪽 확률 · 평균 횟수, 그 아래 드는 재료 */}
         {tab === 'infuse' && (
           <div className={styles.plan}>
+            {/* 맨 윗줄 — 아래 두 칸(고르는 칸 | 확률 상자)과 같은 폭으로 나눈다: 왼쪽 칸 = 제목 |
+                오른쪽 칸 = 확률 상자의 왼쪽 끝에 보유 개수 · 최적 사용법 버튼, 오른쪽 끝에 제어기 1개 값 */}
+            <div className={styles.ctrlBar}>
+              <div className={styles.probHead}><h2>옵션 목표</h2></div>
+              <div className={styles.ctrlCell}>
+                <div className={styles.ctrlGroup}>{ctrlPanel()}</div>
+                {ctrlWorth()}
+              </div>
+            </div>
             <div className={styles.goalSplit}>
               <div className={styles.goalSide}>{goalPanel()}</div>
-              {/* 오른쪽 — 위에 보유 제어기 칸 · 최적 사용법 버튼, 그 아래 확률 줄 */}
+              {/* 오른쪽 — 확률 줄 */}
               <div className={styles.goalSide}>
-                {ctrlPanel()}
                 {goalCost?.chance != null ? (
                   <dl className={styles.goalStats}>
                     <div><dt>주입 1회에 목표가 나올 확률</dt><dd>{pct4(goalCost.chance)}</dd></div>

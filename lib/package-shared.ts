@@ -210,6 +210,7 @@ export function getProbBoxCandidateUnit(
   // 블크 환율: 명시값 우선, 없으면 bcRate(100블크당 골드)에서 역산 (100 BC = 2750원)
   const gpw = goldPerWon > 0 ? goldPerWon : bcRate > 0 ? bcRate / 2750 : 0;
   const peonGold = peonGoldPerUnit(gpw, noPeon);
+  prices = withControllerRate(prices, gpw);
 
   // 블크 기반 (도약의 정수·페온·축복 등)
   if (cand.crystalPerUnit && cand.crystalPerUnit > 0) return crystalUnitGold(cand.itemId || '', cand.crystalPerUnit, gpw, noPeon);
@@ -338,7 +339,7 @@ export const TEMPLATE_ITEMS: TemplateItem[] = [
   { id: 'great-needle', icon: '/growth/great_needle.png', name: '위대한 바늘', keywords: ['바늘'], type: 'simple', itemId: '66420014' },
   { id: 'core-relic', icon: '/growth/core_relic.png', name: '보구 마력핵', keywords: ['마력핵'], type: 'simple', itemId: '66420003' },
   { id: 'core-acc', icon: '/growth/core_acc.png', name: '장신구 마력핵', keywords: ['마력핵'], type: 'simple', itemId: '66420001' },
-  // 마력 제어기 2종 — 거래소에 없지만 가치를 산정해 시세에 연동한다(CONTROLLER_VALUE, getItemUnitPrice)
+  // 마력 제어기 2종 — 거래소에 없지만 상점의 블루 크리스탈 판매가로 값을 매긴다(CONTROLLER_CRYSTAL, getItemUnitPrice)
   // 그 밖의 거래소에 없는 2부 재료 — 시세를 붙일 수 없어 가치 0 으로 둔다(값을 정하면 fixedGold 만 고치면 된다)
   { id: 'controller-relic', icon: '/growth/controller_relic.png', name: '보구 마력 제어기', keywords: ['제어기', '변성'], type: 'simple', itemId: 'calc-controller-relic' },
   { id: 'controller-acc', icon: '/growth/controller_acc.png', name: '장신구 마력 제어기', keywords: ['제어기', '변성'], type: 'simple', itemId: 'calc-controller-acc' },
@@ -1371,83 +1372,50 @@ export function getRiftRunGold(level: number, prices: Record<string, number>): n
   return getRiftRunBreakdown(level, prices).total;
 }
 
+// ─── 마력 제어기의 가치 ───
+// 거래소에는 없지만 상점에서 블루 크리스탈로 판다(주간 구매 제한) — 그 판매가를 값으로 쓴다.
+// 개당 블루 크리스탈의 원본은 growthData 의 INFUSE_MAT(재련 페이지의 마력 주입 계산과 같은 값).
+//
+// 블루 크리스탈은 환율(goldPerWon)이 있어야 골드가 되는데, 시세 아이템 계산(getItemUnitPrice)에는 환율이 오지 않는다.
+// 그래서 환율을 아는 계산 진입점이 withControllerRate 로 시세 표에 환율을 실어 보낸다 — 실려 오지 않으면 0.
+// (선택 상자 · 묶음 안에 든 제어기까지 같은 길로 값이 매겨진다)
+import { INFUSE_MAT } from '@/components/growth/growthData';
+export const CONTROLLER_CRYSTAL: Record<string, number> = {
+  'calc-controller-relic': INFUSE_MAT.relic.controllerCrystal,
+  'calc-controller-acc': INFUSE_MAT.acc.controllerCrystal,
+};
+export const CONTROLLER_RATE_KEY = '_goldPerWon';
+// 같은 시세 표 · 같은 환율이면 만들어 둔 표를 다시 쓴다(구성품마다 불리므로 매번 복사하지 않는다)
+const controllerRateCache = new WeakMap<Record<string, number>, { rate: number; out: Record<string, number> }>();
+/** 시세 표에 환율을 실어 돌려준다. 시세가 아직 비어 있으면 그대로 둔다(빈 표인지 보는 곳들이 있다) */
+export function withControllerRate(prices: Record<string, number>, goldPerWon?: number): Record<string, number> {
+  if (!goldPerWon || goldPerWon <= 0 || prices[CONTROLLER_RATE_KEY] === goldPerWon) return prices;
+  const hit = controllerRateCache.get(prices);
+  if (hit && hit.rate === goldPerWon) return hit.out;
+  if (Object.keys(prices).length === 0) return prices;
+  const out = { ...prices, [CONTROLLER_RATE_KEY]: goldPerWon };
+  controllerRateCache.set(prices, { rate: goldPerWon, out });
+  return out;
+}
+/** 마력 제어기 값의 계산 근거 — 상세 화면에서 마우스를 올리면 보여 준다. 제어기가 아니면 null */
+export function getControllerValueNote(itemId: string | undefined, prices: Record<string, number>): string | null {
+  const crystal = itemId ? CONTROLLER_CRYSTAL[itemId] : undefined;
+  if (!crystal) return null;
+  const crystalGold = (prices[CONTROLLER_RATE_KEY] || 0) * 27.5;
+  if (crystalGold <= 0) return `상점 판매가 블루 크리스탈 ${crystal}개 (주간 구매 제한)`;
+  return [
+    `상점 판매가 블루 크리스탈 ${crystal}개 (주간 구매 제한)`,
+    `${crystal} × ${formatNumber(crystalGold)}G = ${formatNumber(crystal * crystalGold)}G`,
+  ].join(String.fromCharCode(10));
+}
+
 /**
  * 시세 아이템 개당 골드.
  * peonGold(페온 1개의 골드)를 넘기면 귀속 젬에는 거래소 등록 페온(영웅 12개)이 더해진다 —
  * 젬을 값으로 치는 곳은 전부 여기를 지나므로 젬 페온은 이 한 곳에서만 붙인다.
  */
-// ─── 마력 제어기의 가치 ───
-// 거래소에 없고 지금은 패키지 말고 얻을 곳이 안 보이는 재료라, 시세 대신 "쓰면 얼마를 아끼는가"로 값을 매긴다.
-//
-// 제어기 1개 = 마력 변성 1회. 변성을 쓰면 원하는 옵션이 나올 때까지의 주입 횟수가 줄어든다.
-//   제어기 1개의 값 = (변성 없이 드는 평균 주입 횟수 − 변성을 쓸 때의 평균 주입 횟수) ÷ 그동안 쓴 제어기 수  [주입 몇 회분]
-// 비용이 전부 주입 횟수에 비례하므로 골드로는 (이 배수) × (주입 1회 비용)이고, 배수는 확률만으로 정해진다.
-//
-// 기준 목표 = 스킬 위력 + 스킬 피해 2줄을 하급 이상으로 (2026-12-23 사용자 확정).
-//   딜에 직접 붙는 옵션이 이 두 가지이고, 둘 다 띄우되 등급은 높게 따지지 않는 것이 일반 유저의 목표라고 본다.
-//   8칸(보구 2 + 장신구 6)을 이 목표로 전부 맞추는 데 약 112만 골드(당일 시세) — 100만 ~ 1,000만 골드로 잡은 일반 구간에 든다.
-// 재련 페이지의 기댓값 계산(components/refining/GrowthBoard.tsx 의 infuseGoalOdds — 같은 목표를 넣으면 같은 값이 나온다):
-//   변성 없이 평균 119.081회 / 변성을 쓰면 평균 15.681회, 주입 1회당 제어기 2.1173개
-//   (119.081 − 15.681) ÷ (15.681 × 2.1173) = 103.400 ÷ 33.20 = 3.1144 → 3.11
-//   변성은 목표가 안 맞으면 계속 쓰되, 남은 횟수로 맞출 수 없는 판에서는 쓰지 않는다고 본다.
-// 다른 목표의 값(참고): 1줄 스킬 피해 최상급 2.31 · 1줄 스킬 위력 최상급 2.49 · 2줄 중급 이상 7.46.
-//   목표가 어려울수록 커진다 — 사람마다 다른 값은 재련 페이지가 목표별로 보여 주고, 패키지는 이 값 하나만 쓴다.
-//
-// 주입 1회 비용 = 누르는 골드 + 마력핵 10개 시세 → 마력핵 시세를 따라 움직인다. 시세를 못 받았으면 0.
-export const CONTROLLER_INFUSE_MULT = 3.11;
-// 상세 화면에서 고를 수 있는 기준 세 가지 — 노리는 목표가 사람마다 달라서다(같은 잣대로 한 단계씩: 1줄 중급 → 2줄 하급 → 2줄 중급). 갤러리 카드와 기본 선택은 CONTROLLER_INFUSE_MULT.
-// 숫자는 전부 재련 페이지의 기댓값 계산(infuseGoalOdds)으로 뽑았다. plain = 변성 없이, with = 변성을 쓸 때의 평균 주입 횟수.
-export const CONTROLLER_BASES: { mult: number; label: string; goal: string; reason: string }[] = [
-  {
-    mult: 1.18, label: '가볍게',
-    goal: '스킬 위력 1줄 중급 이상',
-    reason: '스킬 위력 한 줄을 중급 이상으로만 맞출 때. 변성 없이 평균 18.9회, 변성을 쓰면 4.8회가 들고 그동안 제어기를 12개 씁니다. (18.9 − 4.8) ÷ 12 = 1.18',
-  },
-  {
-    mult: 3.11, label: '기본',
-    goal: '스킬 위력 + 스킬 피해 2줄 하급 이상',
-    reason: '딜에 붙는 두 옵션(스킬 위력 · 스킬 피해)을 둘 다 하급 이상으로 띄울 때. 변성 없이 평균 119.1회, 변성을 쓰면 15.7회가 들고 그동안 제어기를 33.2개 씁니다. (119.1 − 15.7) ÷ 33.2 = 3.11',
-  },
-  {
-    mult: 7.46, label: '높게',
-    goal: '스킬 위력 + 스킬 피해 2줄 중급 이상',
-    reason: '두 옵션을 둘 다 중급 이상으로 띄울 때. 변성 없이 평균 338.5회, 변성을 쓰면 26.4회가 들고 그동안 제어기를 41.8개 씁니다. (338.5 − 26.4) ÷ 41.8 = 7.46',
-  },
-];
-// 시세 표에 이 키로 배수를 실어 보내면 그 값으로 계산한다(상세 화면의 기준 선택). 없으면 CONTROLLER_INFUSE_MULT
-export const CONTROLLER_MULT_KEY = '_controllerMult';
-const controllerMultOf = (prices: Record<string, number>) => prices[CONTROLLER_MULT_KEY] || CONTROLLER_INFUSE_MULT;
-const CONTROLLER_CORE_COUNT = 10;
-export const CONTROLLER_VALUE: Record<string, { coreId: string; coreName: string; gold: number }> = {
-  'calc-controller-relic': { coreId: '66420003', coreName: '보구 마력핵', gold: 3000 },   // 보구: 주입 3,000골드 + 보구 마력핵 10개
-  'calc-controller-acc': { coreId: '66420001', coreName: '장신구 마력핵', gold: 1000 }, // 장신구: 주입 1,000골드 + 장신구 마력핵 10개
-};
-// 주입 1회 비용 (마력핵 시세가 없으면 0)
-function controllerInfuseCost(itemId: string, prices: Record<string, number>): number {
-  const ctrl = CONTROLLER_VALUE[itemId];
-  const core = ctrl ? prices[ctrl.coreId] || 0 : 0;
-  return ctrl && core > 0 ? ctrl.gold + core * CONTROLLER_CORE_COUNT : 0;
-}
-/** 마력 제어기 값의 계산 근거 — 상세 화면에서 마우스를 올리면 보여 준다. 제어기가 아니면 null */
-export function getControllerValueNote(itemId: string | undefined, prices: Record<string, number>): string | null {
-  const ctrl = itemId ? CONTROLLER_VALUE[itemId] : undefined;
-  if (!ctrl || !itemId) return null;
-  const cost = controllerInfuseCost(itemId, prices);
-  if (cost <= 0) return '마력핵 시세를 받지 못해 값을 매기지 못했습니다';
-  const n = (v: number) => Math.round(v).toLocaleString('ko-KR');
-  const mult = controllerMultOf(prices);
-  const basis = CONTROLLER_BASES.find((b) => b.mult === mult);
-  return [
-    `마력 제어기 1개 = 마력 주입 ${mult}회 값`,
-    `주입 1회 = ${n(ctrl.gold)}G + ${ctrl.coreName} ${CONTROLLER_CORE_COUNT}개(${n(cost - ctrl.gold)}G) = ${n(cost)}G`,
-    `${mult} × ${n(cost)}G = ${n(cost * mult)}G`,
-    '거래소에 없는 재료라, 변성을 쓸 때 제어기 1개가 아껴 주는 평균 주입 횟수로 매겼습니다',
-    ...(basis ? [`기준(${basis.label}): ${basis.reason}`] : []),
-  ].join(String.fromCharCode(10));
-}
-
 export function getItemUnitPrice(itemId: string, prices: Record<string, number>, peonGold: number = 0): number {
-  if (CONTROLLER_VALUE[itemId]) return controllerInfuseCost(itemId, prices) * controllerMultOf(prices);
+  if (CONTROLLER_CRYSTAL[itemId]) return CONTROLLER_CRYSTAL[itemId] * (prices[CONTROLLER_RATE_KEY] || 0) * 27.5;
   if (itemId.startsWith(RIFT_RUN_ITEM_PREFIX)) {
     return getRiftRunGold(parseInt(itemId.slice(RIFT_RUN_ITEM_PREFIX.length), 10), prices);
   }
@@ -1585,6 +1553,7 @@ export function getUnitPrice(
   noPeon: boolean = false,
 ): number {
   const peonGold = peonGoldPerUnit(goldPerWon, noPeon);
+  prices = withControllerRate(prices, goldPerWon);
   switch (template.type) {
     case 'simple':
       return getItemUnitPrice(template.itemId!, prices, peonGold);
@@ -1699,6 +1668,7 @@ export function calculateGachaItemGold(
   noPeon: boolean = false,
 ): number {
   const peonGold = peonGoldPerUnit(goldPerWon, noPeon);
+  prices = withControllerRate(prices, goldPerWon);
   // 크리스탈 기반 아이템
   if (item.crystalPerUnit && item.crystalPerUnit > 0 && goldPerWon > 0) {
     return crystalUnitGold(item.itemId, item.crystalPerUnit, goldPerWon, noPeon) * item.quantity;
@@ -1810,6 +1780,7 @@ export function calculatePostEfficiency(
   const goldPerWon =
     goldPerWonOverride && goldPerWonOverride > 0 ? goldPerWonOverride : post.goldPerWon || 0;
   const bcRate = goldPerWon > 0 ? goldPerWon * 2750 : 0;
+  latestPrices = withControllerRate(latestPrices, goldPerWon);
   const hasPrices = Object.keys(latestPrices).length > 0;
   const peonGold = peonGoldPerUnit(goldPerWon, noPeon);
 

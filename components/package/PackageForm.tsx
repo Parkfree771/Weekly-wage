@@ -18,6 +18,7 @@ import {
   type ProbBoxCandidate,
   type TemplateItem,
   type CatalogCategory,
+  withControllerRate,
   TEMPLATE_ITEMS,
   TEMPLATES_MAP,
   CATALOG_SECTIONS,
@@ -319,7 +320,7 @@ type Props = {
 export default function PackageForm({ mode, initial, onSubmit }: Props) {
   const isEdit = mode === 'edit';
 
-  const [latestPrices, setLatestPrices] = useState<Record<string, number>>({});
+  const [rawPrices, setLatestPrices] = useState<Record<string, number>>({});
   const [priceLoading, setPriceLoading] = useState(true);
 
   const [addedItems, setAddedItems] = useState<AddedItem[]>(initial?.addedItems ?? []);
@@ -797,6 +798,8 @@ export default function PackageForm({ mode, initial, onSubmit }: Props) {
   const goldPerWon = tradeMode === 'unofficial'
     ? (unofficialRate > 0 ? 100 / unofficialRate : 0)
     : (officialGold > 0 ? officialGold / 2750 : 0);
+  // 폼의 계산이 쓰는 시세 — 환율을 실어 둔다(마력 제어기는 상점 블루 크리스탈 값이라 환율이 있어야 골드가 된다)
+  const latestPrices = withControllerRate(rawPrices, goldPerWon);
   // 페온 가치 제거 — 갤러리·상세와 같은 뷰어 설정. 폼의 미리보기 계산에만 걸고,
   // 저장하는 goldOverride(박제 폴백값)는 항상 페온 포함으로 둔다 (글 데이터는 뷰어 설정과 무관해야 한다)
   const [noPeon, setNoPeon] = useNoPeon();

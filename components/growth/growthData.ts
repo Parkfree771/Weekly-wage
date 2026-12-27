@@ -361,9 +361,10 @@ export const PHASE_LUCKY_CHANCE = 0.02;
 // [역산] 위상 1단계당 저장 옵션 수치 +15% — 공지 화면의 "마력 효과 45% 증가"(4위상)와 3→4위상 값 세 개가 1.30 → 1.45 배로 맞는다
 export const PHASE_BONUS = 0.15;
 // [화면] 마력 주입 재료 — 보구(성물 · 인장) / 장신구(목걸이 · 귀걸이 2 · 반지 2 · 팔찌). 인게임 img/36, 37
+// controllerCrystal = 마력 제어기 1개의 상점 판매가(블루 크리스탈, 주간 구매 제한) — 패키지 효율의 제어기 값도 이 숫자를 쓴다
 export const INFUSE_MAT = {
-  relic: { icon: 'core_relic', name: '보구 마력핵', controllerIcon: 'controller_relic', controllerName: '보구 마력 제어기' },
-  acc: { icon: 'core_acc', name: '장신구 마력핵', controllerIcon: 'controller_acc', controllerName: '장신구 마력 제어기' },
+  relic: { icon: 'core_relic', name: '보구 마력핵', controllerIcon: 'controller_relic', controllerName: '보구 마력 제어기', controllerCrystal: 100 },
+  acc: { icon: 'core_acc', name: '장신구 마력핵', controllerIcon: 'controller_acc', controllerName: '장신구 마력 제어기', controllerCrystal: 35 },
 };
 
 // [확정] 위상표 — 공식 확률 공개 "마력 주입" (2026-12-23 08:00). 재련 페이지가 쓴다

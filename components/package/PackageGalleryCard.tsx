@@ -9,6 +9,7 @@ import {
   CRYSTAL_PER_UNIT_FALLBACK,
   calculateGachaItemGold,
   getChoiceBoxBestGold,
+  withControllerRate,
   getChoiceBestValue,
   getExpectedBoxUnitPrice,
   getItemUnitPrice,
@@ -389,6 +390,7 @@ function PackageGalleryCard({ post, latestPrices, commonWonPer100Gold = 0, baseP
    */
   const calcItemGold = (item: PackageItem, prices: Record<string, number> = latestPrices): number => {
     const bcRate = goldPerWon > 0 ? goldPerWon * 2750 : 0;
+    prices = withControllerRate(prices, goldPerWon);   // 마력 제어기(상점 블루 크리스탈 값)용 환율
     if (item.choiceBoxCandidates && item.choiceBoxCandidates.length > 0) {
       // 현재 시세 상위 N개 조합 (저장된 선택은 등록 시점 시세라 역전될 수 있음)
       const n = item.choiceBoxPickCount || item.choiceBoxSelectedIds?.length || 1;

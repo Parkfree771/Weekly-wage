@@ -53,9 +53,8 @@ import {
   groupMultiResults,
   isRiftRunId,
   getControllerValueNote,
-  CONTROLLER_BASES,
-  CONTROLLER_INFUSE_MULT,
-  CONTROLLER_MULT_KEY,
+  CONTROLLER_CRYSTAL,
+  CONTROLLER_RATE_KEY,
   getRiftRunLevel,
   getRiftRunBreakdown,
   peonGoldPerUnit,
@@ -327,13 +326,6 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
   const [liveLoading, setLiveLoading] = useState(false);
   // 현재가 조회 실패 안내 — 몇 초 보여주고 사라진다 (점검 중이면 점검이라고 알린다)
   const [liveError, setLiveError] = useState<string | null>(null);
-  // 마력 제어기 가치 기준 — 1개를 마력 주입 몇 회분으로 볼지(CONTROLLER_BASES 중 하나). 시세 표에 실어 계산 전부에 흘려보낸다
-  const [controllerMult, setControllerMult] = useState<number>(CONTROLLER_INFUSE_MULT);
-  // 이 화면의 모든 계산이 쓰는 시세 — 최저가가 켜져 있으면 평균가 위에 덮는다
-  const latestPrices = useMemo(
-    () => ({ ...avgPrices, ...(livePrices ?? {}), [CONTROLLER_MULT_KEY]: controllerMult }),
-    [avgPrices, livePrices, controllerMult],
-  );
   const [choiceSelections, setChoiceSelections] = useState<Record<number, string>>({});
   const [choiceBoxSelections, setChoiceBoxSelections] = useState<Record<number, string[]>>({});
   const [bonusChoiceSelections, setBonusChoiceSelections] = useState<Record<number, string>>({});
@@ -346,6 +338,12 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
   // 블크 시세(100블크당 골드) — 환율과 양방향 동기화 (100블크 = 2750원 고정이라 한쪽이 정해지면 다른 쪽도 정해진다)
   const [detailBcText, setDetailBcText] = useState<string>('');
   const detailWonPer100Gold = parseFloat(detailRateText) || 0;
+  // 이 화면의 모든 계산이 쓰는 시세 — 최저가가 켜져 있으면 평균가 위에 덮는다.
+  // 환율도 같이 실어 보낸다 — 마력 제어기(상점 블루 크리스탈 값)를 골드로 바꾸는 데 쓴다(CONTROLLER_RATE_KEY)
+  const latestPrices = useMemo(
+    () => ({ ...avgPrices, ...(livePrices ?? {}), [CONTROLLER_RATE_KEY]: detailWonPer100Gold > 0 ? 100 / detailWonPer100Gold : 0 }),
+    [avgPrices, livePrices, detailWonPer100Gold],
+  );
   // 티켓 층 — 기본은 갤러리와 같은 값. 서버 렌더와 첫 화면을 맞추려고 저장값은 마운트 뒤에 읽는다
   const [ticketTiers, setTicketTiers] = useState<TicketTiers>(DEFAULT_TICKET_TIERS);
   useEffect(() => { setTicketTiers(readTicketTiers()); }, []);
@@ -464,29 +462,10 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
     </div>
   );
 
-  // 마력 제어기 가치 기준 고르기 — 구성품 목록의 제어기 칸 안에 버튼 세 개(선택형 구성품의 선택지 버튼과 같은 모양).
-  // 고르면 이 화면의 모든 제어기 값이 그 배수로 다시 계산된다. 계산 근거는 버튼과 칸에 마우스를 올리면 나온다
-  const controllerBasis = CONTROLLER_BASES.find((b) => b.mult === controllerMult);
-  const isControllerItem = (itemId?: string) => !!itemId && itemId.startsWith('calc-controller');
-  const controllerPicker = (itemId?: string) => (isControllerItem(itemId) ? (
-    <>
-      <div className={styles.itemCardChoices} role="group" aria-label="마력 제어기 1개를 마력 주입 몇 회분으로 볼지">
-        {CONTROLLER_BASES.map((b) => (
-          <button
-            key={b.mult}
-            type="button"
-            className={`${styles.itemCardChoiceBtn} ${b.mult === controllerMult ? styles.itemCardChoiceBtnActive : ''}`}
-            aria-pressed={b.mult === controllerMult}
-            title={`${b.goal}${String.fromCharCode(10)}${b.reason}`}
-            onClick={(e) => { e.stopPropagation(); setControllerMult(b.mult); }}
-          >
-            주입 {b.mult}회
-          </button>
-        ))}
-      </div>
-      {controllerBasis && <div className={styles.itemCardNameNote}>{controllerBasis.label} · {controllerBasis.goal}</div>}
-    </>
-  ) : null);
+  // 마력 제어기 — 값의 기준(상점 블루 크리스탈 판매가)을 이름 아래 한 줄로 적는다. 계산식은 칸에 마우스를 올리면 나온다
+  const controllerNote = (itemId?: string) => (itemId && CONTROLLER_CRYSTAL[itemId]
+    ? <div className={styles.itemCardNameNote}>상점 블루 크리스탈 {CONTROLLER_CRYSTAL[itemId]}개</div>
+    : null);
 
   // 참조를 고정해 환율 타이핑 등 부모 리렌더마다 CommentSection(memo)이 다시 그려지지 않게 한다
   const handleCommentCountChange = useCallback((delta: number) => {
@@ -1823,7 +1802,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                 return (
                   <div
                     key={idx}
-                    className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows || isControllerItem(item.itemId)) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${!isChecked ? styles.itemCardUnchecked : ''}`}
+                    className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${!isChecked ? styles.itemCardUnchecked : ''}`}
                     title={isRiftRun ? riftRunTooltip(effectiveItemId) : getControllerValueNote(item.itemId, latestPrices) ?? undefined}
                   >
                     <label className={styles.itemCardCheckLabel} onClick={(e) => e.stopPropagation()}>
@@ -1880,7 +1859,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                     {/* 계산 방식은 제목에 붙이지 않고 아래 줄로 내린다 — 제목이 두 줄 클램프라
                         같은 줄에 두면 정작 상자 이름이 잘렸다 */}
                     {hasProbBox && <div className={styles.itemCardNameNote}>확률 기댓값</div>}
-                    {controllerPicker(item.itemId)}
+                    {controllerNote(item.itemId)}
                     {/* 핫딜샵: 이 칸(상품)의 가격 — 글의 통화 단위 */}
                     {post.packageType === '핫딜샵' && (item.slotPrice || 0) > 0 && (
                       <div className={styles.itemCardNameNote}>
@@ -2189,7 +2168,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                 return (
                   <div
                     key={idx}
-                    className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows || isControllerItem(item.itemId)) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${bonusSelectable && !isBonusChecked ? styles.itemCardUnchecked : ''}`}
+                    className={`${styles.itemCard} ${packageItemHasPeon(item) ? (noPeon ? styles.itemCardPeonOff : styles.itemCardPeon) : ''} ${(hasChoices || hasChoiceBox || hasProbBox || expectedRows) ? styles.itemCardChoice : ''} ${hasChoiceBox ? styles.itemCardFull : ''} ${bonusSelectable && !isBonusChecked ? styles.itemCardUnchecked : ''}`}
                     title={isRiftRun ? riftRunTooltip(effectiveChoiceId) : getControllerValueNote(item.itemId, latestPrices) ?? undefined}
                   >
                     {bonusSelectable && (
@@ -2247,7 +2226,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                     {/* 계산 방식은 제목에 붙이지 않고 아래 줄로 내린다 — 제목이 두 줄 클램프라
                         같은 줄에 두면 정작 상자 이름이 잘렸다 */}
                     {hasProbBox && <div className={styles.itemCardNameNote}>확률 기댓값</div>}
-                    {controllerPicker(item.itemId)}
+                    {controllerNote(item.itemId)}
                     {renderTicketTierSelect(item.itemId, item.name)}
 
                     {hasChoices && item.choiceOptions!.length <= 3 && !isRiftRun && (

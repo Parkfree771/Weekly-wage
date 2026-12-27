@@ -15,6 +15,7 @@ import {
   getItemUnitPrice,
   getFixedGemSelectUnitPrice,
   peonGoldPerUnit,
+  withControllerRate,
   FIXED_GEM_SELECT_ICON,
 } from './package-shared';
 import { toDateOnlyValue } from './package-sale';
@@ -135,6 +136,7 @@ function lockItemChoices(
   noPeon: boolean,
 ): PackageItem {
   const peonGold = peonGoldPerUnit(goldPerWon, noPeon);
+  today = withControllerRate(today, goldPerWon);
   // 선택 상자: 오늘 시세 상위 N개 후보만 남긴다 → 어느 날짜든 "이 N개" 조합으로 계산된다
   if (item.choiceBoxCandidates && item.choiceBoxCandidates.length > 0) {
     const n = Math.max(1, item.choiceBoxPickCount || item.choiceBoxSelectedIds?.length || 1);
