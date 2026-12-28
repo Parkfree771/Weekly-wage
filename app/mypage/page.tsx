@@ -123,20 +123,19 @@ import {
   getWeekLabel,
   getCurrentWeekStart,
   getThisWeekWednesday6AM,
+  RAID_DIFFICULTY_REV, raidDifficultyPicks,
 } from '@/types/user';
-import {
-  ActivityLog, loadActivityLog, persistActivityLog, withActivity, withActivityRemovedThisWeek,
-  todayGameDateKey, weekDayDateKey, mergeCloudActivityLog, unpackActivityLog,
-  encodeRaidLogValue, encodeCommonLogValue,
-  packForUpload, markLogSynced,
-} from '@/lib/activity-log';
 // 콘텐츠 수치·라벨은 전부 단일 원본 테이블(data/rewardTable.ts) 파생을 쓴다
 import {
-  syncLogWithState, RAID_CARD_IMAGES, getRaidDifficultyLabel,
-  EXPEDITION_CONTENTS, QUEST_LABEL, QUEST_IMAGE, FRONTIER_LABEL, FRONTIER_IMAGE,
-  QUEST_REWARDS, QUEST_DAILY, questPickTotal, rewardGradeOf,
+  getRaidDifficultyLabel,
+  EXPEDITION_CONTENTS, QUEST_LABEL, FRONTIER_LABEL, FRONTIER_IMAGE,
+  QUEST_REWARDS, QUEST_DAILY, questPickTotal, rewardGradeOf, calcQuestSupply,
   questNormalCounts, QUEST_DAILY_MAX,
 } from '@/lib/weekly-rewards';
+import {
+  FRONTIER_STAGE_MAX, FRONTIER_PICKS, WORLD_BOSS_RANKS, frontierWeeklySupply, frontierFirstSupply, worldBossSupply,
+  type FrontierPick,
+} from '@/data/part2-weekly-rewards';
 import dynamic from 'next/dynamic';
 const WeeklyGoldChart = dynamic(() => import('@/components/WeeklyGoldChart'), { ssr: false });
 import styles from './mypage.module.css';
@@ -262,6 +261,8 @@ export default function MyPage() {
   const [restOpenChar, setRestOpenChar] = useState<string | null>(null);
   // 모바일 — 오늘 받은 의뢰 보상의 순서(캐릭터별). 오늘 요일 칸을 누르면 마지막에 받은 것부터 취소한다(화면을 떠나면 잊는다)
   const questPickOrderRef = useRef<Record<string, string[]>>({});
+  // 모험가 의뢰 — 캐릭터마다 보고 있는 요일(0 = 수). 없으면 오늘. 지난 요일을 누르면 그날 받은 보상이 나오고, 뒤늦게 그날 것으로 넣을 수 있다
+  const [questDaySel, setQuestDaySel] = useState<Record<string, number>>({});
   const [hasChanges, setHasChanges] = useState(false);
   // 축복 상태를 DB(프로필)에서 이미 받아 왔는지 — 받아 왔으면 기기 저장값으로 덮지 않는다
   const blessingsFromDbRef = useRef(false);
@@ -321,26 +322,6 @@ export default function MyPage() {
   // 난이도 설정 열린 레이드 (캐릭터명-그룹명)
   const [difficultyOpenKey, setDifficultyOpenKey] = useState<string | null>(null);
 
-  // 숙제 활동 기록 (달력) — 체크할 때마다 게임일(06시 경계) 날짜별 로그.
-  // 주간 초기화로 체크가 지워져도 이 기록은 남아 과거 조회가 가능하다 (앱과 동일, 원정대 1만).
-  const [activityLog, setActivityLog] = useState<ActivityLog>({});
-  const [activityLogLoaded, setActivityLogLoaded] = useState(false);
-  const activityLogRef = useRef<ActivityLog>({});
-  activityLogRef.current = activityLog;
-  // 클라우드 백업 병합은 프로필당 1회
-  const cloudLogMergedRef = useRef(false);
-  useEffect(() => {
-    setActivityLog(loadActivityLog());
-    setActivityLogLoaded(true);
-  }, []);
-  const applyActivityLog = useCallback((updater: (log: ActivityLog) => ActivityLog) => {
-    setActivityLog(prev => {
-      const next = updater(prev);
-      if (next !== prev) persistActivityLog(next);
-      return next;
-    });
-  }, []);
-
   // 캐릭터별 카드 레이드 구성 (표시 레이드·난이도·순서) — 기기 저장(localStorage), DB 미저장
   // 첫 렌더는 서버와 같은 빈 값으로 그리고, 마운트 뒤에 저장값을 읽는다.
   // (초기값에서 바로 localStorage 를 읽으면 서버 HTML(기본 난이도)과 첫 클라이언트 렌더(저장 난이도)가 달라 hydration 오류)
@@ -349,7 +330,9 @@ export default function MyPage() {
   const [cardRow2Config, setCardRow2Config] = useState<Record<string, string[]>>({});
   useEffect(() => {
     try {
-      const raids = localStorage.getItem('mypage-cardRaids');
+      // 2026-12-28 — 기본 난이도 규칙이 바뀌어 예전 키(mypage-cardRaids)에 저장된 난이도는 버린다
+      localStorage.removeItem('mypage-cardRaids');
+      const raids = localStorage.getItem('mypage-cardRaids-v2');
       if (raids) setCardRaidConfig(JSON.parse(raids));
       const row2 = localStorage.getItem('mypage-cardRow2');
       if (row2) setCardRow2Config(JSON.parse(row2));
@@ -364,7 +347,7 @@ export default function MyPage() {
       const next = { ...prev };
       if (raidNames === null) delete next[charName];
       else next[charName] = raidNames;
-      try { localStorage.setItem('mypage-cardRaids', JSON.stringify(next)); } catch {}
+      try { localStorage.setItem('mypage-cardRaids-v2', JSON.stringify(next)); } catch {}
       return next;
     });
   };
@@ -399,7 +382,7 @@ export default function MyPage() {
       .map(g => {
         const diffs = getAllDifficulties(g);
         const checked = diffs.find(d => charState?.raids?.[d.name]?.some(v => v));
-        const overrideName = charState?.raidDifficultyOverride?.[g];
+        const overrideName = raidDifficultyPicks(charState)[g];
         const chosen = checked || diffs.find(d => d.name === overrideName) || getDefaultDifficulty(g, char);
         return chosen?.name || '';
       })
@@ -645,6 +628,14 @@ export default function MyPage() {
         freeGold += split.free;
         boundGold += split.bound;
         additionalGold += cs.additionalGold || 0;
+        // 모험가 의뢰로 받은 귀속 골드도 그 주 기록에 들어간다 (카드 주간 수급량과 같은 값)
+        const questGold = calcQuestSupply(cs.questPicks, rewardGradeOf(char.combatPower)).gold;
+        raidGold += questGold;
+        boundGold += questGold;
+        // 가디언 프론티어 최초 완료 보상의 귀속 골드
+        const firstGold = frontierFirstSupply(cs).gold;
+        raidGold += firstGold;
+        boundGold += firstGold;
       });
 
       // 2. 골드 기록 정돈 (형식 검증 + 중복 제거 + 정렬) 후 지난 주 스냅샷 append
@@ -735,37 +726,6 @@ export default function MyPage() {
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [isDemo, user, activeExpedition, refreshUserProfile]);
-
-  // 클라우드 달력 백업(users/{uid}.appActivityLog) 병합 — 로컬 우선, 빈 자리만 채움.
-  // 기기 변경·브라우저 데이터 삭제 시 계정에서 달력 기록을 복구하는 경로 (앱과 동일 포맷 공유)
-  useEffect(() => {
-    if (!activityLogLoaded || !user || !userProfile?.appActivityLog || cloudLogMergedRef.current) return;
-    cloudLogMergedRef.current = true;
-    // 다운로드한 백업을 업로드 캐시에 심음 — 달력이 안 바뀌었으면 다음 저장에서 재업로드 생략
-    markLogSynced(user.uid, userProfile.appActivityLog);
-    const cloud = unpackActivityLog(userProfile.appActivityLog);
-    if (!cloud) return;
-    setActivityLog(prev => {
-      const merged = mergeCloudActivityLog(prev, cloud);
-      if (merged !== prev) persistActivityLog(merged);
-      return merged;
-    });
-  }, [activityLogLoaded, user, userProfile?.appActivityLog]);
-
-  // 달력 로그를 체크리스트(DB 원본)와 동기화 — 기능 추가 전이나 앱/다른 기기에서 체크한 것도 달력에 반영.
-  // 원정대 1만 기록 (앱과 동일 — 앱 syncLogWithState가 원정대 1 기준으로 이번 주 로그를 정리한다)
-  useEffect(() => {
-    if (!activityLogLoaded || isDemo || !user || !userProfile || activeExpedition !== 1 || characters.length === 0) return;
-    // 프로필 로드 전 한 렌더 동안 characters가 데모 데이터인 채 이펙트가 돌 수 있다 —
-    // 현재 state가 프로필의 원정대 1 캐릭터와 일치할 때만 동기화 (데모 캐릭터 기록 오염 방지)
-    const profChars = userProfile.characters || [];
-    if (!characters.every(c => profChars.some(pc => pc.name === c.name))) return;
-    setActivityLog(prev => {
-      const next = syncLogWithState(prev, { characters, weeklyChecklist, commonContent, representativeChar });
-      if (next !== prev) persistActivityLog(next);
-      return next;
-    });
-  }, [activityLogLoaded, isDemo, user, userProfile, activeExpedition, characters, weeklyChecklist, commonContent, representativeChar]);
 
   // 데모 모드 데이터 초기화
   const demoInitialized = useRef(false);
@@ -1198,34 +1158,8 @@ export default function MyPage() {
     setRefreshingChar(null);
   };
 
-  // 달력 로그 기록 가능 여부 (원정대 1만 — 앱과 동일)
-  const canLogActivity = !isDemo && !!user && activeExpedition === 1;
-
   // 레이드 전체 토글 (레이드 클릭 시)
   const toggleRaid = (charName: string, raidName: string) => {
-    // 달력 기록 — 현재 상태 기준으로 판정. 기록 연산은 멱등 (앱 toggleRaid와 동일)
-    if (canLogActivity) {
-      const cs = weeklyChecklist[charName];
-      const gates0 = cs?.raids?.[raidName] || [];
-      const willCheck = !(gates0.length > 0 && gates0.every(v => v));
-      const group = getRaidGroupName(raidName);
-      const actId = `raid|${charName}|${group}`;
-      if (willCheck) {
-        applyActivityLog(log => withActivity(log, todayGameDateKey(), actId, {
-          label: `${group} ${getRaidDifficultyLabel(raidName)}`.trim(),
-          image: RAID_CARD_IMAGES[group] || raidMap.get(raidName)?.image,
-          charName, kind: 'raid',
-          value: encodeRaidLogValue(
-            cs?.raidGoldReceive?.[raidName] === false,
-            cs?.raidMoreGoldExclude?.[raidName] === true,
-            !goldCharNames.has(charName),
-          ),
-        }));
-      } else {
-        applyActivityLog(log => withActivityRemovedThisWeek(log, actId));
-      }
-    }
-
     setWeeklyChecklist(prev => {
       const charState = prev[charName] || createEmptyWeeklyState(
         characters.find(c => c.name === charName)?.itemLevel || 0
@@ -1278,23 +1212,6 @@ export default function MyPage() {
 
   // 가디언 프론티어 / 낙원 토글 (캐릭터 주간)
   const toggleExtra = (charName: string, field: 'paradise' | 'guardianFrontier') => {
-    // 달력 기록
-    if (canLogActivity) {
-      const cs = weeklyChecklist[charName];
-      const willCheck = !cs?.[field];
-      const actId = `weekly|${charName}|${field}`;
-      if (willCheck) {
-        applyActivityLog(log => withActivity(log, todayGameDateKey(), actId, {
-          label: field === 'guardianFrontier' ? FRONTIER_LABEL : '낙원',
-          image: field === 'guardianFrontier' ? FRONTIER_IMAGE : '/content/paradise.webp',
-          charName, kind: 'weekly',
-          value: 1,
-        }));
-      } else {
-        applyActivityLog(log => withActivityRemovedThisWeek(log, actId));
-      }
-    }
-
     setWeeklyChecklist(prev => {
       const charState = prev[charName] || createEmptyWeeklyState(
         characters.find(c => c.name === charName)?.itemLevel || 0
@@ -1321,18 +1238,6 @@ export default function MyPage() {
       else delete next[rewardKey];
       return next;
     };
-
-    // 달력 기록 — 값 = 그날 한 횟수. 0이면 제거. 멱등.
-    if (canLogActivity) {
-      const next = applyPick(weeklyChecklist[charName]?.questPicks?.[dayIdx]);
-      if (next) {
-        const total = questPickTotal(next);
-        applyActivityLog(log => withActivity(
-          log, weekDayDateKey(dayIdx), `daily|${charName}|adventureQuest`,
-          total > 0 ? { label: QUEST_LABEL, image: QUEST_IMAGE || undefined, charName, kind: 'daily', value: total } : null,
-        ));
-      }
-    }
 
     setWeeklyChecklist(prev => {
       const charState = prev[charName] || createEmptyWeeklyState(
@@ -1405,22 +1310,26 @@ export default function MyPage() {
     setHasChanges(true);
   };
 
+  // 가디언 프론티어 — 완료한 단계 · 재료 택1 (주간 수급량 계산용, 주간 초기화 때 유지)
+  const setFrontierOption = (charName: string, patch: { guardianFrontierStage?: number; guardianFrontierPick?: FrontierPick }) => {
+    setWeeklyChecklist(prev => {
+      const charState = prev[charName] || createEmptyWeeklyState(
+        characters.find(c => c.name === charName)?.itemLevel || 0
+      );
+      return { ...prev, [charName]: { ...charState, ...patch } };
+    });
+    setHasChanges(true);
+  };
+
+  // 월드 보스 보상 배수 — 1(기본) · 2(같은 색 팀 1등) · 5(1등 팀)
+  const setWorldBossMult = (mult: number) => {
+    setCommonContent(prev => ({ ...prev, worldBossMult: mult }));
+    setHasChanges(true);
+  };
+
   // 공통 컨텐츠 토글 (key: "요일번호-컨텐츠명")
   const toggleCommonContent = (day: number, contentName: string) => {
     const key = `${day}-${contentName}`;
-    const content = EXPEDITION_CONTENTS.find(c => c.name === contentName);
-
-    // 달력 기록 — 공통 컨텐츠 카드는 오늘 것만 체크 가능하므로 오늘 날짜로 기록. 멱등. (앱 동일)
-    if (canLogActivity) {
-      const willCheck = !(commonContent.checks[key] === true);
-      applyActivityLog(log => withActivity(
-        log, todayGameDateKey(), `common|${contentName}`,
-        willCheck ? {
-          label: contentName, image: content?.image || undefined, kind: 'common',
-          value: encodeCommonLogValue(representativeLevel),
-        } : null,
-      ));
-    }
 
     setCommonContent(prev => {
       const currentChecked = prev.checks[key] === true;
@@ -1483,7 +1392,7 @@ export default function MyPage() {
 
       // 수동 선택 저장 (체크 없이 갱신해도 보존되도록)
       const groupName = getRaidGroupName(newRaidName);
-      const newOverride = { ...(charState.raidDifficultyOverride || {}), [groupName]: newRaidName };
+      const newOverride = { ...raidDifficultyPicks(charState), [groupName]: newRaidName };
 
       return {
         ...prev,
@@ -1492,6 +1401,7 @@ export default function MyPage() {
           raids: newRaids,
           raidMoreGoldExclude: newMoreGoldExclude,
           raidDifficultyOverride: newOverride,
+          raidDifficultyRev: RAID_DIFFICULTY_REV,
         },
       };
     });
@@ -1587,11 +1497,7 @@ export default function MyPage() {
         [`${prefix}commonContent`]: commonContent,
         [`${prefix}blessings`]: { arke: arkeOn, azena: azenaOn },
       };
-      // 달력 로그 백업 — 같은 쓰기에 실어 보냄 (앱 pushCloudState와 동일, 지난 업로드와 같으면 생략)
-      const packedLog = packForUpload(user.uid, activityLogRef.current);
-      if (packedLog) payload.appActivityLog = packedLog;
       await updateDoc(userRef, payload);
-      if (packedLog) markLogSynced(user.uid, packedLog);
 
       setHasChanges(false);
       setSaveMessage({ type: 'success', text: '저장되었습니다.' });
@@ -1607,18 +1513,6 @@ export default function MyPage() {
     setIsSaving(false);
   };
 
-  // 원정대 최고 레벨
-  const maxCharLevel = useMemo(() => {
-    if (characters.length === 0) return 0;
-    return Math.max(...characters.map(c => c.itemLevel));
-  }, [characters]);
-
-  // 원정대 공통(모험 섬 · 월드 보스) 달력 기록에 남기는 티어 값 기준 — 대표 캐릭터 레벨
-  const representativeLevel = useMemo(
-    () => characters.find(c => c.name === representativeChar)?.itemLevel ?? maxCharLevel,
-    [characters, representativeChar, maxCharLevel],
-  );
-
   // 총 골드 계산 (useMemo로 값 캐싱 — 매 렌더마다 재계산 방지)
   const totalGoldSplit = useMemo(() => {
     let total = 0;
@@ -1632,6 +1526,13 @@ export default function MyPage() {
       bound += charBound;
       // 추가 골드는 일반 골드(원하는 곳에 자유롭게 사용)
       total += state.additionalGold || 0;
+      // 모험가 의뢰로 받은 귀속 골드
+      const questGold = calcQuestSupply(state.questPicks, rewardGradeOf(char.combatPower)).gold;
+      total += questGold;
+      bound += questGold;
+      const firstGold = frontierFirstSupply(state).gold;
+      total += firstGold;
+      bound += firstGold;
     });
 
     return { total, free: total - bound, bound };
@@ -2010,10 +1911,18 @@ export default function MyPage() {
             const raidSplit = calcCharRaidGoldSplit(charState, !isGoldChar);
             let charGold = raidSplit.total;
             let charFree = raidSplit.free;
-            const charBound = raidSplit.bound;
+            let charBound = raidSplit.bound;
             // 추가 골드 — 일반 골드
             charGold += charState.additionalGold || 0;
             charFree += charState.additionalGold || 0;
+            // 모험가 의뢰 보상 — 이번 주 받은 만큼 주간 수급량에 누적 (귀속 골드 + 재료)
+            const questSupply = calcQuestSupply(charState.questPicks, rewardGradeOf(char.combatPower));
+            charGold += questSupply.gold;
+            charBound += questSupply.gold;
+            // 가디언 프론티어 최초 완료 보상 — 받은 적 없는 단계부터 이번 주 단계까지 (귀속 골드 + 재료)
+            const frontierFirst = frontierFirstSupply(charState);
+            charGold += frontierFirst.gold;
+            charBound += frontierFirst.gold;
             // 체크된 레이드 목록
             // 카드 레이드 편집(기기 저장)이 있으면 그 구성·순서를 그대로 쓴다
             const customRaids = (cardRaidConfig[char.name] || []).filter(n => raidMap.has(n));
@@ -2031,6 +1940,9 @@ export default function MyPage() {
 
             // 원정대 공통(모험 섬 · 월드 보스) 카드 — 대표 캐릭터 카드에만. 정해진 요일의 오늘만 체크할 수 있다.
             // 오늘 여부는 마운트 후 상태로만 판정해 SSR HTML 이 날짜와 무관하게 유지된다 (CDN 캐시 전제).
+            // 월드 보스 보상 단계 — 대표 캐릭터 전투력 구간(1 ~ 9). 전투력을 모르면 null
+            const worldBossGrade = char.name === representativeChar ? rewardGradeOf(char.combatPower) : null;
+            const worldBossChecked = Object.keys(commonContent.checks).some(k => commonContent.checks[k] === true && k.endsWith('-월드 보스'));
             const renderExpeditionCard = (content: (typeof EXPEDITION_CONTENTS)[number]) => {
               const isToday = gameDayOfWeek !== null && content.days.includes(gameDayOfWeek);
               // 주 1회짜리는 이번 주 어느 날 체크했든 완료로 보인다
@@ -2054,8 +1966,29 @@ export default function MyPage() {
                   <div className={styles.raidOverlay} />
                   <div className={styles.raidInfo}>
                     <span className={styles.raidName}>{content.name}</span>
-                    <span className={styles.raidLevel}>{content.schedule}</span>
+                    <span className={styles.raidLevel}>{content.schedule}{content.name === '월드 보스' && worldBossGrade != null ? ` · ${worldBossGrade}단계` : ''}</span>
                   </div>
+                  {/* 월드 보스 — 보상은 대표 캐릭터 전투력 단계 × 팀 순위 배수. 그림 왼쪽 위의 칩 둘(1등 ×5 / 같은 색 ×2) 중 해당하는 것을 누른다.
+                      켜진 칩을 다시 누르면 기본(×1)으로 돌아간다 */}
+                  {content.name === '월드 보스' && (
+                    <div className={styles.cardOpts} onClick={(e) => e.stopPropagation()}>
+                      {WORLD_BOSS_RANKS.filter(r => r.mult > 1).sort((a, b) => b.mult - a.mult).map(r => {
+                        const on = (commonContent.worldBossMult || 1) === r.mult;
+                        return (
+                          <button
+                            key={r.mult}
+                            type="button"
+                            className={`${styles.cardChip} ${on ? styles.cardChipOn : ''}`}
+                            aria-pressed={on}
+                            title={`${r.desc} — 보상 ${r.mult}배`}
+                            onClick={() => setWorldBossMult(on ? 1 : r.mult)}
+                          >
+                            {r.short}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                   {checked && <div className={styles.raidCheck}>✓</div>}
                 </div>
               );
@@ -2194,7 +2127,7 @@ export default function MyPage() {
                             ? customRaids.find(n => getRaidGroupName(n) === groupName)
                             : undefined;
                           const customRaid = customName ? difficulties.find(d => d.name === customName) : null;
-                          const overrideName = charState.raidDifficultyOverride?.[groupName];
+                          const overrideName = raidDifficultyPicks(charState)[groupName];
                           const overrideRaid = overrideName
                             ? difficulties.find(d => d.name === overrideName)
                             : null;
@@ -2373,8 +2306,40 @@ export default function MyPage() {
                           <div className={styles.raidOverlay} />
                           <div className={styles.raidInfo}>
                             <span className={styles.raidName}>{FRONTIER_LABEL}</span>
-                            <span className={styles.raidLevel}>주간</span>
                           </div>
+                          {/* 주간 보상은 완료한 단계와 고른 재료 묶음으로 정해진다 — 단계(− 숫자 +)는 오른쪽 아래, 재료 택1(장비 / 장신구)은 오른쪽 위 */}
+                          {(() => {
+                            const stage = charState.guardianFrontierStage || 1;
+                            const pick = charState.guardianFrontierPick || 'gear';
+                            return (
+                              <>
+                              <div className={styles.cardOpts} onClick={(e) => e.stopPropagation()}>
+                                <div className={styles.cardStep}>
+                                  <button type="button" aria-label="완료 단계 내리기" disabled={stage <= 1} onClick={() => setFrontierOption(char.name, { guardianFrontierStage: stage - 1 })}>−</button>
+                                  <b>{stage}단계</b>
+                                  <button type="button" aria-label="완료 단계 올리기" disabled={stage >= FRONTIER_STAGE_MAX} onClick={() => setFrontierOption(char.name, { guardianFrontierStage: stage + 1 })}>+</button>
+                                </div>
+                              </div>
+                              {/* 재료 택1 — 오른쪽 위. 체크하면 체크 표시 왼쪽으로 비켜 선다 */}
+                              <div className={`${styles.cardOptsTop} ${charState.guardianFrontier ? styles.cardOptsTopChecked : ''}`} onClick={(e) => e.stopPropagation()}>
+                                <div className={styles.cardSeg}>
+                                  {FRONTIER_PICKS.map(p => (
+                                    <button
+                                      key={p.key}
+                                      type="button"
+                                      className={pick === p.key ? styles.cardSegOn : ''}
+                                      aria-pressed={pick === p.key}
+                                      title={`재료 택1 — ${p.label}`}
+                                      onClick={() => setFrontierOption(char.name, { guardianFrontierPick: p.key })}
+                                    >
+                                      {p.short}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              </>
+                            );
+                          })()}
                           {charState.guardianFrontier && <div className={styles.raidCheck}>✓</div>}
                         </div>
                       )});
@@ -2424,15 +2389,19 @@ export default function MyPage() {
                   const cfg = savedCfg?.some(id => LEGACY_ROW2_IDS.has(id)) ? undefined : savedCfg;
                   if (cfg?.length && !cfg.includes('quest')) return null;
                   const gameDayIdx = gameDayOfWeek === null ? null : WEEKLY_DAY_MAP[gameDayOfWeek];
-                  const picks: Record<string, number> = gameDayIdx === null ? {} : (charState.questPicks?.[gameDayIdx] || {});
+                  // 보고 있는 요일 — 고르지 않았으면 오늘. 아직 오지 않은 요일도 고를 수 있다
+                  const selIdx = gameDayIdx === null ? null : (questDaySel[char.name] ?? gameDayIdx);
+                  const orderKey = `${char.name}|${selIdx}`;
+                  const picks: Record<string, number> = selIdx === null ? {} : (charState.questPicks?.[selIdx] || {});
                   const total = questPickTotal(picks);
                   const questMax = QUEST_DAILY + (arkeOn ? 1 : 0) + (azenaOn[char.name] ? 1 : 0);
                   const slotCount = Math.max(questMax, total); // 축복을 끈 뒤에도 이미 체크한 칸은 보이게
                   const full = total >= questMax;
                   const grade = rewardGradeOf(char.combatPower);
                   const rest = questRestTimeline(charState.questRest, questNormalCounts(charState.questPicks));
-                  const restUsed = gameDayIdx === null ? 0 : rest.used[gameDayIdx];
-                  const restLeft = gameDayIdx === null ? 0 : rest.start[gameDayIdx] - restUsed;
+                  // 칸의 휴게 표시는 보고 있는 요일 기준, 남은 휴게 보너스(− +)는 항상 오늘 기준
+                  const restUsed = selIdx === null ? 0 : rest.used[selIdx];
+                  const restLeft = gameDayIdx === null ? 0 : rest.start[gameDayIdx] - rest.used[gameDayIdx];
                   // 받은 보상을 한 번에 한 칸씩 펼친다 (보상표 순서, 표에 없는 키는 뒤에 그림 없이)
                   const done: { key: string; label: string; image: string; gold?: boolean }[] = [
                     ...QUEST_REWARDS.flatMap(r => new Array(picks[r.key] || 0).fill(r)),
@@ -2443,7 +2412,6 @@ export default function MyPage() {
                       {/* 왼쪽 — 윗줄: 이름 · 횟수 · 휴게 / 아랫줄: 오늘 한 의뢰 칸 */}
                       <div className={styles.questLeft}>
                         <div className={styles.questHead}>
-                          <span className={styles.pcLabel}>{QUEST_LABEL}</span>
                           {/* 이번 주 요일(수 ~ 화) — 그날 받은 횟수로 칠해진다: 다 함(5회 이상) = 초록 / 하는 중 = 주황 / 지나갔는데 안 함 = 회색.
                                 오늘 칸은 굵은 테두리 — 누르면 마지막에 받은 보상 하나를 취소한다.
                                 데스크톱은 이름표 옆의 작은 칸 7개, 모바일은 '오늘 한 의뢰' 칸 자리(7칸)에 크게 선다 */}
@@ -2451,28 +2419,30 @@ export default function MyPage() {
                             {WEEK_DAY_NAMES.map((d, i) => {
                               const n = questPickTotal(charState.questPicks?.[i]);
                               const isToday = i === gameDayIdx;
+                              const isSel = i === selIdx;
                               const state = n >= QUEST_DAILY ? styles.questDayDone : n > 0 ? styles.questDayPart : gameDayIdx !== null && i < gameDayIdx ? styles.questDayMiss : '';
-                              const cls = `${styles.questDay} ${state} ${isToday ? styles.questDayToday : ''}`;
-                              const body = <><span>{d}</span>{n > 0 && <b>{n}</b>}</>;
-                              if (!isToday) return <span key={d} className={cls} title={`${d}요일 — ${n}회`}>{body}</span>;
+                              const cls = `${styles.questDay} ${state} ${isToday ? styles.questDayToday : ''} ${isSel ? styles.questDaySel : ''}`;
                               return (
                                 <button
                                   key={d}
                                   type="button"
                                   className={cls}
-                                  disabled={n <= 0}
-                                  title="오늘 — 누르면 마지막에 받은 보상 하나를 취소"
-                                  aria-label={`오늘(${d}요일) ${n}회 — 누르면 하나 취소`}
+                                  disabled={gameDayIdx === null}
+                                  aria-pressed={isSel}
+                                  title={isSel ? `${d}요일 — ${n}회 · 한 번 더 누르면 마지막에 받은 보상 하나를 취소` : `${d}요일 — ${n}회 · 누르면 그날 받은 보상을 봅니다`}
+                                  aria-label={`${d}요일 ${n}회${isToday ? ' (오늘)' : ''}`}
                                   onClick={() => {
-                                    // 마지막에 받은 보상부터 — 순서를 모르면(새로 들어온 화면) 받은 것 중 하나
-                                    const order = questPickOrderRef.current[char.name] || [];
+                                    // 다른 요일 — 그날로 옮겨 본다
+                                    if (!isSel) { setQuestDaySel(prev => ({ ...prev, [char.name]: i })); return; }
+                                    // 보고 있는 요일을 한 번 더 — 마지막에 받은 보상부터 하나 취소. 순서를 모르면(새로 들어온 화면) 받은 것 중 하나
+                                    const order = questPickOrderRef.current[orderKey] || [];
                                     let key: string | undefined;
                                     while (order.length && !key) { const k = order.pop()!; if ((picks[k] || 0) > 0) key = k; }
                                     key = key ?? Object.keys(picks).find(k => (picks[k] || 0) > 0);
                                     if (key) changeQuestPick(char.name, i, key, -1);
                                   }}
                                 >
-                                  {body}
+                                  <span>{d}</span>{n > 0 && <b>{n}</b>}
                                 </button>
                               );
                             })}
@@ -2512,7 +2482,7 @@ export default function MyPage() {
                                 className={`${cls} ${styles.questSlotOn}`}
                                 title={`${r.label} — 누르면 취소`}
                                 aria-label={`${r.label} 취소`}
-                                onClick={() => { if (gameDayIdx !== null) changeQuestPick(char.name, gameDayIdx, r.key, -1); }}
+                                onClick={() => { if (selIdx !== null) changeQuestPick(char.name, selIdx, r.key, -1); }}
                               >
                                 {r.image
                                   ? <StaticIcon src={r.image} alt="" width={34} height={34} className={styles.questIcon} style={r.gold ? { filter: BOUND_GOLD_FILTER } : undefined} />
@@ -2524,7 +2494,7 @@ export default function MyPage() {
                           })}
                         </div>
                       </div>
-                      {/* 오른쪽 — 보상 목록 6 × 2. 누르면 한 번 추가 */}
+                      {/* 오른쪽 — 보상 목록 7 × 2(13종). 누르면 한 번 추가 */}
                       <div className={styles.questRewards}>
                         {QUEST_REWARDS.map(r => {
                           const amountText = grade != null ? (r.texts?.[grade] ?? r.amounts[grade]?.toLocaleString()) : undefined;
@@ -2533,13 +2503,13 @@ export default function MyPage() {
                               key={r.key}
                               type="button"
                               className={styles.questRewardBtn}
-                              disabled={gameDayIdx === null || full}
+                              disabled={selIdx === null || full}
                               title={amountText ? `${r.label} ${amountText}` : r.label}
                               aria-label={`${r.label} 받음`}
                               onClick={() => {
-                                if (gameDayIdx === null) return;
-                                (questPickOrderRef.current[char.name] ||= []).push(r.key);
-                                changeQuestPick(char.name, gameDayIdx, r.key, 1, questMax);
+                                if (selIdx === null) return;
+                                (questPickOrderRef.current[orderKey] ||= []).push(r.key);
+                                changeQuestPick(char.name, selIdx, r.key, 1, questMax);
                               }}
                             >
                               <StaticIcon src={r.image} alt="" width={32} height={32} className={styles.questIcon} style={r.gold ? { filter: BOUND_GOLD_FILTER } : undefined} />
@@ -2553,11 +2523,44 @@ export default function MyPage() {
                   );
                 })()}
                     </div>
-                    {/* 주간 수급량 — 간소화(2026-12-26): 레이드 · 주간 두 줄 오른쪽의 좁은 칸. 체크한 레이드의 재료 합계 + 골드(일반 · 귀속 · 추가 · 총).
+                    {/* 주간 수급량 — 간소화(2026-12-26): 레이드 · 주간 두 줄 오른쪽의 좁은 칸. 체크한 레이드의 재료 합계 + 이번 주 받은 모험가 의뢰 보상 + 골드(일반 · 귀속 · 추가 · 총).
                         예전엔 카드 밖 옆 상자에 레이드별로 나눠 적었다 */}
                     {char.itemLevel >= 1640 && (() => {
                       // 체크한 관문의 클리어 보상 + (더보기를 산 레이드는) 더보기 보상을 재료별로 합친다
                       const amountMap: Record<number, number> = {};
+                      // 모험가 의뢰로 받은 파괴석 · 수호석은 레이드 재료와 같은 칸에 합치고, 나머지(마력핵 · 각인 비법서)는 뒤에 따로 붙인다
+                      const QUEST_MAT_ID: Record<string, number> = {
+                        destruction: MATERIAL_IDS.LIFE_DESTRUCTION_STONE,
+                        guardian: MATERIAL_IDS.LIFE_GUARDIAN_STONE,
+                      };
+                      questSupply.items.forEach(q => {
+                        const id = QUEST_MAT_ID[q.key];
+                        if (id) amountMap[id] = (amountMap[id] || 0) + q.amount;
+                      });
+                      // 레이드 재료 칸에 없는 보상(마력핵 · 조율석 · 광휘의 보석 · 각인서 …)은 뒤에 따로 붙인다.
+                      // 모험가 의뢰 · 가디언 프론티어 · 월드 보스에서 같은 재료가 나오면 그림 기준으로 한 칸에 합친다
+                      const extraMap = new Map<string, { id: string; amount: number; name: string; image: string }>();
+                      const addExtra = (name: string, image: string, amount: number) => {
+                        if (amount <= 0) return;
+                        const hit = extraMap.get(image);
+                        if (hit) hit.amount += amount;
+                        else extraMap.set(image, { id: `extra-${image}`, amount, name, image });
+                      };
+                      questSupply.items.filter(q => !QUEST_MAT_ID[q.key]).forEach(q => addExtra(q.label, q.image, q.amount));
+                      // 가디언 프론티어(체크했을 때) — 완료한 단계의 주간 보상: 광휘의 보석 + 고른 재료 묶음
+                      // 월드 보스(대표 캐릭터 카드, 체크했을 때) — 대표 캐릭터 전투력 단계 × 팀 순위 배수
+                      const PART2_MAT_ID = { destruction: MATERIAL_IDS.LIFE_DESTRUCTION_STONE, guardian: MATERIAL_IDS.LIFE_GUARDIAN_STONE };
+                      [
+                        ...(charState.guardianFrontier
+                          ? frontierWeeklySupply(charState.guardianFrontierStage || 1, charState.guardianFrontierPick || 'gear')
+                          : []),
+                        ...frontierFirst.items,
+                        ...(worldBossChecked && worldBossGrade != null ? worldBossSupply(worldBossGrade, commonContent.worldBossMult || 1) : []),
+                      ].forEach(it => {
+                        if (it.mat) amountMap[PART2_MAT_ID[it.mat]] = (amountMap[PART2_MAT_ID[it.mat]] || 0) + it.amount;
+                        else addExtra(it.label, it.image, it.amount);
+                      });
+                      const questMats = [...extraMap.values()];
                       Object.entries(charState.raids).forEach(([raidName, gates]) => {
                         const buyMore = charState.raidMoreGoldExclude?.[raidName] === true;
                         gates.forEach((checked, i) => {
@@ -2575,7 +2578,8 @@ export default function MyPage() {
                       });
                       const mats = Object.entries(amountMap)
                         .filter(([id, amt]) => amt > 0 && !!itemIdInfoRef[Number(id)])
-                        .map(([id, amt]) => ({ id, amount: amt, ...itemIdInfoRef[Number(id)] }));
+                        .map(([id, amt]) => ({ id, amount: amt, ...itemIdInfoRef[Number(id)] }))
+                        .concat(questMats);
                       return (
                         <aside className={styles.pcSupply}>
                           <div className={styles.pcLabelRow}><span className={styles.pcLabel}>주간 수급량</span></div>

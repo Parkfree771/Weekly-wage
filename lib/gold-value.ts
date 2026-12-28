@@ -17,6 +17,8 @@ export const GOLD_VALUE_POINTS: GoldValuePoint[] = [
   { date: '2026-03-18', wonPer100: 14 },
   { date: '2026-08-05', wonPer100: 10 },   // 벨가르딘
   { date: '2026-10-21', wonPer100: 5.5 },
+  { date: '2026-12-23', wonPer100: 5.5 },
+  { date: '2026-12-28', wonPer100: 15 },
 ];
 
 const DAY_MS = 86400000;

@@ -2058,86 +2058,6 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
           <AdBanner index={0} />
         </div>
 
-        {/* 구성품 상세 — 젬 상자류·균열 환산 아이템(공명의 기운/휴게 물약)의 구성·계산 근거 (카드 안에 다 안 들어가는 정보를 여기에 풀어씀) */}
-        {(() => {
-          const rows: ReactNode[] = [];
-          const pushGemRows = (items: PackageItem[], selections: Record<number, string>, keyPrefix: string) => {
-            items.forEach((item, idx) => {
-              if (item.icon === FIXED_GEM_SELECT_ICON && item.choiceOptions && item.choiceOptions.length > 0) {
-                const selId = selections[idx] || item.itemId;
-                const sel = item.choiceOptions.find((c) => c.itemId === selId);
-                const bd = getFixedGemSelectBreakdown(selId, latestPrices, detailGoldPerWon, noPeon);
-                const fixedOpts = sel?.name.match(/\(([^)]+)\)/)?.[1];
-                rows.push(
-                  <div key={`${keyPrefix}${idx}`} className={styles.gemDetailRow}>
-                    <div className={styles.gemDetailTitle}>고정형 영웅 젬 선택 상자 ×{item.quantity.toLocaleString()}</div>
-                    <div className={styles.gemDetailLine}>
-                      {sel?.name || ''}{fixedOpts ? ` · ${fixedOpts} 고정` : ''} · 초기화 +1
-                    </div>
-                    <div className={styles.gemCalcTable}>
-                      <span>원하는 조합 확정</span>
-                      <span className={styles.gemCalcNote}>시세 {formatNumber(bd.base)}G × {bd.multiplier}</span>
-                      <span className={styles.gemCalcValue}>+{formatNumber(bd.comboValue)}G</span>
-                      <span>초기화 1회 추가</span>
-                      <span className={styles.gemCalcNote}>시세 {formatNumber(bd.base)}G × {bd.multiplier}</span>
-                      <span className={styles.gemCalcValue}>+{formatNumber(bd.comboValue)}G</span>
-                      <span>초기화권 비용</span>
-                      <span className={styles.gemCalcNote}>100크리스탈</span>
-                      <span className={styles.gemCalcValue}>−{formatNumber(bd.ticketGold)}G</span>
-                      <span>젬 페온</span>
-                      <span className={styles.gemCalcNote}>12개</span>
-                      <span className={styles.gemCalcValue}>{noPeon ? '제거' : `+${formatNumber(bd.peonGold)}G`}</span>
-                      <span className={styles.gemCalcTotalLabel}>1개당 가치</span>
-                      <strong className={styles.gemCalcTotalValue}>{formatNumber(bd.total)}G</strong>
-                    </div>
-                  </div>,
-                );
-              } else if (PROCESSED_GEM_BOX_GEM[item.itemId]) {
-                const info = PROCESSED_GEM_BOX_INFO[item.itemId];
-                const base = getItemUnitPrice(PROCESSED_GEM_BOX_GEM[item.itemId], latestPrices);
-                const gemPeon = getItemUnitPrice(PROCESSED_GEM_BOX_GEM[item.itemId], latestPrices, peonGold) - base;
-                rows.push(
-                  <div key={`${keyPrefix}${idx}`} className={styles.gemDetailRow}>
-                    <div className={styles.gemDetailTitle}>{item.name} ×{item.quantity.toLocaleString()}</div>
-                    <div className={styles.gemDetailLine}>
-                      구성: {info.gemName} 확정 — {info.options}
-                    </div>
-                    <div className={styles.gemDetailLine}>
-                      계산: {info.gemShort} 시세 {formatNumber(base)}G{noPeon ? ' (젬 페온 제거)' : ` + 젬 페온 12개 ${formatNumber(gemPeon)}G`} + 가공 비용 {formatNumber(PROCESSED_GEM_BOX_EXTRA_GOLD)}G = <strong>{formatNumber(getProcessedGemBoxUnitPrice(item.itemId, latestPrices, peonGold))}G</strong>
-                    </div>
-                  </div>,
-                );
-              } else if (item.choiceOptions && item.choiceOptions.length > 0 && isRiftRunId(item.choiceOptions[0].itemId)) {
-                // 공명의 기운 / 휴게 물약 — 선택된 레벨의 균열 1회 보상 기댓값 분해
-                const selId = selections[idx] || item.itemId;
-                const level = getRiftRunLevel(selId);
-                const bd = getRiftRunBreakdown(level, latestPrices);
-                const baseName = item.name.replace(/\s*\[\d+\]\s*$/, '');
-                rows.push(
-                  <div key={`${keyPrefix}${idx}`} className={styles.gemDetailRow}>
-                    <div className={styles.gemDetailTitle}>{baseName} ×{item.quantity.toLocaleString()}</div>
-                    <div className={styles.gemDetailLine}>
-                      선택: {level} 균열 — 균열 1회 클리어 보상 기댓값(실측 평균 수급량 × 거래소 시세)으로 환산
-                    </div>
-                    <div className={styles.gemDetailLine}>
-                      계산: {bd.materials.map((m) => `${m.label} ${formatNumber(m.amount)}개 × ${formatNumber(m.unitPrice)}G`).join(' + ')} = <strong>{formatNumber(bd.total)}G</strong> (실링·젬·편린·할모시 보상강화 기댓값 미포함)
-                    </div>
-                  </div>,
-                );
-              }
-            });
-          };
-          pushGemRows(post.items, choiceSelections, 'gd-m-');
-          pushGemRows(post.bonusItems || [], bonusChoiceSelections, 'gd-b-');
-          if (rows.length === 0) return null;
-          return (
-            <section className={`${styles.itemCardsSection} ${styles.detailCard}`}>
-              <h2 className={styles.detailCardHeader}>구성품 상세</h2>
-              <div className={styles.gemDetailList}>{rows}</div>
-            </section>
-          );
-        })()}
-
         {/* 보너스 구성품 (3+보너스 전용, 3회 구매 시 1회 지급) */}
         {(post.packageType === '3+보너스' || post.packageType === '핫딜샵') && post.bonusItems && post.bonusItems.length > 0 && (
           <section className={`${styles.itemCardsSection} ${styles.detailCard}`}>
@@ -2411,6 +2331,86 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
             <SharePie rows={shareRows} basis={shareBasis} basisLabel={shareBasisLabel} noPeon={noPeon} />
           </section>
         )}
+
+        {/* 구성품 상세 — 가치 비중 아래(맨 밑). 젬 상자류·균열 환산 아이템(공명의 기운/휴게 물약)의 구성·계산 근거 (카드 안에 다 안 들어가는 정보를 여기에 풀어씀) */}
+        {(() => {
+          const rows: ReactNode[] = [];
+          const pushGemRows = (items: PackageItem[], selections: Record<number, string>, keyPrefix: string) => {
+            items.forEach((item, idx) => {
+              if (item.icon === FIXED_GEM_SELECT_ICON && item.choiceOptions && item.choiceOptions.length > 0) {
+                const selId = selections[idx] || item.itemId;
+                const sel = item.choiceOptions.find((c) => c.itemId === selId);
+                const bd = getFixedGemSelectBreakdown(selId, latestPrices, detailGoldPerWon, noPeon);
+                const fixedOpts = sel?.name.match(/\(([^)]+)\)/)?.[1];
+                rows.push(
+                  <div key={`${keyPrefix}${idx}`} className={styles.gemDetailRow}>
+                    <div className={styles.gemDetailTitle}>고정형 영웅 젬 선택 상자 ×{item.quantity.toLocaleString()}</div>
+                    <div className={styles.gemDetailLine}>
+                      {sel?.name || ''}{fixedOpts ? ` · ${fixedOpts} 고정` : ''} · 초기화 +1
+                    </div>
+                    <div className={styles.gemCalcTable}>
+                      <span>원하는 조합 확정</span>
+                      <span className={styles.gemCalcNote}>시세 {formatNumber(bd.base)}G × {bd.multiplier}</span>
+                      <span className={styles.gemCalcValue}>+{formatNumber(bd.comboValue)}G</span>
+                      <span>초기화 1회 추가</span>
+                      <span className={styles.gemCalcNote}>시세 {formatNumber(bd.base)}G × {bd.multiplier}</span>
+                      <span className={styles.gemCalcValue}>+{formatNumber(bd.comboValue)}G</span>
+                      <span>초기화권 비용</span>
+                      <span className={styles.gemCalcNote}>100크리스탈</span>
+                      <span className={styles.gemCalcValue}>−{formatNumber(bd.ticketGold)}G</span>
+                      <span>젬 페온</span>
+                      <span className={styles.gemCalcNote}>12개</span>
+                      <span className={styles.gemCalcValue}>{noPeon ? '제거' : `+${formatNumber(bd.peonGold)}G`}</span>
+                      <span className={styles.gemCalcTotalLabel}>1개당 가치</span>
+                      <strong className={styles.gemCalcTotalValue}>{formatNumber(bd.total)}G</strong>
+                    </div>
+                  </div>,
+                );
+              } else if (PROCESSED_GEM_BOX_GEM[item.itemId]) {
+                const info = PROCESSED_GEM_BOX_INFO[item.itemId];
+                const base = getItemUnitPrice(PROCESSED_GEM_BOX_GEM[item.itemId], latestPrices);
+                const gemPeon = getItemUnitPrice(PROCESSED_GEM_BOX_GEM[item.itemId], latestPrices, peonGold) - base;
+                rows.push(
+                  <div key={`${keyPrefix}${idx}`} className={styles.gemDetailRow}>
+                    <div className={styles.gemDetailTitle}>{item.name} ×{item.quantity.toLocaleString()}</div>
+                    <div className={styles.gemDetailLine}>
+                      구성: {info.gemName} 확정 — {info.options}
+                    </div>
+                    <div className={styles.gemDetailLine}>
+                      계산: {info.gemShort} 시세 {formatNumber(base)}G{noPeon ? ' (젬 페온 제거)' : ` + 젬 페온 12개 ${formatNumber(gemPeon)}G`} + 가공 비용 {formatNumber(PROCESSED_GEM_BOX_EXTRA_GOLD)}G = <strong>{formatNumber(getProcessedGemBoxUnitPrice(item.itemId, latestPrices, peonGold))}G</strong>
+                    </div>
+                  </div>,
+                );
+              } else if (item.choiceOptions && item.choiceOptions.length > 0 && isRiftRunId(item.choiceOptions[0].itemId)) {
+                // 공명의 기운 / 휴게 물약 — 선택된 레벨의 균열 1회 보상 기댓값 분해
+                const selId = selections[idx] || item.itemId;
+                const level = getRiftRunLevel(selId);
+                const bd = getRiftRunBreakdown(level, latestPrices);
+                const baseName = item.name.replace(/\s*\[\d+\]\s*$/, '');
+                rows.push(
+                  <div key={`${keyPrefix}${idx}`} className={styles.gemDetailRow}>
+                    <div className={styles.gemDetailTitle}>{baseName} ×{item.quantity.toLocaleString()}</div>
+                    <div className={styles.gemDetailLine}>
+                      선택: {level} 균열 — 균열 1회 클리어 보상 기댓값(실측 평균 수급량 × 거래소 시세)으로 환산
+                    </div>
+                    <div className={styles.gemDetailLine}>
+                      계산: {bd.materials.map((m) => `${m.label} ${formatNumber(m.amount)}개 × ${formatNumber(m.unitPrice)}G`).join(' + ')} = <strong>{formatNumber(bd.total)}G</strong> (실링·젬·편린·할모시 보상강화 기댓값 미포함)
+                    </div>
+                  </div>,
+                );
+              }
+            });
+          };
+          pushGemRows(post.items, choiceSelections, 'gd-m-');
+          pushGemRows(post.bonusItems || [], bonusChoiceSelections, 'gd-b-');
+          if (rows.length === 0) return null;
+          return (
+            <section className={`${styles.itemCardsSection} ${styles.detailCard}`}>
+              <h2 className={styles.detailCardHeader}>구성품 상세</h2>
+              <div className={styles.gemDetailList}>{rows}</div>
+            </section>
+          );
+        })()}
 
         {/* 비중 섹션과 댓글 사이 — 데스크톱 728×90(공용 단위 galleryBottomDesktop 재사용, 이 페이지의
             유일한 가로 자리라 한 페이지 한 단위 원칙에 어긋나지 않는다) + 모바일 320×50 세 번째 띠(index 2) */}

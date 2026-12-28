@@ -113,6 +113,8 @@ const APP_PROMO_TOP = 66;
 
 /** 왼쪽 레일 프로모 자리에 페이지가 포털로 위젯을 얹을 때 쓰는 타깃 id (도킹 모드에서만 존재) */
 export const LEFT_RAIL_SLOT_ID = 'left-rail-promo-slot';
+/** 오른쪽 레일의 같은 자리 — /package 의 아르케 타일이 쓴다 */
+export const RIGHT_RAIL_SLOT_ID = 'right-rail-promo-slot';
 
 export default function AdLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -196,8 +198,8 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
 
   // 도킹형 프로모 칸 — 좌우 모두 보이지 않는 자리 채움이다(사이드 앱 프로모는 2026-10-27 제거).
   // 좌우가 같은 높이라 광고가 양쪽에서 같은 높이에 선다. 왼쪽에는 페이지가 포털로
-  // 자기 위젯을 얹을 수 있게 절대 배치 슬롯(LEFT_RAIL_SLOT_ID)을 겹쳐 둔다 — 크기는 그대로,
-  // visibility 만 다시 켜서 자식만 보이게 한다. (현재 /package 의 아제나 타일이 쓴다)
+  // 자기 위젯을 얹을 수 있게 절대 배치 슬롯(LEFT · RIGHT_RAIL_SLOT_ID)을 겹쳐 둔다 — 크기는 그대로,
+  // visibility 만 다시 켜서 자식만 보이게 한다. (현재 /package 의 아제나 타일이 왼쪽, 아르케 타일이 오른쪽을 쓴다)
   const renderPromoSlot = (side: 'left' | 'right') => (
     <div
       style={{ marginTop: `${appPromoTop}px`, visibility: 'hidden', position: 'relative' }}
@@ -210,13 +212,11 @@ export default function AdLayout({ children }: { children: React.ReactNode }) {
       ) : (
         <AppSidebarPromo />
       )}
-      {side === 'left' && (
-        <div
-          id={LEFT_RAIL_SLOT_ID}
-          aria-hidden={false}
-          style={{ position: 'absolute', inset: 0, visibility: 'visible' }}
-        />
-      )}
+      <div
+        id={side === 'left' ? LEFT_RAIL_SLOT_ID : RIGHT_RAIL_SLOT_ID}
+        aria-hidden={false}
+        style={{ position: 'absolute', inset: 0, visibility: 'visible' }}
+      />
     </div>
   );
 

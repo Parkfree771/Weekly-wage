@@ -36,6 +36,8 @@ export type Character = {
 export type CommonContentState = {
   date: string;  // "2026-02-16"
   checks: { [contentName: string]: boolean };
+  /** 월드 보스 보상 배수 — 1(기본) · 2(같은 색 팀 1등) · 5(1등 팀). 없으면 1. 주간 초기화 때 checks 와 같이 비워진다 */
+  worldBossMult?: number;
 };
 
 // 레이드 체크 상태
@@ -58,6 +60,13 @@ export type DailyContentState = {
   checks: number[];  // 7일: 수목금토일월화, 0=미체크, 1=x1, 2=x2, 3=x3, 4=x4
 };
 
+// 난이도 수동 선택의 판 번호. 2026-12-28 — 기본 난이도 규칙이 '전투력으로 갈 수 있는 가장 높은 난이도'로 바뀌어,
+// 그 전에 저장된 선택(판 번호 없음)은 전부 버리고 이때부터 고른 것만 기억한다. 규칙이 또 바뀌면 숫자를 올린다
+export const RAID_DIFFICULTY_REV = 2;
+/** 지금 판에서 고른 난이도만 돌려준다 — 예전에 저장된 선택은 없는 것으로 본다 */
+export const raidDifficultyPicks = (cs: { raidDifficultyOverride?: { [groupName: string]: string }; raidDifficultyRev?: number } | undefined): { [groupName: string]: string } =>
+  cs?.raidDifficultyRev === RAID_DIFFICULTY_REV ? (cs.raidDifficultyOverride || {}) : {};
+
 // 캐릭터별 주간 체크리스트
 export type CharacterWeeklyState = {
   raids: RaidCheckState;
@@ -70,11 +79,15 @@ export type CharacterWeeklyState = {
   questPicks?: { [dayIdx: string]: { [rewardKey: string]: number } }; // 모험가 의뢰에서 고른 보상 — 요일(0 = 수) → 보상 키 → 횟수
   questRest?: QuestRestBase;          // 모험가 의뢰 휴식 보너스 기준점 — 이번 주 day 번째 날 06시에 value 개 (lib/quest-rest.ts). 주간 초기화 때 이어 넘긴다
   guardianFrontier?: boolean;         // 가디언 프론티어 (캐릭터 주간)
+  guardianFrontierStage?: number;     // 가디언 프론티어 — 이번 주 완료한 단계(1 ~ 15, 없으면 1). 주간 수급량 계산용, 주간 초기화 때 유지
+  guardianFrontierFirst?: number;     // 가디언 프론티어 — 최초 완료 보상을 이미 받은 단계(없으면 0). 체크한 주가 끝나면 그 주 단계로 올라간다
+  guardianFrontierPick?: 'gear' | 'acc'; // 가디언 프론티어 주간 보상의 재료 택1 (장비 재료 / 장신구 재료, 없으면 장비). 주간 초기화 때 유지
   excludeMoreGold?: boolean; // 전체 더보기 비용 골드 제외 (기본 true) - deprecated
   raidMoreGoldExclude?: RaidMoreGoldExclude; // 레이드별 더보기 비용 제외 설정
   raidGoldReceive?: RaidGoldReceive; // 레이드별 골드 수령 설정
   sandOfTimeLevel?: number; // 할의 모래시계 보상강화 레벨 (0~5, 기본 0=미설정)
   raidDifficultyOverride?: { [groupName: string]: string }; // 사용자가 톱니바퀴로 수동 선택한 난이도 (그룹명 → raid 풀네임)
+  raidDifficultyRev?: number; // 난이도 수동 선택의 판 — RAID_DIFFICULTY_REV 와 같을 때만 raidDifficultyOverride 를 쓴다 (그 전에 저장된 선택은 버린다)
 };
 
 // 전체 주간 체크리스트
@@ -146,7 +159,7 @@ export type UserProfile = {
   // 원정대 2, 3 (선택)
   expedition2?: ExpeditionData;
   expedition3?: ExpeditionData;
-  // 숙제 활동 달력 백업 (앱과 공유 — packActivityLog 압축 문자열, lib/activity-log.ts)
+  // 숙제 활동 달력 백업 — 앱이 쓰는 압축 문자열. 웹은 2026-12-28 달력을 없애 읽지도 쓰지도 않는다
   appActivityLog?: string;
   // 시세 매수가 — 아이템 코드 → 내가 산 가격(개당). 홈 매수가 보드가 현재가와 비교해 손익을 낸다.
   // 게임 내부는 최저가로 체결되지만 우리 시세는 거래 평균가라 자동 채움 없이 직접 입력·수정한다.
@@ -334,8 +347,20 @@ export function resetWeeklyChecklist(
       raidGoldReceive: existingState?.raidGoldReceive || {},
       // 모래시계 보상강화 레벨 유지
       sandOfTimeLevel: existingState?.sandOfTimeLevel || 0,
+      // 가디언 프론티어 단계 · 재료 택1 유지 (지난 주에 고른 값에서 이어 간다)
+      ...(existingState?.guardianFrontierStage ? { guardianFrontierStage: existingState.guardianFrontierStage } : {}),
+      ...(existingState?.guardianFrontierPick ? { guardianFrontierPick: existingState.guardianFrontierPick } : {}),
+      // 최초 완료 보상 — 지난 주에 프론티어를 체크했으면 그 단계까지는 받은 것으로 넘긴다 (다음 주에 또 더하지 않게)
+      ...((): { guardianFrontierFirst?: number } => {
+        const first = Math.max(
+          existingState?.guardianFrontierFirst || 0,
+          existingState?.guardianFrontier ? (existingState.guardianFrontierStage || 1) : 0,
+        );
+        return first > 0 ? { guardianFrontierFirst: first } : {};
+      })(),
       // 난이도 수동 선택 유지 (앱 resetWeeklyChecklist와 동일)
       raidDifficultyOverride: existingState?.raidDifficultyOverride || {},
+      ...(existingState?.raidDifficultyRev ? { raidDifficultyRev: existingState.raidDifficultyRev } : {}),
       // 모험가 의뢰 휴식 보너스 — 지난 주에 쓰고 남은 값을 넘긴다 (자동 충전 없음)
       questRest: carryQuestRest(
         existingState?.questRest,

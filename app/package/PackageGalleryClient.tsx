@@ -17,15 +17,13 @@ import { calculatePostEfficiency, isNewReleasePost, renewPostIcons } from '@/lib
 import {
   AZENA_PRICE_WON,
   AZENA_SHORT_TITLE,
-  AZENA_DEFAULT_OPTIONS,
-  AZENA_DEFAULT_WON_PER_100_GOLD,
   AZENA_EVENT,
-  calcAzenaBreakdown,
   calcAzenaBenefit,
-  AZENA_VALUE_PENDING,
-  AZENA_PENDING_TEXT,
 } from '@/lib/azena-blessing';
 import { useAzenaEventActive } from '@/components/package/useAzenaEvent';
+import { questDefaultExpectedValue, calcAzenaBlessing, ARKE_POST_ID, AZENA_REVIEW_TEXT, ARKE_PENDING_TEXT } from '@/lib/blessing-value';
+import { getGoldValueAt } from '@/lib/gold-value';
+import { TICKET_GRADE } from '@/lib/hell-reward-calc';
 import { isSaleEnded } from '@/lib/package-sale';
 import type { PackagePost } from '@/types/package';
 import AdBanner from '@/components/ads/AdBanner';
@@ -35,7 +33,7 @@ import dynamic from 'next/dynamic';
 // 아제나의 축복 카드(418줄 + CSS)는 칩·타일을 눌러 팝업을 열 때만 쓴다 — 첫 로드 묶음에서 뺀다
 const AzenaBlessingGalleryCard = dynamic(() => import('@/components/package/AzenaBlessingGalleryCard'), { ssr: false });
 import useIsMobileViewport from '@/components/ads/useIsMobileViewport';
-import { LEFT_RAIL_SLOT_ID } from '@/components/ads/AdLayout';
+import { LEFT_RAIL_SLOT_ID, RIGHT_RAIL_SLOT_ID } from '@/components/ads/AdLayout';
 import { AD_PREVIEW, ADFIT_UNITS } from '@/components/ads/adConfig';
 import styles from './package.module.css';
 
@@ -372,22 +370,31 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
   // 한가위 1+1 기간엔 같은 값에 기대값이 두 배라 행사 효율을 앞에 세우고 단품 효율은 작게 곁들인다.
   const azenaEventOn = useAzenaEventActive();
   const azenaBenefit = useMemo(() => {
-    const won = deferredCommonRate > 0 ? deferredCommonRate : AZENA_DEFAULT_WON_PER_100_GOLD;
+    // 2부(2026-12-23) 구성 — lib/blessing-value.ts. 보상 단계는 기본(TICKET_GRADE, 전투력 9,600 구간)
+    const won = deferredCommonRate > 0 ? deferredCommonRate : getGoldValueAt(new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10));
     const goldPerWon = 100 / won;
-    const { totalGold } = calcAzenaBreakdown(effectivePrices, goldPerWon, AZENA_DEFAULT_OPTIONS);
+    const questEV = questDefaultExpectedValue(TICKET_GRADE, effectivePrices);
+    const { total } = calcAzenaBlessing(questEV, effectivePrices, goldPerWon, TICKET_GRADE);
     const cashGold = AZENA_PRICE_WON * goldPerWon;
-    return calcAzenaBenefit(totalGold, cashGold, azenaEventOn ? AZENA_EVENT.mult : 1);
+    return calcAzenaBenefit(total, cashGold, azenaEventOn ? AZENA_EVENT.mult : 1);
   }, [effectivePrices, deferredCommonRate, azenaEventOn]);
 
   // 아제나 팝업 — ESC 로 닫고, 열린 동안 뒤 페이지 스크롤을 잠근다
   const [azenaOpen, setAzenaOpen] = useState(false);
+  // 2부 구성으로 바뀐 뒤로는 팝업 카드(옛 구성) 대신 바로 아제나 페이지로 간다
+  const openAzenaPage = () => { window.location.assign('/package/azena-blessing'); };
 
   // 왼쪽 사이드 레일의 빈 프로모 자리(AdLayout 이 도킹 모드에서만 만든다). 있으면 세로 타일을
   // 그 자리에 포털로 띄우고, 없으면(좁은 화면·모바일) 드롭다운 옆 아이콘으로 대신한다.
   // 레일은 뷰포트 폭에 따라 생겼다 사라지므로 DOM 변화를 지켜본다.
   const [railSlot, setRailSlot] = useState<HTMLElement | null>(null);
+  // 오른쪽 레일의 같은 자리 — 아르케의 축복 타일
+  const [rightRailSlot, setRightRailSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    const find = () => setRailSlot(document.getElementById(LEFT_RAIL_SLOT_ID));
+    const find = () => {
+      setRailSlot(document.getElementById(LEFT_RAIL_SLOT_ID));
+      setRightRailSlot(document.getElementById(RIGHT_RAIL_SLOT_ID));
+    };
     find();
     let raf = 0;
     const mo = new MutationObserver(() => {
@@ -398,8 +405,10 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
     return () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
   }, []);
   // 2부 구성으로 다시 계산하기 전까지는 효율 숫자 대신 안내 문구 (색 없이)
-  const azenaBenefitText = AZENA_VALUE_PENDING ? AZENA_PENDING_TEXT : `${azenaBenefit >= 0 ? '+' : ''}${azenaBenefit.toFixed(1)}%`;
-  const azenaBenefitClass = AZENA_VALUE_PENDING ? '' : azenaBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown;
+  // 2부 계산이 자리 잡을 때까지는 효율 숫자 대신 안내 문구 (색 없이) — 숫자는 아제나 페이지 안에서만 '재산정 중' 안내와 같이 보인다
+  // 효율은 보여 주고 옆 · 아래에 '검토 중'을 붙인다
+  const azenaBenefitText = `${azenaBenefit >= 0 ? '+' : ''}${azenaBenefit.toFixed(1)}%`;
+  const azenaBenefitClass = azenaBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown;
   const azenaName = azenaEventOn ? AZENA_EVENT.title : AZENA_SHORT_TITLE;
   // 1+1 표시 — 칩·플로팅 버튼의 숫자 앞에 붙는 작은 꼬리표
   const azenaEventMark = azenaEventOn ? <span className={styles.azenaMiniTag}>{AZENA_EVENT.tag}</span> : null;
@@ -493,7 +502,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
               <button
                 type="button"
                 className={`${styles.azenaChip} ${azenaOpen ? styles.azenaChipOpen : ''}`}
-                onClick={() => setAzenaOpen((v) => !v)}
+                onClick={openAzenaPage}
                 aria-expanded={azenaOpen}
                 aria-label={`${azenaName} 효율 보기`}
                 title={azenaName}
@@ -502,6 +511,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 <img src="/azena-icon.webp" alt="" width={44} height={44} className={styles.azenaChipIcon} />
                 {azenaEventMark}
                 <span className={azenaBenefitClass}>{azenaBenefitText}</span>
+                <span className={styles.azenaReviewNote}>{AZENA_REVIEW_TEXT}</span>
               </button>
             )}
             {railSlot && createPortal(
@@ -510,7 +520,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 className={`${styles.azenaTile} ${azenaOpen ? styles.azenaTileOpen : ''} ${azenaEventOn ? styles.azenaTileHangawi : ''}`}
                 /* 포털이라 .pageWrapper 밖 — 효율 색 변수를 스스로 받으려고 basis 를 같이 단다 */
                 data-basis={livePrices ? 'live' : 'avg'}
-                onClick={() => setAzenaOpen((v) => !v)}
+                onClick={openAzenaPage}
                 aria-expanded={azenaOpen}
                 aria-label={`${azenaName} 효율 보기`}
                 title={azenaName}
@@ -527,8 +537,25 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 )}
                 <span className={styles.azenaTileName}>{azenaName}</span>
                 <span className={`${styles.azenaTileRate} ${azenaBenefitClass} ${azenaEventOn ? styles.azenaTileRateBold : ''}`}>{azenaBenefitText}</span>
+                <span className={styles.azenaReviewNote}>{AZENA_REVIEW_TEXT}</span>
               </button>,
               railSlot,
+            )}
+            {/* 아르케의 축복 — 오른쪽 레일 광고 위, 아제나 타일과 같은 자리 · 같은 모양. 누르면 아르케 계산 페이지로 간다 */}
+            {rightRailSlot && createPortal(
+              <button
+                type="button"
+                className={styles.azenaTile}
+                onClick={() => { window.location.assign(`/package/${ARKE_POST_ID}`); }}
+                aria-label="아르케의 축복 효율 보기"
+                title="아르케의 축복"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/content/blessing-arke.webp" alt="" width={110} height={110} className={styles.azenaTileIcon} />
+                <span className={styles.azenaTileName}>아르케의 축복</span>
+                <span className={styles.azenaTileRate}>{ARKE_PENDING_TEXT}</span>
+              </button>,
+              rightRailSlot,
             )}
             {isNarrowed && (
               <span className={styles.filterCount}>
@@ -694,13 +721,13 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
               <button
                 type="button"
                 className={styles.azenaFab}
-                onClick={() => setAzenaOpen(true)}
+                onClick={openAzenaPage}
                 aria-label={`${azenaName} 효율 보기`}
                 title={azenaName}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/azena-icon.webp" alt="" width={68} height={68} className={styles.azenaFabIcon} />
-                <span className={`${styles.azenaFabRate} ${azenaBenefitClass}`}>{azenaEventMark}{azenaBenefitText}</span>
+                <span className={`${styles.azenaFabRate} ${azenaBenefitClass}`}>{azenaEventMark}{azenaBenefitText} <small className={styles.azenaReviewNote}>{AZENA_REVIEW_TEXT}</small></span>
               </button>
             )}
 

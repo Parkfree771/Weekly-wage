@@ -1108,9 +1108,9 @@ function PackageGalleryCard({ post, latestPrices, commonWonPer100Gold = 0, baseP
         {post.items.length > 12 && (
           <span className={`${styles.moreText} ${styles.moreTextDesktop}`}>...외 {post.items.length - 12}개 아이템</span>
         )}
-        {/* 모바일은 2줄(8개)까지만 보인다 — 가챠는 룰렛 칸이라 자르지 않는다 */}
-        {!isGacha && post.items.length > 8 && (
-          <span className={`${styles.moreText} ${styles.moreTextMobile}`}>...외 {post.items.length - 8}개 아이템</span>
+        {/* 모바일은 4줄(16개)까지만 보인다 — 가챠는 룰렛 칸이라 자르지 않는다 */}
+        {!isGacha && post.items.length > 16 && (
+          <span className={`${styles.moreText} ${styles.moreTextMobile}`}>...외 {post.items.length - 16}개 아이템</span>
         )}
 
         {/* 보너스 구성품 — 3회 구매 시 1회 지급.

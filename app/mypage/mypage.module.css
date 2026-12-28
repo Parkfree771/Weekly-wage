@@ -16,42 +16,12 @@
 
 /* 컨테이너 — 상단은 body의 네비 클리어런스(52px) 위에 최소 여백만 (기존 80px는 과다) */
 .container {
-  /* 1272 = 카드 1240(프로필 300 + 여백 28 + 숙제 687 + 간격 16 + 수급량 206 + 테두리 3) + 좌우 여백 32 */
+  /* 1272 = 카드 1240(프로필 264 + 여백 20 + 숙제 741 + 간격 16 + 수급량 196 + 테두리 3) + 좌우 여백 32 */
   max-width: 1272px;
   margin: 0 auto;
   padding: 24px 16px 40px;
 }
 
-/* 상단 데스크톱 배너 자리 — 네비 쪽 16px, 콘텐츠 쪽 12px 을 패딩으로 줘서 슬롯 자체 마진(1rem·zoom)과
-   겹치지 않게 한다. 실제 간격: 네비 → 24(컨테이너) + 16 + 19 = 59px, 배너 → 19 + 12 = 31px → 콘텐츠.
-   lg 미만은 배너가 없으므로 자리도 0. */
-.topAd {
-  display: none;
-}
-
-@media (min-width: 992px) {
-  .topAd {
-    display: block;
-    padding: 16px 0 12px;
-  }
-}
-
-/* 페이지 헤더 */
-/* 화면에서만 감추는 제목 — 레이아웃 자리를 전혀 차지하지 않으면서
-   스크린리더와 문서 개요(h1)에는 남는다. */
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* 앱 다운로드 가로 배너 (숙제 체크 페이지 전용 — 제목 아래, 1~2줄) */
 /* 앱 다운로드 배지 — 모바일 전용 줄. 정식 규격(2줄) 배지를 가운데 정렬해 확실히 보이게 한다. */
 .storeBadgeRow {
   display: flex;
@@ -128,13 +98,6 @@
   background: var(--primary-fill);
 }
 
-.headerRight {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 /* 원정대 행 — 아래 .cardWrapper(캐릭터 카드 + 주간 수급량 상자)와 같은 2열 구조·같은 gap.
    이래야 버튼은 카드 오른쪽 변에, 레벨 바는 주간 수급량 상자 위에 딱 맞는다. */
 .expeditionRow {
@@ -161,7 +124,6 @@
   flex-shrink: 0;
 }
 
-
 /* 오른쪽 끝 — 보석 누적 바 + 이번 주 예상 골드 */
 .expeditionRight {
   display: flex;
@@ -169,33 +131,6 @@
   gap: 10px;
   flex-shrink: 0;
 }
-
-/* 데스크톱 — 골드(유통/귀속) 바 + 누적 보석 바를 한 줄에 나란히.
-   캐릭터 등록 버튼 왼쪽에 놓이고, 골드 기록 차트 팝오버의 기준 상자이기도 하다(position: relative). */
-.levelBars {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  /* .dailySideBox 와 동일 — 주간 수급량 상자 위에 폭이 정확히 맞는다 */
-  flex: 1.2;
-  min-width: 360px;
-  max-width: 480px;
-}
-
-/* 두 바가 정확히 같은 폭 (팝오버는 absolute 라 대상이 아니다) */
-.levelBars > .rowLevelBar {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-/* 행에 얹는 레벨 바 — 카드 아래 전체 폭 배치본보다 납작하게.
-   아이콘 크기는 LevelBar.module.css 의 .compact 규칙이 맡는다. */
-.rowLevelBar {
-  margin-bottom: 0;
-  gap: 8px;
-}
-
 
 /* 골드 기록 차트 팝오버 — 골드 바 바로 아래에 펼친다.
    position: fixed 가 아니라 absolute 인 이유: 데스크톱은 body{zoom:0.85}가 걸려 있어서
@@ -306,20 +241,6 @@
   border: none;
   border-radius: 10px;
   cursor: pointer;
-  outline: none;
-}
-
-/* 캐릭터 등록 버튼 */
-.feedbackBtn {
-  padding: 8px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: transparent;
-  border: 1.5px solid var(--border-color);
-  border-radius: 8px;
-  cursor: pointer;
-  text-decoration: none;
   outline: none;
 }
 
@@ -434,610 +355,6 @@
   min-width: 0;
 }
 
-/* 오른쪽 일일 컨텐츠 상자 (데스크톱) */
-.dailySideBox {
-  flex: 1.2;
-  min-width: 360px;
-  max-width: 480px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  background: var(--card-bg);
-  border: 1.5px solid var(--primary-line);
-  border-radius: 12px;
-  padding: 14px;
-  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -1px 0 rgba(0,0,0,0.05);
-  overflow: hidden;
-  box-shadow: var(--shadow-md);
-}
-
-.dailySideTitle {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: 0.5px;
-  margin-bottom: 10px;
-}
-
-/* sideDaily — 상자 형태 블록 */
-.sideDaily {
-  background: #f5f5f8;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sideDaily:last-of-type {
-  margin-bottom: 0;
-}
-
-:global([data-theme="dark"]) .sideDaily {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-.restRowLabel {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-muted);
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-/* 라벨 — 그림자 제거 */
-.sideDaily .dailyLabel {
-  color: var(--text-primary) !important;
-  text-shadow: none !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-}
-
-/* 휴게 바 — 클릭 가능 */
-.sideDaily .restBar {
-  border-color: rgba(0, 0, 0, 0.12) !important;
-  background: rgba(0, 0, 0, 0.05) !important;
-  cursor: pointer !important;
-}
-
-.sideDaily .restBar:hover {
-  border-color: rgba(0, 0, 0, 0.25) !important;
-}
-
-.sideDaily .restFull {
-  background: var(--color-info) !important;
-  border-color: var(--color-info) !important;
-}
-
-.sideDaily .restHalf {
-  background: linear-gradient(to right, var(--color-info) 50%, rgba(0, 0, 0, 0.05) 50%) !important;
-  border-color: var(--color-info) !important;
-}
-
-.sideDaily .restText {
-  color: var(--color-info) !important;
-  text-shadow: none !important;
-}
-
-
-/* 요일 버튼 */
-.sideDaily .dailyDayBtn {
-  border: 1.5px solid rgba(0, 0, 0, 0.12) !important;
-  background: #fff !important;
-  color: var(--text-secondary) !important;
-  border-radius: 6px !important;
-}
-
-.sideDaily .dailyDayBtn:hover {
-  border-color: var(--text-muted) !important;
-  background: #f0f0f2 !important;
-  color: var(--text-primary) !important;
-}
-
-/* 체크 상태 */
-.sideDaily .dailyChecked {
-  border-color: var(--color-success) !important;
-  background: #f0fdf4 !important;
-  color: var(--color-success) !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-.sideDaily .dailyBonusChecked {
-  border-color: var(--color-warning) !important;
-  background: #fffbeb !important;
-  color: var(--color-warning) !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-.sideDaily .dailyCheckMark {
-  color: inherit;
-}
-
-/* 다크 모드 */
-:global([data-theme="dark"]) .sideDaily .dailyLabel {
-  color: #e5e5e5 !important;
-}
-
-:global([data-theme="dark"]) .sideDaily .restBar {
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  background: rgba(255, 255, 255, 0.05) !important;
-}
-
-:global([data-theme="dark"]) .sideDaily .restText {
-  color: #93c5fd !important;
-}
-
-:global([data-theme="dark"]) .restRowLabel {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-:global([data-theme="dark"]) .sideDaily .restBar:hover {
-  border-color: rgba(255, 255, 255, 0.4) !important;
-}
-
-:global([data-theme="dark"]) .sideDaily .dailyDayBtn {
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: rgba(255, 255, 255, 0.6) !important;
-}
-
-:global([data-theme="dark"]) .sideDaily .dailyDayBtn:hover {
-  border-color: rgba(255, 255, 255, 0.3) !important;
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #fff !important;
-}
-
-:global([data-theme="dark"]) .sideDaily .dailyChecked {
-  background: rgba(34, 197, 94, 0.15) !important;
-  color: #4ade80 !important;
-  border-color: #4ade80 !important;
-}
-
-:global([data-theme="dark"]) .sideDaily .dailyBonusChecked {
-  background: rgba(251, 191, 36, 0.15) !important;
-  color: var(--color-gold) !important;
-  border-color: var(--color-gold) !important;
-}
-
-/* 재화 영역 */
-.sideMaterialSection {
-  padding-top: 0;
-  margin-top: 0;
-}
-
-.sideMaterialEmpty {
-  font-size: 12px;
-  color: var(--text-muted);
-  text-align: center;
-  padding: 16px 0;
-}
-
-.sideMaterialTitle {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--on-primary);
-  background: var(--primary-fill);
-  padding: 8px 14px;
-  margin: -14px -14px 10px -14px;
-  border-bottom: 2px solid var(--primary-line);
-}
-
-.sideMaterialRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-}
-
-.sideMaterialRow + .sideMaterialRow {
-  border-top: 1px dashed var(--border-color);
-}
-
-/* 합산 행 — 개별 컨텐츠 줄과 구분되도록 아래쪽에 실선(점선 아님) */
-.sideMaterialTotalRow {
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.sideMaterialTotalRow + .sideMaterialRow {
-  border-top: none;
-}
-
-.sideMaterialLabel {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  min-width: 38px;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.sideMaterialItems {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-
-.sideMaterialItem {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.sideMatTextIcon {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.sideMatOp {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.sideMatAmount {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-/* 카드 푸터 일일 컨텐츠 */
-.footerDaily {
-  flex: 1;
-  background: var(--card-bg);
-  border: 2px solid var(--border-color);
-  border-radius: 8px;
-  padding: 6px 8px;
-}
-
-.footerDaily .dailyLabel {
-  color: var(--text-primary);
-  text-shadow: none;
-}
-
-.footerDaily .restRowLabel {
-  color: var(--text-muted);
-  text-shadow: none;
-}
-
-.footerDaily .restBar {
-  border-color: var(--border-color);
-  background: var(--card-body-bg-blue);
-}
-
-.footerDaily .restText {
-  color: var(--color-info);
-  text-shadow: none;
-}
-
-.footerDaily .dailyDayBtn {
-  border-color: var(--border-color);
-  background: var(--card-body-bg-blue);
-  color: var(--text-secondary);
-}
-
-.footerDaily .dailyToday {
-  border-color: var(--primary-line);
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  box-shadow: none;
-}
-
-.footerDaily .dailyChecked {
-  border-color: var(--color-success);
-  background: var(--color-success-light);
-  color: var(--color-success);
-}
-
-.footerDaily .dailyBonusChecked {
-  border-color: var(--color-info);
-  background: var(--color-info-light);
-  color: var(--color-info);
-}
-
-/* 배수별 색상 (진한 색) */
-.dailyX1 { border-color: #16a34a !important; background: rgba(22, 163, 74, 0.15) !important; color: #16a34a !important; }
-.dailyX2 { border-color: #2563eb !important; background: rgba(37, 99, 235, 0.15) !important; color: #2563eb !important; }
-.dailyX3 { border-color: #ea580c !important; background: rgba(234, 88, 12, 0.15) !important; color: #ea580c !important; }
-.dailyX4 { border-color: #9333ea !important; background: rgba(147, 51, 234, 0.15) !important; color: #9333ea !important; }
-
-/* 범례 */
-.dailyLegend {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  margin-left: auto;
-}
-
-.legendItem {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.legendDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
-
-.legendText {
-  font-size: 9px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-/* 균열/전선 카드 내 범례 */
-.dailyCardLegend {
-  position: absolute;
-  bottom: 4px;
-  right: 4px;
-  z-index: 3;
-}
-
-.dailyLegendGrid {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 2px 8px;
-  justify-items: start;
-}
-
-.dailyLegendRow {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  color: #fff;
-  white-space: nowrap;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
-}
-
-.legendDotLg {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 9px;
-  font-weight: 900;
-  color: #fff;
-}
-
-.legendDotLg.dailyX1 { background: #16a34a; }
-.legendDotLg.dailyX2 { background: #2563eb; }
-.legendDotLg.dailyX3 { background: #ea580c; }
-.legendDotLg.dailyX4 { background: #9333ea; }
-
-/* 카드 테두리 + 체크 배지 색상 (클릭 횟수별) */
-.dailyCardX1 { border-color: #16a34a !important; border-width: 4px !important; box-shadow: 0 0 12px rgba(22, 163, 74, 0.5) !important; }
-.dailyCardX2 { border-color: #2563eb !important; border-width: 4px !important; box-shadow: 0 0 12px rgba(37, 99, 235, 0.5) !important; }
-.dailyCardX3 { border-color: #ea580c !important; border-width: 4px !important; box-shadow: 0 0 12px rgba(234, 88, 12, 0.5) !important; }
-.dailyCardX4 { border-color: #9333ea !important; border-width: 4px !important; box-shadow: 0 0 12px rgba(147, 51, 234, 0.5) !important; }
-
-
-.raidCheck.dailyX1 { background: #16a34a !important; }
-.raidCheck.dailyX2 { background: #2563eb !important; }
-.raidCheck.dailyX3 { background: #ea580c !important; }
-.raidCheck.dailyX4 { background: #9333ea !important; }
-
-.footerDaily.dailyCardX1 { border-color: #16a34a !important; border-width: 2px !important; box-shadow: none !important; }
-.footerDaily.dailyCardX2 { border-color: #2563eb !important; border-width: 2px !important; box-shadow: none !important; }
-.footerDaily.dailyCardX3 { border-color: #ea580c !important; border-width: 2px !important; box-shadow: none !important; }
-.footerDaily.dailyCardX4 { border-color: #9333ea !important; border-width: 2px !important; box-shadow: none !important; }
-
-.footerDaily .dailyDayBtn:hover {
-  border-color: var(--primary-line);
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-}
-
-.footerDaily .dailyGearBtn {
-  background: var(--card-body-bg-blue);
-  color: var(--text-muted);
-}
-
-.footerDaily .dailyGearBtn:hover {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-}
-
-.footerDaily .restSetterLabel {
-  color: var(--text-muted);
-}
-
-.footerDaily .restSetterBar {
-  border-color: var(--border-color);
-  background: var(--card-body-bg-blue);
-}
-
-/* 사이드박스 하단 골드 영역 */
-.sideGoldSection {
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* 접힘 상태(모바일, 상세 미노출)에서는 위에 아무것도 없으므로 구분선 제거 — 앱과 동일 */
-.sideGoldSectionCollapsed {
-  border-top: none;
-  margin-top: 0;
-  padding-top: 4px;
-}
-
-/* 모바일 "주간 수급량" 박스 — 캐릭터 카드와 한 몸으로 보이도록 위 테두리 없이 이어 붙임
-   (캐릭터 카드는 .characterCardMergedBottom로 아래쪽 테두리/모서리를 제거해 맞춤) */
-.mobileMatsBox {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  background: var(--card-bg);
-  border: 1.5px solid var(--primary-line);
-  border-top: none;
-  border-radius: 0 0 12px 12px;
-  padding: 10px 12px;
-  margin: 0 0 14px;
-  /* 위 캐릭터 카드와 한몸(결합 카드) — 아래쪽 드롭섀도를 이 박스가 이어받아 이음새 그림자 제거 */
-  box-shadow: var(--shadow-md);
-}
-
-/* 캐릭터 카드 바로 아래 모바일 수급량 박스가 이어 붙을 때 — 경계선이 겹치지 않게 아래쪽을 비움 */
-/* .characterCard(뒤에 정의)보다 명시도를 높여야 border/radius/shadow 병합 오버라이드가 이김 */
-.characterCard.characterCardMergedBottom {
-  border-bottom: none;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  /* 아래 mats 박스와 한몸 — 하단 드롭섀도/inset 라인 제거해 이음새 선 없앰(그림자는 mats 박스가 이어받음) */
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-/* 모바일 수급량 헤더 겸 토글 — 펼침/접힘 무관하게 항상 보이는 색 헤더(파란 배경·흰 글씨).
-   박스 padding(10/12px)만큼 음수 margin으로 좌우·상단 끝까지 full-bleed. flex column stretch로 폭 자동. */
-.mobileMatsToggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: -10px -12px 10px;
-  padding: 8px 14px;
-  background: var(--primary-fill);
-  border: none;
-  border-bottom: 2px solid var(--primary-line);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--on-primary);
-  cursor: pointer;
-}
-
-.sideGoldRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.sideGoldLabel {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.sideGoldValue {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.sideGoldInput {
-  width: 70px;
-  text-align: right;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background: var(--card-bg);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 2px 6px;
-  font-variant-numeric: tabular-nums;
-}
-
-.sideGoldTotal {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.sideMatGoldNeg {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--color-danger);
-  font-variant-numeric: tabular-nums;
-}
-
-.sideMatGold {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--color-accent);
-  font-variant-numeric: tabular-nums;
-}
-
-/* 재화 사이드바 */
-.materialSidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.45rem 0.4rem;
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  box-shadow: var(--shadow-sm);
-}
-
-:global([data-theme="dark"]) .materialSidebar {
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: var(--shadow-sm);
-}
-
-.sidebarSection {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.sidebarSection + .sidebarSection {
-  margin-top: 0.25rem;
-  padding-top: 0.3rem;
-  border-top: 1px solid var(--border-color);
-}
-
-.sidebarTitle {
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: 0.5px;
-}
-
-.materialRow2 {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  white-space: nowrap;
-}
-
-.matIcon2 {
-  border-radius: 3px;
-  flex-shrink: 0;
-}
-
-.matOp2 {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.matAmount2 {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
 /* 캐릭터 카드 */
 .characterCard {
   position: relative;
@@ -1048,239 +365,10 @@
   box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -1px 0 rgba(0,0,0,0.05);
 }
 
-/* 카드 헤더 */
-.cardHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--primary-fill);
-}
-
-.characterName {
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  /* 오른쪽 [레벨|갱신]·설정·달력에 밀려도 헤더 밖으로 넘치지 않게 — 닉네임만 … 로 줄어든다 */
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-/* 닉네임 — 좁은 폰에서 긴 이름은 … */
-.charNameText {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 카드 닉네임 앞 원정대 순번 */
-.charNum {
-  font-size: 12px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-/* 골드 지정 표시 — 노란(골드 획득) / 분홍(전부 귀속, BOUND_GOLD_FILTER). 닉네임과 같은 줄에서 또렷하게 */
-.charGoldMark {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: 2px;
-}
-
-/* 색 있는 헤더 위 — 테두리만 있는 작은 알약(닉네임보다 튀지 않게) */
-.repBadge {
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  padding: 2px 7px;
-  border-radius: 999px;
-}
-
-.cardHeader .headerRight {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* 카드 헤더 오른쪽 칸 간격 — 다른 곳의 headerRight(10px)보다 촘촘하게 */
-.cardHeader .headerRight {
-  gap: 6px;
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-}
-
-/* 헤더 오른쪽 — [Lv.1750 | 갱신] 한 칸 + 설정 + 달력. 모두 높이 26 · 같은 반투명 흰 칸 */
-.levelChip {
-  display: flex;
-  align-items: center;
-  height: 26px;
-  padding-left: 9px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  overflow: hidden;
-}
-
-.levelChip .characterLevel {
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  padding-right: 7px;
-}
-
-/* 레벨 바로 옆 갱신 — 칸 안에서 세로 구분선으로 나눠 "레벨을 갱신"하는 버튼임을 보이게 */
-.levelRefreshBtn {
-  align-self: stretch;
-  width: 26px;
-  padding: 0;
-  border: none;
-  border-left: 1px solid rgba(255, 255, 255, 0.24);
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.15s ease;
-}
-
-.levelRefreshBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.24);
-}
-
-.levelRefreshBtn:disabled {
-  cursor: not-allowed;
-}
-
-.levelRefreshBtn:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -2px;
-}
-
-.headerToolBtn {
-  width: 28px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.15s ease;
-}
-
-.headerToolBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.24);
-}
-
-.headerToolBtn:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -2px;
-}
-
-.headerToolBtn:disabled {
-  cursor: not-allowed;
-}
-
-/* 갱신 쿨다운 중 — 흐리게 */
-.headerToolBtnCooldown {
-  color: rgba(255, 255, 255, 0.4);
-}
-
-.refreshBtn {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.refreshBtn:disabled {
-  cursor: not-allowed;
-}
-
-.refreshBtn.refreshDisabled {
-  color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.characterLevel {
-  font-size: 16px;
-  font-weight: 800;
-  color: #fff;
-}
-
-/* 카드 본문 */
-.cardBody {
-  display: flex;
-  gap: 10px;
-  padding: 12px;
-  align-items: stretch;
-  background: var(--card-bg);
-}
-
-/* 캐릭터 이미지 영역 */
-.characterImageArea {
-  flex-shrink: 0;
-  display: flex;
-}
-
-.characterImage {
-  width: 140px;
-  height: 100%;
-  min-height: 130px;
-  border-radius: 10px;
-  object-fit: cover;
-  background: var(--card-header-bg);
-  border: 2px solid var(--border-color);
-}
-
-.characterPlaceholder {
-  width: 140px;
-  height: 100%;
-  min-height: 130px;
-  border-radius: 10px;
-  background: var(--card-header-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--border-color);
-}
-
-/* 오른쪽 영역 */
-.cardRight {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  justify-content: space-between;
-}
-
 /* 아이템 행 */
 .itemRow {
   display: flex;
-  gap: 5px;
+  gap: 3px;
   flex: 1;
   position: relative;
 }
@@ -1372,6 +460,115 @@
   font-weight: 600;
 }
 
+/* 카드 그림 위(오른쪽 아래 — 이름 옆 빈 자리)에 얹는 고르기 — 월드 보스(1등 ×5 / 같은 색 ×2 칩) · 가디언 프론티어(단계 − + · 재료 택1).
+   더보기 배지와 같은 반투명 톤. 예전 모래시계 보상강화 칸과 같은 자리 */
+.cardOpts {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.cardChip,
+.cardStep,
+.cardSeg {
+  height: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 5px;
+  background: rgba(20, 20, 22, 0.62);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 카드 오른쪽 위 — 가디언 프론티어의 재료 택1. 체크 표시(24px)가 뜨면 그 왼쪽으로 비켜 선다 */
+.cardOptsTop {
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  z-index: 10;
+  display: flex;
+}
+
+.cardOptsTopChecked {
+  right: 32px;
+}
+
+/* 칩 — 꺼짐은 옅게, 켜짐은 배수 색(주황) */
+.cardChip {
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.cardChipOn {
+  border-color: #f0691f;
+  background: #f0691f;
+  color: #fff;
+}
+
+/* 단계 — [− 10단계 +] */
+.cardStep {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.cardStep b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 0 2px;
+  color: #fff;
+  font-family: var(--font-outfit, inherit);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cardStep button {
+  width: 18px;
+  padding: 0;
+  border: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cardStep button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* 재료 택1 — 둘로 나뉜 칸, 고른 쪽만 흰 바탕 */
+.cardSeg {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.cardSeg button {
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cardSeg button.cardSegOn {
+  background: #fff;
+  color: #17181c;
+}
+
 /* 레이드 카드 */
 .raidCard {
   flex: 1;
@@ -1381,14 +578,6 @@
   overflow: hidden;
   cursor: pointer;
   border: 2px solid var(--border-color);
-}
-
-/* 카던 카드 (이미지 없음, 텍스트만) */
-.chaosCard {
-  background: linear-gradient(135deg, #232325 0%, #28282c 50%, #0f3460 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .raidChecked {
@@ -1408,9 +597,12 @@
   pointer-events: none;
 }
 
-
+/* 카드 그림 — 원본은 인물 위 · 옆으로 빈 배경이 넓다. 모든 카드(레이드 · 주간 · 원정대 공통)를 같은 비율(1.3배)로 확대해
+   인물이 칸을 채우게 한다. 기준점을 가운데보다 아래(60%)에 둬 위쪽 여백이 더 많이 잘린다. 넘치는 부분은 카드(overflow: hidden)가 자른다 */
 .raidImage {
   object-fit: cover;
+  transform: scale(1.3);
+  transform-origin: 50% 60%;
 }
 
 .raidOverlay {
@@ -1556,116 +748,6 @@
   font-size: 18px;
 }
 
-.sandTimeLevels {
-  position: absolute;
-  bottom: 3px;
-  right: 3px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  z-index: 10;
-}
-
-.sandTimeLevelLabel {
-  font-size: 9px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-  white-space: nowrap;
-}
-
-.sandTimeBtns {
-  display: flex;
-  gap: 2px;
-}
-
-.sandTimeLvBtn {
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.3);
-  cursor: pointer;
-  padding: 0;
-  outline: none;
-}
-
-.sandTimeLvActive {
-  background: #d4b896;
-  border-color: #c9a87a;
-}
-
-/* 아이템 카드 (모래시계, 낙원, 추가골드) */
-.itemCard {
-  flex: 1;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: center;
-}
-
-.itemCard:hover {
-  transform: translateY(-2px);
-}
-
-.itemImageWrapper {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 2px solid var(--border-color);
-  background: var(--card-header-bg);
-  transition: border-color 0.2s ease;
-}
-
-.itemChecked .itemImageWrapper {
-  border-color: var(--color-success);
-  box-shadow: 0 0 6px rgba(34, 197, 94, 0.4);
-}
-
-.checkOverlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(34, 197, 94, 0.35);  /* success overlay */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-}
-
-.itemName {
-  font-size: 9px;
-  color: var(--text-secondary);
-  margin-top: 3px;
-  line-height: 1.2;
-  font-weight: 500;
-}
-
-.placeholderBox {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--card-header-bg);
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.itemEmpty {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.itemEmpty:hover {
-  transform: none;
-}
-
 /* 가디언 토벌 카드 (임시 플레이스홀더) */
 .guardianCardPlaceholder {
   position: absolute;
@@ -1674,447 +756,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-/* 추가획득 골드 — 총획득과 동일 크기, 입력 힌트 없음 */
-.goldValueEditable {
-}
-
-.footerGoldInput {
-  width: 90px;
-  height: 22px;
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  color: inherit !important;
-  text-shadow: inherit;
-  line-height: 1;
-  text-align: right;
-  padding: 0;
-  margin: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent !important;
-  outline: none;
-  vertical-align: baseline;
-}
-
-.footerGoldInput:focus {
-  box-shadow: none !important;
-}
-
-.footerGoldInput::-webkit-outer-spin-button,
-.footerGoldInput::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.footerGoldInput {
-  -moz-appearance: textfield;
-}
-
-/* 일일 컨텐츠 토글 (푸터 내 화살표) */
-.dailyToggle {
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.3);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-  flex-shrink: 0;
-}
-
-.dailyToggle:hover {
-  background: rgba(0, 0, 0, 0.5);
-  border-color: rgba(255, 255, 255, 0.4);
-  color: #fff;
-}
-
-/* ─── 일일 컨텐츠 행 (순수 레이아웃) ─── */
-.dailyRow {
-  display: flex;
-  gap: 8px;
-  padding: 8px 12px;
-}
-
-/* 각 컨텐츠 블록 — 독립 상자 */
-.dailyBlock {
-  flex: 1;
-  background: rgba(19, 19, 21, 0.9);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  transition: border-color 0.2s;
-  box-shadow: var(--shadow-md);
-}
-
-.dailyBlock:hover {
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-/* 라벨 + 휴식게이지 (위쪽 행) */
-.dailyHeader {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.dailyLabel {
-  font-size: 13px;
-  font-weight: 800;
-  color: #fff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 1), 0 0 10px rgba(0, 0, 0, 0.6);
-  letter-spacing: 0.5px;
-}
-
-/* 휴식게이지 */
-.restGauge {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.restBar {
-  width: 20px;
-  height: 9px;
-  border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.08);
-  outline: none;
-}
-
-.restFull {
-  background: var(--color-info);
-  border-color: var(--color-info);
-  box-shadow: 0 0 4px rgba(59, 130, 246, 0.4);
-}
-
-.restHalf {
-  background: linear-gradient(to right, var(--color-info) 50%, rgba(255, 255, 255, 0.08) 50%);
-  border-color: var(--color-info);
-}
-
-.restText {
-  font-size: 11px;
-  font-weight: 700;
-  color: #93c5fd;
-  margin-left: 3px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-}
-
-/* 일일 컨텐츠 톱니 버튼 */
-.dailyGearBtn {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
-.dailyGearBtn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  transform: rotate(45deg);
-}
-
-/* 휴게 설정 패널 */
-.restSetter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-}
-
-.restSetterLabel {
-  font-size: 10px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.6);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.restSetterBars {
-  display: flex;
-  gap: 2px;
-  flex-wrap: wrap;
-}
-
-.restSetterBtn {
-  width: 26px;
-  height: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 9px;
-  font-weight: 700;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s;
-}
-
-.restSetterBtn:hover {
-  border-color: var(--color-info);
-  background: rgba(59, 130, 246, 0.3);
-  color: #fff;
-}
-
-.restSetterActive {
-  border-color: var(--color-info);
-  background: var(--color-info);
-  color: #fff;
-  box-shadow: 0 0 6px rgba(59, 130, 246, 0.5);
-}
-
-/* 요일 체크 버튼 — 7열 한 줄 */
-.dailyChecks {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-}
-
-.dailyDayBtn {
-  height: 24px;
-  border: 1.5px solid rgba(255, 255, 255, 0.3);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  padding: 0;
-  outline: none;
-}
-
-.dailyDayBtn:hover {
-  border-color: rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-}
-
-/* 오늘 */
-.dailyToday {
-  border-color: #c084fc;
-  background: rgba(168, 85, 247, 0.35);
-  color: #e9d5ff;
-  box-shadow: 0 0 6px rgba(168, 85, 247, 0.4);
-}
-
-/* 체크됨 */
-.dailyChecked {
-  border-color: #4ade80;
-  background: linear-gradient(135deg, rgba(34, 197, 94, 0.5), rgba(16, 185, 129, 0.35));
-  color: #fff;
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.5), inset 0 0 6px rgba(34, 197, 94, 0.15);
-  transform: scale(1.04);
-}
-
-/* 휴게 사용 체크 (금색) */
-.dailyBonusChecked {
-  border-color: var(--color-gold);
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.5), rgba(245, 158, 11, 0.35));
-  color: #fff;
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.55), inset 0 0 6px rgba(251, 191, 36, 0.15);
-  transform: scale(1.04);
-}
-
-/* 체크마크 */
-.dailyCheckMark {
-  font-size: 12px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-/* 놓친 날 */
-.dailyMissed {
-  border-color: #f87171;
-  background: rgba(239, 68, 68, 0.25);
-  color: #fca5a5;
-}
-
-.dailyDayText {
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.dailyBonus {
-  font-size: 7px;
-  font-weight: 800;
-  color: var(--color-gold);
-  line-height: 1;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-}
-
-/* 카드 푸터 */
-.cardFooter {
-  display: flex;
-  gap: 8px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--border-color);
-  background: var(--card-body-bg-blue);
-}
-
-.footerRight {
-  display: flex;
-  align-items: flex-end;
-  gap: 20px;
-}
-
-.excludeMoreGold {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-/* 더보기 비용 드롭다운 버튼 */
-.moreGoldDropdownBtn {
-  font-size: 12px;
-  color: var(--text-primary);
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  padding: 4px 10px;
-  cursor: pointer;
-}
-
-/* 더보기 비용 드롭다운 */
-.moreGoldDropdown {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  min-width: 200px;
-  max-height: 200px;
-  overflow-y: auto;
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 8px;
-  margin-bottom: 6px;
-  z-index: 100;
-  box-shadow: var(--shadow-lg);
-}
-
-.moreGoldEmpty {
-  font-size: 12px;
-  color: var(--text-muted);
-  text-align: center;
-  padding: 8px;
-}
-
-.moreGoldItem {
-  padding: 6px 4px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.moreGoldItem:last-child {
-  border-bottom: none;
-}
-
-.moreGoldCheck {
-  font-size: 12px;
-}
-
-.moreGoldCheck :global(.form-check-input) {
-  width: 16px !important;
-  height: 16px !important;
-  margin-right: 8px !important;
-  background-color: #fff !important;
-  border: 2px solid #ccc !important;
-  cursor: pointer !important;
-}
-
-.moreGoldCheck :global(.form-check-input:checked) {
-  background-color: var(--primary-fill) !important;
-  border-color: var(--primary-fill) !important;
-}
-
-.moreGoldCheck :global(.form-check-label) {
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.moreGoldLabel {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.moreGoldLabel small {
-  font-size: 10px;
-  color: var(--color-gold);
-}
-
-.excludeCheck {
-  font-size: 13px;
-  color: rgba(255,255,255,0.8);
-}
-
-.excludeCheck :global(.form-check-input) {
-  width: 14px;
-  height: 14px;
-  margin-right: 6px;
-}
-
-.excludeCheck :global(.form-check-label) {
-  color: var(--text-primary);
-}
-
-.charTotalGold {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
-.charTotalGold .goldLabel {
-  font-size: 13px;
-  color: var(--text-secondary);
-  letter-spacing: 0.5px;
-  line-height: 1;
-}
-
-.charTotalGold .goldValue {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--color-accent);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.charTotalGold .goldValue small {
-  font-size: 12px;
-  font-weight: 600;
-  margin-left: 2px;
 }
 
 /* 체크박스 스타일 */
@@ -2157,262 +798,6 @@
   color: var(--text-muted);
 }
 
-/* 선택된 캐릭터 리스트 (드래그 정렬) */
-.selectedList {
-  margin-bottom: 12px;
-  border: 1.5px solid var(--primary-line);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.selectedListTitle {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--on-primary);
-  background: var(--primary-fill);
-  padding: 6px 10px;
-}
-
-.selectedItem {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--card-bg);
-}
-
-.selectedItem:last-child { border-bottom: none; }
-
-.orderArrowBtn {
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background: var(--card-bg);
-  color: var(--text-secondary);
-  font-size: 10px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  outline: none;
-  flex-shrink: 0;
-}
-
-.orderArrowBtn:disabled {
-  opacity: 0.25;
-  cursor: not-allowed;
-}
-
-.selectedNum {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--primary-fill);
-  color: var(--on-primary);
-  font-size: 11px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.removeCharBtn {
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background: var(--card-bg);
-  color: var(--text-muted);
-  font-size: 12px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  outline: none;
-  flex-shrink: 0;
-}
-
-.orderRepBtn {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background: var(--card-bg);
-  color: var(--text-muted);
-  cursor: pointer;
-  outline: none;
-}
-
-.orderRepActive {
-  background: var(--color-accent);
-  color: #fff;
-  border-color: var(--color-accent);
-}
-
-/* 골드 획득 캐릭터 지정 (최대 6) */
-.orderGoldActive {
-  background: var(--primary-fill);
-  color: var(--on-primary);
-  border-color: var(--primary-fill);
-}
-
-.orderRepBtn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-
-/* 캐릭터 선택 그리드 */
-.characterSelectGrid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.characterSelectItem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--card-bg);
-  border: 1.5px solid var(--border-color);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.characterSelectItem.selected {
-  border-color: var(--primary-line);
-  background: var(--color-primary-light);
-}
-
-.characterSelectItem.selectedRep {
-  border-color: var(--primary-line);
-  background: var(--color-accent-light);
-}
-
-.characterSelectItem.disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.characterSelectItem.disabled:hover {
-  border-color: var(--border-color);
-}
-
-.selectCheckbox {
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--border-color);
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: bold;
-  color: #fff;
-  flex-shrink: 0;
-}
-
-.characterSelectItem.selected .selectCheckbox {
-  background: var(--primary-fill);
-  border-color: var(--primary-fill);
-}
-
-.selectInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.selectName {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.selectDetails {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-/* 약관 동의 */
-.termsAgree {
-  margin-top: 16px;
-  padding: 12px;
-  background: var(--card-header-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  font-size: 13px;
-}
-
-.termsAgree :global(.form-check-input) {
-  margin-top: 3px;
-}
-
-.termsAgree :global(.form-check-label) {
-  color: var(--text-secondary);
-  line-height: 1.4;
-}
-
-/* 로그인 프롬프트 */
-.loginPrompt {
-  max-width: 400px;
-  margin: 60px auto;
-  padding: 40px;
-  text-align: center;
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  box-shadow: var(--shadow-md);
-}
-
-.loginTitle {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 16px;
-}
-
-.loginDesc {
-  font-size: 14px;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin-bottom: 32px;
-}
-
-.googleLoginBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 24px;
-  background: #fff;
-  border: 1px solid #dadae0;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 500;
-  color: #3c4043;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  margin-bottom: 12px;
-}
-
-.googleLoginBtn:hover {
-  background: #f7f8f8;
-  box-shadow: var(--shadow-sm);
-}
-
 .backHomeBtn {
   display: inline-block;
   padding: 12px 24px;
@@ -2432,38 +817,6 @@
   background: var(--card-header-bg);
 }
 
-/* 계정 탈퇴 */
-.deleteAccountSection {
-  margin-top: 40px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border-color);
-  text-align: center;
-}
-
-.deleteAccountBtn {
-  padding: 8px 16px;
-  font-size: 13px;
-  color: var(--text-muted);
-  background: transparent;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.deleteAccountBtn:hover {
-  color: #dc3545;
-  border-color: #dc3545;
-}
-
-/* 태블릿 반응형 */
-@media (max-width: 1100px) {
-  .characterImage,
-  .characterPlaceholder {
-    width: 140px;
-  }
-}
-
 @media (max-width: 900px) {
   .cardGrid {
     max-width: 500px;
@@ -2475,16 +828,9 @@
     gap: 0;
   }
 
-  .dailySideBox {
-    display: none;
-  }
+  
 
-  .characterImage,
-  .characterPlaceholder {
-    width: 90px;
-    min-height: 100px;
-  }
-
+  
 
   /* 등록·편집·스토어 배지가 한 줄에 다 안 들어가면 잘리지 말고 다음 줄로 */
   .expeditionBtns {
@@ -2520,355 +866,93 @@
     margin-top: 14px;
   }
 
-  .header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
+  
 
-  .characterImage,
-  .characterPlaceholder {
-    width: 84px;
-    min-height: 110px;
-  }
+  
 
-  .checkOverlay {
-    font-size: 18px;
-  }
+  
 
-  .totalGold strong {
-    font-size: 22px;
-  }
+  
 }
 
 @media (max-width: 480px) {
 
-  .dailyRow {
-    padding: 6px 8px;
-    gap: 5px;
-  }
+  
 
-  .dailyBlock {
-    padding: 6px;
-    border-radius: 8px;
-  }
+  
 
-  .dailyDayBtn {
-    height: 22px;
-  }
+  
 
-  .dailyDayText {
-    font-size: 9px;
-  }
+  
 
-  .dailyBonus {
-    font-size: 6px;
-  }
+  
 
-  .dailyLabel {
-    font-size: 9px;
-    white-space: nowrap;
-  }
+  
 
-  .dailyDayBtn {
-    height: 26px;
-    border-radius: 4px;
-    border-width: 1.5px;
-  }
+  
 
-  .dailyDayText {
-    font-size: 9px;
-  }
+  
 
-  .dailyBonus {
-    font-size: 7px;
-  }
+  
 
-  .restBar {
-    width: 12px;
-    height: 8px;
-  }
+  
 
-  .restText {
-    font-size: 10px;
-  }
+  
 
-  .cardHeader {
-    padding: 8px 12px;
-  }
+  
 
-  .characterName {
-    font-size: 13px;
-  }
+  
 
-  .characterLevel {
-    font-size: 12px;
-  }
+  
 
-  .headerToolBtn {
-    width: 26px;
-    height: 24px;
-  }
+  
 
-  .levelChip {
-    height: 24px;
-    padding-left: 7px;
-  }
+  
 
-  .levelChip .characterLevel {
-    font-size: 12px;
-    padding-right: 6px;
-  }
+  
 
-  .levelRefreshBtn {
-    width: 24px;
-  }
+  
 
-  .cardBody {
-    padding: 10px;
-    gap: 8px;
-  }
+  
 
-  /* 가로만 줄인다 — object-fit: cover 라 비율은 그대로고 좌우만 덜 잘라 보여준다.
-     여기서 줄인 폭은 옆의 레이드 카드 6개(.raidCard { flex: 1 })가 그대로 나눠 갖는다. */
-  .characterImage,
-  .characterPlaceholder {
-    width: 76px;
-    min-height: 118px;
-    font-size: 28px;
-  }
+  
 
   .itemRow {
-    gap: 4px;
+    gap: 3px;
   }
 
-  .itemName {
-    font-size: 8px;
-  }
+  
 
-  .placeholderBox {
-    font-size: 9px;
-  }
+  
 
-  .checkOverlay {
-    font-size: 14px;
-  }
+  
 
-  .goldInput {
-    font-size: 11px;
-  }
+  
 
-  .cardFooter {
-    padding: 8px 12px;
-    gap: 6px;
-  }
+  
 
-  .charTotalGold {
-    font-size: 13px;
-  }
+  
 
-  .charTotalGold strong {
-    font-size: 15px;
-  }
-}
-
-
-/* ==========================================================================
-   원정대 공통 컨텐츠 섹션
-   ========================================================================== */
-.commonSection {
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  background: var(--card-bg);
-  border: 1.5px solid var(--primary-line);
-  border-radius: 12px;
-  box-shadow: var(--shadow-sm);
-}
-
-.commonHeader {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 8px;
-}
-
-.commonRow {
-  display: flex;
-  gap: 4px;
-}
-
-.commonDayGroup {
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.commonDayToday {
-  border-color: var(--primary-line);
-}
-
-.commonDayLabel {
-  text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-muted);
-  padding: 3px 0;
-  background: var(--card-body-bg-blue);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.commonDayToday .commonDayLabel {
-  color: var(--color-primary);
-  background: var(--color-primary-light);
-}
-
-/* 반반 카드 (일요일: 2개 공통 컨텐츠) */
-.commonHalf {
-  flex: 1;
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-  height: 100%;
-}
-
-.commonHalf:first-child {
-  border-right: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.commonHalfChecked {
-  box-shadow: inset 0 0 0 2px var(--color-success);
-}
-
-.commonDayCards {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-}
-
-.commonCard {
-  flex: 1;
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 5px;
-  overflow: hidden;
-  cursor: pointer;
-  border: 2px solid transparent;
-}
-
-.commonChecked {
-  border-color: var(--color-success);
-  border-width: 2px;
-}
-
-.commonDisabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.commonCardBg {
-  position: absolute;
-  inset: 0;
-}
-
-.commonCardOverlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.7) 100%);
-  z-index: 1;
-}
-
-.commonCardInfo {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 2px 3px;
-  z-index: 2;
-}
-
-.commonCardName {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.9);
-  line-height: 1.2;
-}
-
-.commonCardShortName {
-  display: none;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.9);
-  line-height: 1.2;
-}
-
-.commonCardGold {
-  display: block;
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--color-gold);
-  text-shadow: 0 1px 2px rgba(0,0,0,0.9);
-  line-height: 1;
-}
-
-.commonCardCheck {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 16px;
-  height: 16px;
-  background: var(--color-success);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 10px;
-  font-weight: 900;
-  z-index: 10;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4), 0 0 8px rgba(34, 197, 94, 0.4);
+  
 }
 
 /* 반응형 */
 @media (max-width: 768px) {
-  .commonSection {
-    padding: 10px;
-  }
+  
 
-  .commonRow {
-    gap: 5px;
-  }
+  
 
-  .commonDayGroup {
-    border-radius: 8px;
-  }
+  
 
-  .commonDayLabel {
-    font-size: 10px;
-    padding: 3px 0;
-  }
+  
 
-  .commonDayCards {
-    gap: 2px;
-    padding: 2px;
-  }
+  
 
-  .commonCardName {
-    display: none;
-  }
+  
 
-  .commonCardShortName {
-    display: block;
-    font-size: 12px;
-  }
+  
 
-  .commonCardCheck {
-    width: 13px;
-    height: 13px;
-    font-size: 8px;
-  }
+  
 
   /* 레이드 카드 내 배지/아이콘 축소 */
   .raidCheck {
@@ -2883,6 +967,45 @@
     padding: 0px 4px;
   }
 
+  /* 카드 위 고르기 — 좁은 카드에 맞춰 축소 */
+  /* 좁은 카드에서는 이름 줄과 나란히 설 폭이 없어 이름 줄 바로 위(오른쪽)에 올린다 */
+  .cardOpts {
+    right: 3px;
+    bottom: 30px;
+    gap: 2px;
+  }
+
+  .cardOptsTop {
+    top: 4px;
+    right: 3px;
+  }
+
+  .cardOptsTopChecked {
+    right: 24px;
+  }
+
+  .cardChip,
+  .cardStep,
+  .cardSeg {
+    height: 17px;
+    font-size: 9px;
+    border-radius: 4px;
+  }
+
+  .cardChip,
+  .cardSeg button {
+    padding: 0 4px;
+  }
+
+  .cardStep b {
+    min-width: 30px;
+  }
+
+  .cardStep button {
+    width: 15px;
+    font-size: 11px;
+  }
+
   .raidGoldIcon {
     width: 16px;
     height: 16px;
@@ -2894,87 +1017,21 @@
     height: 12px !important;
   }
 
-  /* 모래시계 보상강화 축소 */
-  .sandTimeLevels {
-    bottom: 1px;
-    right: 1px;
-    gap: 1px;
-  }
+  
 
-  .sandTimeLevelLabel {
-    font-size: 6px;
-  }
+  
 
-  .sandTimeBtns {
-    gap: 1px;
-  }
+  
 
-  .sandTimeLvBtn {
-    width: 8px;
-    height: 8px;
-  }
+  
 
-  /* 균열/가토 범례 모바일 숨김 */
-  .dailyCardLegend {
-    display: none;
-  }
+  
 
-  .dailyLegendGrid {
-    gap: 1px 4px;
-  }
+  
 
-  .dailyLegendRow {
-    font-size: 7px;
-    gap: 2px;
-  }
+  
 
-  .legendDotLg {
-    width: 9px;
-    height: 9px;
-    font-size: 7px;
-  }
-}
-
-@media (max-width: 480px) {
-  .commonRow {
-    gap: 4px;
-  }
-
-  .commonDayGroup {
-    border-radius: 6px;
-    border-width: 1px;
-  }
-
-  .commonDayLabel {
-    font-size: 9px;
-    padding: 2px 0;
-  }
-
-  .commonDayCards {
-    gap: 1px;
-    padding: 2px;
-  }
-
-  .commonCard {
-    border-width: 1.5px;
-    border-radius: 4px;
-  }
-
-  .commonCardInfo {
-    padding: 2px;
-  }
-
-  .commonCardShortName {
-    font-size: 11px;
-  }
-
-  .commonCardCheck {
-    width: 10px;
-    height: 10px;
-    font-size: 7px;
-    top: 1px;
-    right: 1px;
-  }
+  
 }
 
 /* 안내 문구 */
@@ -2997,432 +1054,28 @@
   margin-top: 6px;
 }
 
-/* 닉네임 섹션 */
-.nicknameSection {
-  margin-bottom: 10px;
-  padding: 10px 14px;
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-}
-
-.feedbackLink {
-  margin-bottom: 16px;
-  text-align: right;
-}
-
-.feedbackLink a {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  text-decoration: none;
-  transition: color 0.15s;
-}
-
-.feedbackLink a:hover {
-  color: var(--color-purple);
-  text-decoration: underline;
-}
-
-.nicknameDisplay {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.nicknameLabel {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.nicknameValue {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.nicknameEditBtn {
-  font-size: 0.8rem;
-  color: var(--color-purple);
-  background: none;
-  border: 1px solid var(--color-purple);
-  border-radius: 6px;
-  padding: 2px 10px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.nicknameEditBtn:hover {
-  background: var(--color-purple);
-  color: #fff;
-}
-
-.nicknameEdit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.nicknameInput {
-  flex: 1;
-  min-width: 150px;
-  padding: 6px 10px;
-  font-size: 0.9rem;
-  border: 2px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--input-bg);
-  color: var(--text-primary);
-  outline: none;
-}
-
-.nicknameInput:focus {
-  border-color: var(--color-purple);
-}
-
-.nicknameSaveBtn {
-  padding: 6px 14px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #fff;
-  background: var(--color-purple);
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.nicknameSaveBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.nicknameCancelBtn {
-  padding: 6px 14px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: none;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.nicknameFeedback {
-  width: 100%;
-  font-size: 0.8rem;
-  font-weight: 500;
-  padding-top: 2px;
-}
-
-.feedbackSuccess {
-  color: #10b981;
-}
-
-.feedbackError {
-  color: var(--color-danger);
-}
-
-/* ==========================================================================
-   일일 재화 합산 (카던/가토) - MaterialSummary 스타일 미러
-   ========================================================================== */
-
-.dailyMaterialSection {
-  margin-top: 1.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.dailyMaterialTitle {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.6rem;
-  padding-left: 0.25rem;
-}
-
-.dailyMaterialSubtitle {
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-/* 캐릭터 카드 */
-.dailyMaterialCard {
-  height: 100%;
-  padding: 0.85rem 0.9rem;
-  border-radius: 10px;
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow 0.15s ease;
-}
-
-.dailyMaterialCard:hover {
-  box-shadow: var(--shadow-md);
-}
-
-:global([data-theme="dark"]) .dailyMaterialCard {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-:global([data-theme="dark"]) .dailyMaterialCard:hover {
-  box-shadow: var(--shadow-md);
-}
-
-/* 캐릭터 헤더 */
-.dailyCharHeader {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding-bottom: 0.45rem;
-  margin-bottom: 0.45rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.dailyCharHeader::before {
-  content: '';
-  width: 3px;
-  height: 14px;
-  border-radius: 2px;
-  background: #4f46e5;
-  flex-shrink: 0;
-}
-
-:global([data-theme="dark"]) .dailyCharHeader::before {
-  background: #818cf8;
-}
-
-.dailyCharName {
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-}
-
-.dailyCharLevel {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.dailyMoreBadge {
-  font-size: 0.6rem;
-  font-weight: 600;
-  color: #fff;
-  background: #dc3545;
-  padding: 0.1rem 0.35rem;
-  border-radius: 4px;
-  flex-shrink: 0;
-  line-height: 1.2;
-}
-
-/* 재료 목록 */
-.dailyMatList {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-/* 재료 행 */
-.dailyMatRow {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.dailyMatIcon {
-  border-radius: 3px;
-  flex-shrink: 0;
-}
-
-.dailyMatOp {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.dailyMatAmount {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* 교환 변환 표시 - 결정 행 (타겟) */
-.conversionTarget {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.conversionPlus {
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: #059669;
-  font-variant-numeric: tabular-nums;
-}
-
-:global([data-theme="dark"]) .conversionPlus {
-  color: #34d399;
-}
-
-.conversionEquals {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #4f46e5;
-  font-variant-numeric: tabular-nums;
-}
-
-:global([data-theme="dark"]) .conversionEquals {
-  color: #818cf8;
-}
-
-/* 교환 변환 표시 - 파괴석/수호석/돌파석 행 인라인 */
-.conversionInline {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.conversionArrowRight {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.conversionInlineIcon {
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
-.conversionInlineAmount {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: #059669;
-  font-variant-numeric: tabular-nums;
-}
-
-:global([data-theme="dark"]) .conversionInlineAmount {
-  color: #34d399;
-}
-
-.conversionArrowUp {
-  font-size: 0.65rem;
-  color: #4f46e5;
-  font-weight: 700;
-  line-height: 1;
-}
-
-:global([data-theme="dark"]) .conversionArrowUp {
-  color: #818cf8;
-}
-
-/* ── 주간 재화 반응형 ── */
-@media (max-width: 768px) {
-  .dailyMaterialCard {
-    padding: 0.5rem 0.6rem;
-  }
-
-  .dailyCharName {
-    font-size: 0.78rem;
-  }
-
-  .dailyCharLevel {
-    font-size: 0.62rem;
-  }
-
-  .dailyMatIcon {
-    width: 20px !important;
-    height: 20px !important;
-  }
-
-  .dailyMatAmount {
-    font-size: 0.7rem;
-  }
-
-  .conversionPlus {
-    font-size: 0.58rem;
-  }
-
-  .conversionEquals {
-    font-size: 0.62rem;
-  }
-
-  .conversionInlineIcon {
-    width: 14px !important;
-    height: 14px !important;
-  }
-
-  .conversionInlineAmount {
-    font-size: 0.6rem;
-  }
-
-  .conversionArrowRight {
-    font-size: 0.6rem;
-  }
-
-  .conversionArrowUp {
-    font-size: 0.55rem;
-  }
-}
-
 @media (max-width: 480px) {
-  .dailyMaterialCard {
-    padding: 0.4rem 0.5rem;
-  }
+  
 
-  .dailyCharName {
-    font-size: 0.72rem;
-  }
+  
 
-  .dailyMatIcon {
-    width: 18px !important;
-    height: 18px !important;
-  }
+  
 
-  .dailyMatAmount {
-    font-size: 0.65rem;
-  }
+  
 
-  .conversionPlus {
-    font-size: 0.52rem;
-  }
+  
 
-  .conversionEquals {
-    font-size: 0.55rem;
-  }
+  
 
-  .conversionInlineIcon {
-    width: 12px !important;
-    height: 12px !important;
-  }
+  
 
-  .conversionInlineAmount {
-    font-size: 0.52rem;
-  }
+  
 
-  .conversionArrowRight {
-    font-size: 0.52rem;
-  }
+  
 
-  .conversionArrowUp {
-    font-size: 0.48rem;
-  }
+  
 
-  .dailyGrandTotalList {
-    gap: 0.4rem 0.8rem;
-  }
+  
 
   .demoCta {
     margin: 0 -10px 16px;
@@ -3462,25 +1115,6 @@
   font-size: 13px;
   color: var(--text-secondary);
   margin-bottom: 18px;
-}
-
-.demoCtaBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 28px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #fff;
-  background: linear-gradient(135deg, #6366f1, #3b82f6);
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.demoCtaBtn:hover {
-  filter: brightness(1.1);
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
 }
 
 /* 데모 로그인 버튼 행 (Google + Apple 나란히, 좁으면 줄바꿈) */
@@ -3592,19 +1226,6 @@
   cursor: default;
 }
 
-/* ── 주간 수급량: 티어 데이터 없는 구간(1640~1679 전선·가토) 표기 ── */
-.sideMatNoData {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-/* ── 카드 레이드 편집 (톱니 → 모달, 기기 저장) ── */
-.cardGearBtn {
-  width: 20px;
-  height: 20px;
-  font-size: 12px;
-}
-
 .raidEditTitle {
   font-size: 16px;
   font-weight: 700;
@@ -3642,7 +1263,6 @@
   border-top: 3px solid var(--border-color);
   margin: 16px -16px 4px;
 }
-
 
 .raidEditEmpty {
   font-size: 12px;
@@ -3796,37 +1416,11 @@
   margin-right: auto;
 }
 
-/* 카던·가토·카게·필보 카드 — 1회 수급 가치 팝업 버튼 (좌상단, 우상단은 체크 배지) */
-.contentInfoBtn {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 10;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  background: rgba(0, 0, 0, 0.55);
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.contentInfoBtn:hover {
-  background: rgba(0, 0, 0, 0.7);
-  border-color: #fff;
-}
-
-/* ── 모험가 의뢰 보상 선택창 ── */
 /* ── 캐릭터 카드 (2026-12-26 통째로 다시 짬) ──
    왼쪽 프로필(초상 위에 닉네임 · 레벨 · 전투력, 아래 축복 타일) + 오른쪽 숙제(레이드 / 주간 · 일일 / 모험가 의뢰) */
 .pcLayout {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: 264px minmax(0, 1fr);
   align-items: stretch;
 }
 
@@ -4022,21 +1616,25 @@
   gap: 3px;
 }
 
+/* 요일 칸(수 ~ 화) — 누르면 그날 받은 보상을 본다.
+   상태는 바탕색으로: 안 한 날 = 옅은 회색 / 하는 중 = 주황 / 다 함 = 초록 / 지나갔는데 안 함 = 점선.
+   보고 있는 요일은 안쪽 고리로 표시한다 — 칸 크기 · 자리가 변하지 않고 옆 칸과 겹치지 않는다. 오늘은 글자만 굵게 */
 .questDay {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   padding: 0;
-  border: 1.5px dashed var(--border-color);
-  border-radius: 7px;
-  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-secondary);
   color: var(--text-muted);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
 }
 
 button.questDay {
@@ -4047,36 +1645,71 @@ button.questDay:disabled {
   cursor: default;
 }
 
+button.questDay:hover:not(:disabled) {
+  border-color: var(--text-secondary);
+  color: var(--text-primary);
+}
+
 /* 그날 횟수 — 작은 칸에는 넣지 않는다(올리면 title 로 보인다). 모바일의 큰 칸에서만 보인다 */
 .questDay b {
   display: none;
 }
 
-.questDayDone {
-  border: 1.5px solid #16a34a;
+.questDayMiss {
+  border-style: dashed;
+  background: transparent;
+}
+
+.questDayDone,
+button.questDayDone:hover:not(:disabled) {
+  border-color: #16a34a;
   background: #16a34a;
   color: #fff;
 }
 
-.questDayPart {
-  border: 1.5px solid #ea580c;
+.questDayPart,
+button.questDayPart:hover:not(:disabled) {
+  border-color: #ea580c;
   background: #ea580c;
   color: #fff;
 }
 
-.questDayMiss {
-  border: 1.5px solid var(--border-color);
-  background: var(--bg-secondary);
-}
-
+/* 오늘 — 글자만 굵고 진하게 */
 .questDayToday {
-  border: 2.5px solid var(--text-primary);
   color: var(--text-primary);
+  font-weight: 800;
 }
 
 .questDayToday.questDayDone,
 .questDayToday.questDayPart {
   color: #fff;
+}
+
+/* 보고 있는 요일 — 빈 칸은 진한 실선 두 겹(테두리 + 안쪽 1px), 채워진 칸은 색 테두리 안에 흰 고리 */
+.questDay.questDaySel,
+button.questDay.questDaySel:hover:not(:disabled) {
+  border-style: solid;
+  border-color: var(--text-primary);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px var(--text-primary);
+}
+
+.questDay.questDaySel.questDayDone,
+button.questDay.questDaySel.questDayDone:hover:not(:disabled) {
+  border-color: #15803d;
+  background: #16a34a;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.questDay.questDaySel.questDayPart,
+button.questDay.questDaySel.questDayPart:hover:not(:disabled) {
+  border-color: #c2410c;
+  background: #ea580c;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #fff;
 }
 
 /* 보상 개수 배지 — 모바일 전용(데스크톱은 왼쪽 칸에 받은 보상 그림이 찬다) */
@@ -4106,7 +1739,8 @@ button.questDay:disabled {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 14px;
+  /* 카드 둘레 여백은 최소로 — 위 · 왼쪽은 카드가 테두리에 거의 붙는다 */
+  padding: 4px 8px 8px 4px;
 }
 
 .pcSection {
@@ -4136,9 +1770,9 @@ button.questDay:disabled {
 }
 
 /* 위쪽 — 왼쪽 두 줄(레이드 / 주간 · 일일) + 오른쪽 주간 수급량 칸 */
-/* 레이드 줄과 주간 · 일일 줄 사이에는 구분선 · 여백을 두지 않는다 — 카드 두 줄이 한 덩어리로 붙는다(간격 6px) */
+/* 레이드 줄과 주간 · 일일 줄 사이에는 구분선 · 여백을 두지 않는다 — 카드 두 줄이 한 덩어리로 붙는다(간격 3px, 카드 옆 간격과 같다) */
 .pcRows > .pcSection:nth-child(2) {
-  margin-top: -6px;
+  margin-top: -9px;
   padding-top: 0;
   border-top: none;
 }
@@ -4171,7 +1805,7 @@ button.questDay:disabled {
 
 .pcMats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px 10px;
 }
 
@@ -4223,61 +1857,19 @@ button.questDay:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-/* 레이드 · 주간 카드는 정사각 그대로. 데스크톱에서는 왼쪽 폭을 의뢰 줄 끝에 맞추고, 남는 가로는 오른쪽 수급량 칸이 쓴다.
-   빈 자리(-)는 칸만 차지하고 안 보이게 */
-@media (min-width: 992px) {
-  /* 687px = 의뢰 칸 7개(46 × 7 + 간격 6 × 6 = 358) + 간격 20 + 보상 목록(왼쪽 여백 20 + 44 × 6 + 간격 5 × 5 = 309).
-     레이드 · 주간 카드 4칸이 이 폭을 나눠 가져 한 변이 약 168px 이 된다 */
+/* 수급량 칸이 옆에 서는 폭(1101px 이상) — 수급량 칸은 폭을 고정하고, 남는 가로는 전부 카드 줄이 갖는다.
+   카드는 한 줄 4칸, 한 변이 약 185px */
+@media (min-width: 1101px) {
   .pcRows {
-    flex: 0 1 687px;
+    flex: 1 1 0;
   }
 
-  /* 의뢰 줄은 절대 줄바꿈하지 않는다 — 왼쪽(의뢰 7칸 자리)과 오른쪽(보상 6 × 2)이 358 : 309 비율로 폭을 나눠 갖고,
-     칸은 그 폭에 맞춰 정사각으로 줄거나 커진다. 축복을 켜고 꺼도 보상 목록은 제자리 */
-  .pcSection.questStrip {
-    flex-wrap: nowrap;
+  .pcSupply {
+    flex: 0 0 196px;
   }
+}
 
-  .questLeft {
-    flex: 358 1 0;
-    min-width: 0;
-  }
-
-  .questSlots {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-
-  /* 머리줄은 7칸 격자 폭 전체 — 이름표 · 요일 7칸 · 휴게 */
-  .questHead {
-    width: 100%;
-  }
-
-  .questSlot {
-    width: auto;
-    height: auto;
-    aspect-ratio: 1;
-  }
-
-  .questRewards {
-    flex: 309 1 0;
-    min-width: 0;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-auto-rows: auto;
-  }
-
-  .questRewardBtn {
-    width: auto;
-    height: auto;
-    aspect-ratio: 1;
-  }
-
-  .questSlot .questIcon,
-  .questRewardBtn .questIcon {
-    width: 74%;
-    height: 74%;
-  }
-
+@media (min-width: 992px) {
   .pcTasks .raidEmpty {
     visibility: hidden;
   }
@@ -4305,7 +1897,7 @@ button.questDay:disabled {
   }
 }
 
-/* ── 모험가 의뢰 — 왼쪽(윗줄 이름 · 횟수 · 휴게, 아랫줄 의뢰 칸) + 오른쪽(보상 목록 6 × 2). 두 덩어리의 높이가 같다 ── */
+/* ── 모험가 의뢰 — 왼쪽(윗줄 이름 · 횟수 · 휴게, 아랫줄 의뢰 칸) + 오른쪽(보상 목록 7 × 2). 두 덩어리의 높이가 같다 ── */
 .pcSection.questStrip {
   flex-direction: row;
   flex-wrap: wrap;
@@ -4328,25 +1920,6 @@ button.questDay:disabled {
   /* 머리줄은 의뢰 7번째 칸 끝까지 — 이름표 · 요일 7칸 · 휴게가 한 줄에 들어간다 (칸 46 × 7 + 간격 6 × 6) */
   width: 358px;
   max-width: 100%;
-}
-
-.questCount {
-  color: var(--text-muted);
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.questCount b {
-  color: var(--text-primary);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.questCountDone b {
-  color: #16a34a;
 }
 
 .questSlots {
@@ -4418,10 +1991,10 @@ button.questDay:disabled {
   display: flex;
 }
 
-/* 보상 목록 — 6 × 2 격자. 누르면 한 번 추가 */
+/* 보상 목록 — 7 × 2 격자(13종). 누르면 한 번 추가 */
 .questRewards {
   display: grid;
-  grid-template-columns: repeat(6, 44px);
+  grid-template-columns: repeat(7, 44px);
   grid-auto-rows: 44px;
   gap: 5px;
   align-content: space-between;
@@ -4497,6 +2070,105 @@ button.questDay:disabled {
 .questRest button:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+/* 의뢰 줄(모바일 제외) — 위의 고정 크기 규칙을 덮어써야 하므로 반드시 그 뒤에 둔다.
+   절대 줄바꿈하지 않고, 칸 크기를 고정하지 않는다.
+   왼쪽(의뢰 7칸 자리)과 오른쪽(보상 7 × 2)이 폭을 반씩 나눠 갖고, 칸은 그 폭에 맞춰 정사각으로 줄거나 커진다.
+   광고 레일 · 화면 배율로 카드가 좁아져도 칸이 겹치거나 밖으로 나가지 않는다. 축복을 켜고 꺼도 보상 목록은 제자리 */
+@media (min-width: 769px) {
+  .pcSection.questStrip {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .questLeft {
+    flex: 1.15 1 0;
+    min-width: 0;
+  }
+
+  .questSlots {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  /* 머리줄 — 요일 7칸 · 휴게. 요일 칸은 남는 폭 안에서 줄어든다 */
+  .questHead {
+    width: 100%;
+    min-height: 0;
+    gap: 6px;
+  }
+
+  .questDays {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* 요일 칸 — 정사각 그대로 26px. 폭이 모자라면 22px 까지만 같이(가로 · 세로) 줄어든다 */
+  .questDays {
+    gap: 4px;
+  }
+
+  .questDay {
+    flex: 1 1 0;
+    min-width: 22px;
+    max-width: 26px;
+    width: auto;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .questRest {
+    flex: none;
+    gap: 3px;
+  }
+
+  .questRest b {
+    min-width: 18px;
+    font-size: 14px;
+  }
+
+  .questRest button {
+    width: 22px;
+    height: 22px;
+  }
+
+  .questSlot {
+    width: auto;
+    height: auto;
+    min-width: 0;
+    aspect-ratio: 1;
+    border-radius: 22%;
+  }
+
+  .questRewards {
+    flex: 1 1 0;
+    min-width: 0;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    align-content: start;
+    padding-left: 12px;
+  }
+
+  .questRewardBtn {
+    width: auto;
+    height: auto;
+    min-width: 0;
+    aspect-ratio: 1;
+    border-radius: 22%;
+  }
+
+  .questSlot .questIcon,
+  .questRewardBtn .questIcon {
+    width: 78%;
+    height: 78%;
+  }
+
+  .questSlotRest {
+    width: 36%;
+    height: auto;
+  }
 }
 
 @media (max-width: 768px) {
@@ -4602,7 +2274,7 @@ button.questDay:disabled {
   }
 
   .pcTasks {
-    padding: 10px;
+    padding: 4px 4px 8px;
     gap: 10px;
   }
 
@@ -4610,12 +2282,12 @@ button.questDay:disabled {
     padding-top: 10px;
   }
 
-  /* 모험가 의뢰 — 두 줄 높이. 칸 크기는 왼쪽 · 오른쪽이 같다(가로 10칸으로 나눈 셈):
-     왼쪽 4칸 폭 = 요일 7칸(윗줄 수 · 목 · 금 · 토 / 아랫줄 일 · 월 · 화) + 마지막 칸에 휴게 보너스 | 오른쪽 6칸 폭 = 보상 6 × 2 (누르면 오늘 한 번 추가).
+  /* 모험가 의뢰 — 두 줄 높이. 칸 크기는 왼쪽 · 오른쪽이 같다(가로 11칸으로 나눈 셈):
+     왼쪽 4칸 폭 = 요일 7칸(윗줄 수 · 목 · 금 · 토 / 아랫줄 일 · 월 · 화) + 마지막 칸에 휴게 보너스 | 오른쪽 7칸 폭 = 보상 7 × 2 (누르면 오늘 한 번 추가).
      머리줄(.questHead)과 요일 묶음(.questDays)을 풀어(display: contents) 요일 칸 · 휴게를 같은 격자에 세운다 */
   .pcSection.questStrip {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
     align-items: start;
     gap: 10px;
     max-width: 480px;
@@ -4752,7 +2424,7 @@ button.questDay:disabled {
   }
 
   .questRewards {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     grid-auto-rows: auto;
     gap: 4px;
     padding-left: 0;
@@ -4767,8 +2439,8 @@ button.questDay:disabled {
   }
 
   .questRewardBtn .questIcon {
-    width: 78%;
-    height: 78%;
+    width: 86%;
+    height: 86%;
   }
 
   /* 오늘 받은 개수 — 보상 그림 오른쪽 위 */

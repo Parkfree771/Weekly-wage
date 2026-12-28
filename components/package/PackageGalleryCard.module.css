@@ -382,7 +382,7 @@
   margin-top: -0.3rem;
 }
 
-/* 컷 기준이 데스크톱(15개)과 모바일(8개)로 달라 문구를 두 개 두고 폭으로 골라 보여준다 */
+/* 컷 기준이 데스크톱(12개)과 모바일(16개)로 달라 문구를 두 개 두고 폭으로 골라 보여준다 */
 .moreTextMobile {
   display: none;
 }
@@ -1430,9 +1430,14 @@
   }
 
 
-  /* 아이템은 2줄(8개)까지만 — 카드 높이가 아이템 수에 끌려가 카드마다 키가
-     달라지는 걸 막는다. 가챠 카드는 룰렛 칸이라 itemGridCapped 를 안 받아 다 보인다. */
-  .itemGridCapped .itemCell:nth-child(n+9) {
+  /* 아이템은 4줄(16개)까지만 — 카드 높이가 아이템 수에 끌려가 카드마다 키가
+     달라지는 걸 막는다. 가챠 카드는 룰렛 칸이라 itemGridCapped 를 안 받아 다 보인다.
+     데스크톱 컷(12개, .itemCellHidden)에 걸린 13~16번째 칸은 여기서 다시 살린다. */
+  .itemGridCapped .itemCellHidden:nth-child(-n+16) {
+    display: flex;
+  }
+
+  .itemGridCapped .itemCell:nth-child(n+17) {
     display: none;
   }
 

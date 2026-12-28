@@ -1,46 +1,12 @@
 import Image from 'next/image';
 import styles from './GuardianFrontier.module.css';
+import GuardianFrontierRewards from './GuardianFrontierRewards';
 
-// 가디언 프론티어(/guardian-frontier) 본문 — 단계별 클리어 보상 표.
-// 서버 컴포넌트 — 본문이 HTML 에 그대로 실려 검색엔진이 읽는다.
+// 가디언 프론티어(/guardian-frontier) 본문 — 머리 · 설명(서버) + 단계별 보상(브라우저, GuardianFrontierRewards).
 // 모양은 성장 페이지 팔레트(회색 바탕 · 흰 판 · 가는 선 · 검정 강조)를 사이트 변수로 따른다.
+// initialPrices — 서버(ISR)가 미리 읽은 시세. 있으면 주간 보상의 골드 가치까지 HTML 에 실린다.
 
-type Reward = { name: string; qty: number; icon?: string };
-type Stage = { stage: number; rewards: Reward[] };
-
-const SILVER = { name: '실링', icon: '/shilling.webp' };
-const ELIXIR = { name: '성장의 비약', icon: '/companion/growth-elixir.png' };
-const TUNE_WEAPON = { name: '고대 무기 조율석', icon: '/growth/tune_weapon.png' };
-const TUNE_ARMOR = { name: '고대 방어구 조율석', icon: '/growth/tune_blue.png' };
-const BOUND_GOLD = { name: '귀속 골드', icon: '/gold-bound.webp' };
-
-// [화면] 2026-12-25 인게임 상자 미리보기 "클리어 : 가디언 프론티어 N단계" (1 ~ 10단계).
-// 귀속 골드는 금괴 1개의 액면(6단계 10,000 / 10단계 50,000). 11단계부터는 화면이 없다 — 확인되면 여기에 줄만 추가한다.
-const STAGES: Stage[] = [
-  { stage: 1, rewards: [{ ...SILVER, qty: 500000 }, { ...ELIXIR, qty: 300 }] },
-  { stage: 2, rewards: [{ name: '생명의 파괴석', icon: '/growth/life_destruction.png', qty: 300 }, { name: '생명의 수호석', icon: '/growth/life_guardian.png', qty: 900 }] },
-  { stage: 3, rewards: [{ ...SILVER, qty: 1000000 }, { name: '각인 비법서', icon: '/growth/engraving_recipe.png', qty: 30 }] },
-  // 영웅 각성의 비약 — 사이트에 있는 각성의 비약 그림은 전설 등급(금색) 하나뿐이라 그것을 쓴다. 영웅(보라) 그림이 생기면 경로만 바꾼다
-  { stage: 4, rewards: [{ ...ELIXIR, qty: 500 }, { name: '영웅 각성의 비약', icon: '/companion/awakening-elixir-legend.png', qty: 20 }] },
-  { stage: 5, rewards: [{ ...TUNE_WEAPON, qty: 5 }, { ...TUNE_ARMOR, qty: 15 }] },
-  { stage: 6, rewards: [{ ...BOUND_GOLD, qty: 10000 }, { ...ELIXIR, qty: 1000 }] },
-  { stage: 7, rewards: [{ name: '보구 마력핵', icon: '/growth/core_relic.png', qty: 100 }, { name: '장신구 마력핵', icon: '/growth/core_acc.png', qty: 300 }] },
-  { stage: 8, rewards: [{ ...SILVER, qty: 2000000 }, { name: '영웅 젬 선택 상자', icon: '/gem-hero.webp', qty: 3 }] },
-  { stage: 9, rewards: [{ ...TUNE_WEAPON, qty: 10 }, { ...TUNE_ARMOR, qty: 30 }] },
-  { stage: 10, rewards: [{ ...BOUND_GOLD, qty: 50000 }, { name: '루멘테르 융화 재료', icon: '/growth/fusion.png', qty: 50 }] },
-];
-const SEEN_MAX = STAGES[STAGES.length - 1].stage;
 const STAGE_MAX = 15;
-
-// 재료별 합계 — 처음 나온 순서대로
-const TOTALS: Reward[] = [];
-for (const s of STAGES) {
-  for (const r of s.rewards) {
-    const hit = TOTALS.find((t) => t.name === r.name);
-    if (hit) hit.qty += r.qty;
-    else TOTALS.push({ ...r });
-  }
-}
 
 const FACTS = [
   { label: '진행', value: '동료와만 입장' },
@@ -67,15 +33,7 @@ const SECTIONS = [
   },
 ];
 
-const fmt = (n: number) => n.toLocaleString('ko-KR');
-
-function RewardIcon({ r, size }: { r: Reward; size: number }) {
-  return r.icon
-    ? <Image className={styles.icon} src={r.icon} alt="" width={size} height={size} />
-    : <span className={`${styles.icon} ${styles.iconNone}`} aria-hidden="true" />;
-}
-
-export default function GuardianFrontier() {
+export default function GuardianFrontier({ initialPrices }: { initialPrices?: Record<string, number> }) {
   return (
     <div className={styles.page}>
       <div className={styles.wrap}>
@@ -113,60 +71,7 @@ export default function GuardianFrontier() {
           </div>
         </section>
 
-        {/* 단계별 클리어 보상 — 한 줄 = 단계 · 보상 두 가지 */}
-        <section className={styles.panel}>
-          <div className={styles.panelHead}>
-            <h2>가디언 프론티어 단계별 클리어 보상</h2>
-            <span>1 ~ {SEEN_MAX}단계</span>
-          </div>
-          <div className={styles.colHead} aria-hidden="true">
-            <span>단계</span>
-            <span>보상</span>
-          </div>
-          <ol className={styles.stages}>
-            {STAGES.map((s) => (
-              <li key={s.stage} className={styles.stage}>
-                <div className={styles.stageNo}>
-                  <b>{s.stage}</b>
-                  <span>단계</span>
-                </div>
-                <div className={styles.stageRewards}>
-                  {s.rewards.map((r) => (
-                    <div key={r.name} className={styles.reward}>
-                      <RewardIcon r={r} size={44} />
-                      <span className={styles.rewardName}>{r.name}</span>
-                      <b className={styles.rewardQty}>{fmt(r.qty)}</b>
-                    </div>
-                  ))}
-                </div>
-              </li>
-            ))}
-            <li className={`${styles.stage} ${styles.stagePending}`}>
-              <div className={styles.stageNo}>
-                <b>{SEEN_MAX + 1} ~ {STAGE_MAX}</b>
-                <span>단계</span>
-              </div>
-              <p className={styles.pendingNote}>확인되는 대로 추가합니다</p>
-            </li>
-          </ol>
-        </section>
-
-        {/* 재료별 합계 */}
-        <section className={styles.panel}>
-          <div className={styles.panelHead}>
-            <h2>1 ~ {SEEN_MAX}단계 보상 합계</h2>
-            <span>{SEEN_MAX}단계까지 모두 클리어했을 때</span>
-          </div>
-          <ul className={styles.totals}>
-            {TOTALS.map((t) => (
-              <li key={t.name} className={styles.total}>
-                <RewardIcon r={t} size={40} />
-                <span className={styles.totalName}>{t.name}</span>
-                <b className={styles.totalQty}>{fmt(t.qty)}</b>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <GuardianFrontierRewards initialPrices={initialPrices} />
 
         {SECTIONS.map((s) => (
           <section key={s.heading} className={styles.panel}>
@@ -181,7 +86,7 @@ export default function GuardianFrontier() {
           </section>
         ))}
 
-        <p className={styles.source}>보상은 2026.12.25 인게임 상자 미리보기 기준 · 진행 방식은 2026.12.19 윈터 쇼케이스 발표 기준</p>
+        <p className={styles.source}>보상은 2026.12.28 인게임 표기 기준 · 골드 가치는 거래소 시세 기준(광휘의 보석은 7레벨 시세를 1레벨로 나눈 값, 조율석은 교환 환산가) · 진행 방식은 2026.12.19 윈터 쇼케이스 발표 기준</p>
       </div>
     </div>
   );

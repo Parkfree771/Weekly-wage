@@ -62,6 +62,13 @@ try {
     // 완갑 승급(해방) 재료 2종 — 노말과 하드·나메가 서로 다른 재료라 키를 나눠 이름을 살린다.
     '사령의 잔영': 'wraithEcho',
     '죽음의 손': 'handOfDeath',
+    // 2부(2026-12-23) 재료 — 생명의 파괴석 · 수호석, 조율석 4종(거래 불가)
+    '생명의 파괴석': 'lifeDestructionStone',
+    '생명의 수호석': 'lifeGuardianStone',
+    '고대 무기 조율석': 'tuneWeapon',
+    '고대 방어구 조율석': 'tuneArmor',
+    '고대 보구 조율석': 'tuneRelic',
+    '고대 장신구 조율석': 'tuneAcc',
   };
 
   const toAppMats = (mats) => {
@@ -80,6 +87,10 @@ try {
       excelName: e.excelName,
       difficulty: e.difficulty,
       level: e.level,
+      power: e.power ?? 0, // 입장 최소 전투력
+      mode: e.mode,
+      gear: e.gear,
+      gearGrade: e.gearGrade,
       image: e.image,
       gate: g.gate,
       gold: g.gold - g.boundGold, // 앱 gold 는 유통 골드
@@ -126,6 +137,12 @@ export type RaidTableMaterials = {
   graceFragment?: number;
   wraithEcho?: number;
   handOfDeath?: number;
+  lifeDestructionStone?: number;
+  lifeGuardianStone?: number;
+  tuneWeapon?: number;
+  tuneArmor?: number;
+  tuneRelic?: number;
+  tuneAcc?: number;
 };
 
 export type RaidTableRow = {
@@ -133,6 +150,10 @@ export type RaidTableRow = {
   excelName: string;
   difficulty: string;
   level: number;
+  power: number;       // 입장 최소 전투력 (2부부터 입장 기준)
+  mode: string;        // 입장 모드 ('파티' | '동료' | '파티·동료') — 동료 모드는 전액 귀속 골드
+  gear: string[];      // 나오는 장비 종류 ('장비' | '악세')
+  gearGrade: string[]; // 나오는 장비 등급 범위 [낮은 쪽, 높은 쪽]
   image: string;       // 레이드 카드 이미지 (앱 weeklyData 의 Raid.image 로 그대로 쓴다)
   gate: number;
   gold: number;        // 유통 골드
@@ -155,6 +176,12 @@ export const RAID_TABLE_MATERIAL_LABELS: Record<keyof RaidTableMaterials, string
     graceFragment: '은총의 파편',
     wraithEcho: '사령의 잔영',
     handOfDeath: '죽음의 손',
+    lifeDestructionStone: '생명의 파괴석',
+    lifeGuardianStone: '생명의 수호석',
+    tuneWeapon: '고대 무기 조율석',
+    tuneArmor: '고대 방어구 조율석',
+    tuneRelic: '고대 보구 조율석',
+    tuneAcc: '고대 장신구 조율석',
   }, null, 2)};
 
 export const raidRewardTable: RaidTableRow[] = ${j(raidRows, null, 2)};
