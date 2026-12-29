@@ -395,7 +395,7 @@
 .liveToast {
   position: fixed;
   left: 50%;
-  bottom: 28px;
+  bottom: calc(28px + var(--mobile-anchor-h, 0px));
   z-index: 1100;
   transform: translateX(-50%);
   max-width: min(92vw, 420px);
@@ -4464,6 +4464,8 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
+  /* 하단 앵커 광고가 떠 있으면 그만큼 띄운다 */
+  padding-bottom: calc(1rem + var(--mobile-anchor-h, 0px));
   background: rgba(0, 0, 0, 0.55);
   overscroll-behavior: contain;
 }

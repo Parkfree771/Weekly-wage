@@ -268,9 +268,9 @@ export default function LifeCraftCalculator() {
         ))}
       </div>
 
-      {/* 모바일 맨 아래 광고 — 얇은 320×100 (첫 창 아래 자리와 다른 단위) */}
+      {/* 모바일 맨 아래 광고 — 큰 사각(2026-12-29 얇은 띠에서 바꿨다. 첫 창 아래 자리는 계속 얇은 띠) */}
       <div className="d-block d-lg-none my-3">
-        <AdBanner index={1} />
+        <AdBanner />
       </div>
     </div>
   );

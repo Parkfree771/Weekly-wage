@@ -1,10 +1,10 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import AdFitUnit from './AdFitUnit';
+import AdUnit from './AdUnit';
 import useIsMobileViewport from './useIsMobileViewport';
 import {
-  AD_PREVIEW, MOBILE_INCONTENT, ADFIT_UNITS, ADFIT_INCONTENT_UNITS, MOBILE_AD_ZOOM_COMPENSATE,
+  AD_PREVIEW, MOBILE_INCONTENT, ADFIT_UNITS, ADFIT_INCONTENT_UNITS, MOBILE_AD_ZOOM_COMPENSATE, adSlotHeight,
 } from './adConfig';
 
 interface AdBannerProps {
@@ -38,10 +38,10 @@ export default function AdBanner({ className, index }: AdBannerProps) {
   return (
     <div
       className={AD_PREVIEW ? className : `${className ?? ''} d-lg-none`}
-      style={{ zoom: MOBILE_AD_ZOOM_COMPENSATE, minHeight: `${adfit.height}px` }}
+      style={{ zoom: MOBILE_AD_ZOOM_COMPENSATE, minHeight: `${adSlotHeight(adfit)}px` }}
     >
       {(AD_PREVIEW || isMobile) && (
-        <AdFitUnit key={pathname} adfit={adfit} label="모바일 본문" />
+        <AdUnit key={pathname} adfit={adfit} label="모바일 본문" />
       )}
     </div>
   );

@@ -86,12 +86,13 @@ export default function HomeClient({ initialQuotes, packages }: {
             <GrowthShopEfficiency initialQuotes={initialQuotes} />
           </div>
 
-          {/* 본문 맨 아래 — 데스크톱 300×250 · 모바일은 얇은 320×100(모바일에 큰 광고는 화면을 다 덮는다) */}
+          {/* 본문 맨 아래 — 데스크톱 · 모바일 모두 큰 사각(2026-12-29: 모바일도 맨 아래는 큰 칸 — 애드센스 보고서에서
+              클릭 110건 중 84건이 300×250 이었고, 본문을 다 본 뒤 자리라 흐름을 끊지 않는다. 본문 사이는 계속 얇은 띠) */}
           <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-none d-lg-block`}>
             <DesktopBannerAd />
           </div>
           <div className={`${styles.homeBlock} ${styles.homeAdBlock} d-block d-lg-none`}>
-            <AdBanner index={1} />
+            <AdBanner />
           </div>
         </PriceChartProvider>
 

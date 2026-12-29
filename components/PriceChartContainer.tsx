@@ -807,7 +807,7 @@ export function PriceChartProvider({ children, initialQuotes }: {
                       aria-pressed={wonMode}
                     >
                       <span className={styles.toggleMark}>₩</span>
-                      원화로 보기
+                      엄기준
                       <span className={styles.toggleSwitch} aria-hidden="true" />
                     </button>
                   </GoldValueHover>

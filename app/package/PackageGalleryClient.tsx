@@ -16,25 +16,25 @@ import { fetchLivePrices, getActiveLivePrices, setLiveOn, liveErrorMessage } fro
 import { calculatePostEfficiency, isNewReleasePost, renewPostIcons } from '@/lib/package-shared';
 import {
   AZENA_PRICE_WON,
+  AZENA_DEFAULT_WON_PER_100_GOLD,
   AZENA_SHORT_TITLE,
   AZENA_EVENT,
   calcAzenaBenefit,
 } from '@/lib/azena-blessing';
 import { useAzenaEventActive } from '@/components/package/useAzenaEvent';
 import { questDefaultExpectedValue, calcAzenaBlessing, ARKE_POST_ID, AZENA_REVIEW_TEXT, ARKE_PENDING_TEXT } from '@/lib/blessing-value';
-import { getGoldValueAt } from '@/lib/gold-value';
 import { TICKET_GRADE } from '@/lib/hell-reward-calc';
 import { isSaleEnded } from '@/lib/package-sale';
 import type { PackagePost } from '@/types/package';
 import AdBanner from '@/components/ads/AdBanner';
-import AdFitUnit from '@/components/ads/AdFitUnit';
+import AdUnit from '@/components/ads/AdUnit';
 import dynamic from 'next/dynamic';
 
 // 아제나의 축복 카드(418줄 + CSS)는 칩·타일을 눌러 팝업을 열 때만 쓴다 — 첫 로드 묶음에서 뺀다
 const AzenaBlessingGalleryCard = dynamic(() => import('@/components/package/AzenaBlessingGalleryCard'), { ssr: false });
 import useIsMobileViewport from '@/components/ads/useIsMobileViewport';
 import { LEFT_RAIL_SLOT_ID, RIGHT_RAIL_SLOT_ID } from '@/components/ads/AdLayout';
-import { AD_PREVIEW, ADFIT_UNITS } from '@/components/ads/adConfig';
+import { AD_PREVIEW, ADFIT_UNITS, adSlotHeight } from '@/components/ads/adConfig';
 import styles from './package.module.css';
 
 // 집계를 다시 받는 최소 간격 — /api/package/stats 의 CDN s-maxage(300초)와 같은 값.
@@ -371,7 +371,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
   const azenaEventOn = useAzenaEventActive();
   const azenaBenefit = useMemo(() => {
     // 2부(2026-12-23) 구성 — lib/blessing-value.ts. 보상 단계는 기본(TICKET_GRADE, 전투력 9,600 구간)
-    const won = deferredCommonRate > 0 ? deferredCommonRate : getGoldValueAt(new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10));
+    const won = deferredCommonRate > 0 ? deferredCommonRate : AZENA_DEFAULT_WON_PER_100_GOLD;
     const goldPerWon = 100 / won;
     const questEV = questDefaultExpectedValue(TICKET_GRADE, effectivePrices);
     const { total } = calcAzenaBlessing(questEV, effectivePrices, goldPerWon, TICKET_GRADE);
@@ -790,7 +790,8 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 key={page}: 페이지를 넘길 때마다 새 광고를 받는다 (가운데 띠배너들은 글 목록이
                 갈리면서 저절로 리마운트되지만 이 자리는 페이지 버튼처럼 남는 요소라 직접 갈아줘야 한다) */}
             <div key={`ad-bottom-${curPage}`} className={`d-block d-md-none ${styles.mobileAdSlot} ${styles.belowPagerAd}`}>
-              <AdBanner index={2} />
+              {/* 2026-12-29: 목록을 다 본 뒤(페이지 버튼 아래) 자리라 큰 사각. 목록 사이 자리는 계속 얇은 띠 */}
+              <AdBanner />
             </div>
 
             {/* 데스크톱·태블릿(≥768) — 페이지 버튼 아래 300×250 (모바일은 위 AdBanner 가 담당).
@@ -799,9 +800,9 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
             {(AD_PREVIEW || !!ADFIT_UNITS.packageGalleryBottomSquare.unit) && isMobileMd === false && (
               <div
                 className={`d-none d-md-block ${styles.desktopAdSlot}`}
-                style={{ minHeight: ADFIT_UNITS.packageGalleryBottomSquare.height }}
+                style={{ minHeight: adSlotHeight(ADFIT_UNITS.packageGalleryBottomSquare) }}
               >
-                <AdFitUnit
+                <AdUnit
                   key={`ad-bottom-desktop-${curPage}`}
                   adfit={ADFIT_UNITS.packageGalleryBottomSquare}
                   label="갤러리 페이저 아래"

@@ -845,7 +845,8 @@
   .saveButton.hasChanges {
     position: fixed;
     right: 14px;
-    bottom: 18px;
+    /* 하단 앵커 광고가 떠 있으면 그 위로 */
+    bottom: calc(18px + var(--mobile-anchor-h, 0px));
     z-index: 1030;
     padding: 12px 22px;
     font-size: 14px;
@@ -2628,6 +2629,8 @@ button.questDay.questDaySel.questDayPart:hover:not(:disabled) {
   align-items: center;
   justify-content: center;
   padding: 20px;
+  /* 하단 앵커 광고가 떠 있으면 그만큼 띄워 창 아래 버튼이 가리지 않게 한다(AdLayout 이 변수 설정, 없으면 0) */
+  padding-bottom: calc(20px + var(--mobile-anchor-h, 0px));
   background: rgba(15, 16, 20, 0.55);
 }
 

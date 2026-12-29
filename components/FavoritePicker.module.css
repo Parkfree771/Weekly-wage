@@ -333,6 +333,8 @@
   .overlay {
     align-items: flex-end;
     padding: 0;
+    /* 하단 앵커 광고가 떠 있으면 시트를 그 위에 세운다(AdLayout 이 변수 설정, 없으면 0) */
+    padding-bottom: var(--mobile-anchor-h, 0px);
   }
 
   .panel {

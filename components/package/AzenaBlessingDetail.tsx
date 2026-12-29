@@ -785,9 +785,9 @@ export default function AzenaBlessingDetail() {
           </section>
         )}
 
-        {/* 모바일 띠배너 — 페이지 하단 (index 1: 계산 결과 아래 자리와 다른 단위) */}
+        {/* 모바일 페이지 하단 — 큰 사각(2026-12-29 얇은 띠에서 바꿨다. 계산 결과 아래 자리는 계속 얇은 띠) */}
         <div className={`d-block d-md-none ${styles.mobileAdSlot}`}>
-          <AdBanner index={1} />
+          <AdBanner />
         </div>
       </div>
     </Container>

@@ -2416,7 +2416,8 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
             유일한 가로 자리라 한 페이지 한 단위 원칙에 어긋나지 않는다) + 모바일 320×50 세 번째 띠(index 2) */}
         <DesktopBannerAd />
         <div className={`d-block d-md-none ${styles.mobileAdSlot} ${styles.detailAdSlot}`}>
-          <AdBanner index={1} />
+          {/* 2026-12-29: 본문을 다 본 뒤(댓글 앞) 자리라 모바일도 큰 사각 */}
+          <AdBanner />
         </div>
 
         {/* 댓글 섹션 */}

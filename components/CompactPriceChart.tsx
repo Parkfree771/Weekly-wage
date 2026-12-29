@@ -496,7 +496,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
         )}
         {includeWon && (
           <button type="button" onClick={toggleWonMode} aria-pressed={wonMode} style={rowStyle(wonMode, chartColor)}>
-            <span style={{ flex: 1, fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)' }}>원화로 보기</span>
+            <span style={{ flex: 1, fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)' }}>엄기준</span>
             {stateLabel(wonMode, chartColor, '적용', '끔')}
           </button>
         )}

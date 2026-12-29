@@ -170,7 +170,7 @@ export default function RootLayout({
             (AdFitUnit 이 마운트마다 스크립트를 다시 붙이는 건 클라이언트 라우팅으로 새로 생긴
              광고 자리를 채우기 위한 것이고, 첫 로드분은 여기서 처리한다) */}
         <script async src="https://t1.kakaocdn.net/kas/static/ba.min.js" />
-        {/* Google AdSense — 2026-12-24 광고 단위는 애드핏으로 바꿨고, 로더만 사이트 승인 유지용으로 남겨 둔다.
+        {/* Google AdSense 로더 — 2026-12-29 부터 광고 단위도 다시 애드센스로 나간다(components/ads/adConfig.ts AD_PROVIDER).
             서버 HTML(head)에 포함되어야 애드센스 크롤러가 사이트 확인 가능.
             async라 렌더링 비차단. (lazyOnload는 HTML에 안 들어가 검증 실패) */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}

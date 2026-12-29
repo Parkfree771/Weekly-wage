@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Container } from 'react-bootstrap';
 import { fetchLatestPrices } from '@/lib/price-history-client';
-import { getGoldValueAt } from '@/lib/gold-value';
+import { AZENA_DEFAULT_WON_PER_100_GOLD } from '@/lib/azena-blessing';
 import { rewardGradeOf } from '@/lib/weekly-rewards';
 import { TICKET_GRADE } from '@/lib/hell-reward-calc';
 import {
@@ -24,7 +24,6 @@ import pkg from '@/app/package/package.module.css';
 import s from './AzenaBlessingValue.module.css';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
-const todayKst = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 // 비중 원 조각 색 — 구성 줄마다 정해 둔 색. 없는 줄(선택 상자)은 그 아이템 그림색(ICON_TINTS)
 const SHARE_TINTS: Record<string, string> = {
@@ -57,7 +56,7 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
   const [grade, setGrade] = useState<number>(TICKET_GRADE);
   const [powerText, setPowerText] = useState('');
   const [chars, setChars] = useState(ARKE_DEFAULT_CHARS);
-  const [rateText, setRateText] = useState(() => String(getGoldValueAt(todayKst())));
+  const [rateText, setRateText] = useState(() => String(AZENA_DEFAULT_WON_PER_100_GOLD));
 
   useEffect(() => {
     let alive = true;

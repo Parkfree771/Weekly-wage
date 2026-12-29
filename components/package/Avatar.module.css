@@ -837,6 +837,8 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
+  /* 하단 앵커 광고가 떠 있으면 그만큼 띄운다 */
+  padding-bottom: calc(1rem + var(--mobile-anchor-h, 0px));
   background: rgba(0, 0, 0, 0.72);
 }
 
