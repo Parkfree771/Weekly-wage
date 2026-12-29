@@ -257,11 +257,13 @@ export default function LifeCraftCalculator() {
               feeReduction={feeReduction}
               onFeeReduction={setFeeReduction}
             />
-            {/* 모바일(한 줄에 창 하나)에서만 — 첫 창 아래 얇은 띠 320×100. 창이 세로로 길게 이어져 맨 아래 광고까지 한참이다.
-                넓은 화면은 창이 한 줄에 나란히라 이 칸을 그리지 않는다(그리면 격자 한 칸을 먹는다) */}
-            {i === 0 && isPhone === true && (
+            {/* 모바일(한 줄에 창 하나)에서만 — 창 하나마다 그 아래 얇은 띠 320×100 (2026-12-29: 첫 창 아래 한 자리에서 창마다로 늘림).
+                마지막 창 아래는 맨 아래 큰 사각 광고가 맡는다. 창이 세로로 길게 이어져 맨 아래 광고까지 한참이다.
+                넓은 화면은 창이 한 줄에 나란히라 이 칸을 그리지 않는다(그리면 격자 한 칸을 먹는다).
+                index 는 자리마다 다른 광고 단위를 꺼낸다 — 같은 단위를 한 페이지에 두 번 쓰면 첫 자리만 채워진다 */}
+            {i < RECIPES.length - 1 && isPhone === true && (
               <div className={styles.midAd}>
-                <AdBanner index={0} />
+                <AdBanner index={i} />
               </div>
             )}
           </Fragment>

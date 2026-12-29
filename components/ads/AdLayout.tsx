@@ -48,7 +48,10 @@ function getPageConfig(pathname: string): PageConfig {
   if (pathname === '/belgardin') return { contentWidth: 1200, adTop: 230 };
   // adTop 280 = 기존(90)보다 큰 폭으로 내려서 실제 계산기 상자 상단과 맞춤.
   if (pathname === '/hell-reward') return { contentWidth: 900, adTop: 280 };
-  if (pathname.startsWith('/package/')) return { contentWidth: 1100, adTop: 80 };
+  // adTop 170 = 상세의 첫 카드 줄(계산 결과 · 아이템 구성) 상단과 나란히 (2026-12-29, 80 은 제목 높이라 광고가 카드보다 위로 솟았다).
+  // 계산: 틀 위 여백 32 + 목록으로 돌아가기 줄 49(줄 높이 24 + 아래 24.8) + 머리 90(뱃지 줄 31.7 + 제목 34.6 + 아래 24).
+  // 머리 구성(뱃지 줄 · 제목 한 줄)을 바꾸면 이 값도 다시 계산한다.
+  if (pathname.startsWith('/package/')) return { contentWidth: 1100, adTop: 170 };
   // adTop 290 = 갤러리 카드 첫 줄 상단(269) 기준에서 살짝 더 내림(왼쪽 광고 기준).
   // appPromoTop 8 = 레일 맨 위 가까이 — 오른쪽 광고가 왼쪽과 정확히 같은 높이가 되도록 실측 보정.
   if (pathname === '/package') return { contentWidth: 1400, adTop: 290, appPromoTop: 8 };

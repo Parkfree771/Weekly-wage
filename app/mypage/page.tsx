@@ -128,10 +128,11 @@ import {
 // 콘텐츠 수치·라벨은 전부 단일 원본 테이블(data/rewardTable.ts) 파생을 쓴다
 import {
   getRaidDifficultyLabel,
-  EXPEDITION_CONTENTS, QUEST_LABEL, FRONTIER_LABEL, FRONTIER_IMAGE,
+  EXPEDITION_CONTENTS, QUEST_LABEL, FRONTIER_LABEL, FRONTIER_IMAGE, COMPASS_LABEL, COMPASS_IMAGE,
   QUEST_REWARDS, QUEST_DAILY, questPickTotal, rewardGradeOf, calcQuestSupply,
   questNormalCounts, QUEST_DAILY_MAX,
 } from '@/lib/weekly-rewards';
+import { getCompassRewards, compassSupply, compassPickKey, COMPASS_PICK_MAX } from '@/lib/blessing-value';
 import {
   FRONTIER_STAGE_MAX, FRONTIER_PICKS, WORLD_BOSS_RANKS, frontierWeeklySupply, frontierFirstSupply, worldBossSupply,
   type FrontierPick,
@@ -259,6 +260,8 @@ export default function MyPage() {
   const [showAllCharacters, setShowAllCharacters] = useState(false);
   // 모바일 — 휴게 보너스 칸(물약 그림)을 눌러 − + 조절 창을 연 캐릭터 이름
   const [restOpenChar, setRestOpenChar] = useState<string | null>(null);
+  // 황금 나침반 보상 고르기 창 — 어느 캐릭터 카드의 어느 보상(캐릭터 / 원정대)인지
+  const [compassOpen, setCompassOpen] = useState<{ charName: string; part: 'character' | 'roster' } | null>(null);
   // 모바일 — 오늘 받은 의뢰 보상의 순서(캐릭터별). 오늘 요일 칸을 누르면 마지막에 받은 것부터 취소한다(화면을 떠나면 잊는다)
   const questPickOrderRef = useRef<Record<string, string[]>>({});
   // 모험가 의뢰 — 캐릭터마다 보고 있는 요일(0 = 수). 없으면 오늘. 지난 요일을 누르면 그날 받은 보상이 나오고, 뒤늦게 그날 것으로 넣을 수 있다
@@ -371,6 +374,7 @@ export default function MyPage() {
     if (isRep) defs.push({ id: `common-${island.name}`, label: island.name });
     if (isRep) defs.push({ id: `common-${worldBoss.name}`, label: worldBoss.name });
     defs.push({ id: 'frontier', label: FRONTIER_LABEL });
+    defs.push({ id: 'compass', label: COMPASS_LABEL });
     defs.push({ id: 'paradise', label: '낙원' });
     return defs;
   };
@@ -636,6 +640,10 @@ export default function MyPage() {
         const firstGold = frontierFirstSupply(cs).gold;
         raidGold += firstGold;
         boundGold += firstGold;
+        // 황금 나침반 캐릭터 보상에서 고른 귀속 골드
+        const compassGold = compassSupply('character', rewardGradeOf(char.combatPower), cs.compassPicks).gold;
+        raidGold += compassGold;
+        boundGold += compassGold;
       });
 
       // 2. 골드 기록 정돈 (형식 검증 + 중복 제거 + 정렬) 후 지난 주 스냅샷 append
@@ -1211,7 +1219,7 @@ export default function MyPage() {
   };
 
   // 가디언 프론티어 / 낙원 토글 (캐릭터 주간)
-  const toggleExtra = (charName: string, field: 'paradise' | 'guardianFrontier') => {
+  const toggleExtra = (charName: string, field: 'paradise' | 'guardianFrontier' | 'goldenCompass') => {
     setWeeklyChecklist(prev => {
       const charState = prev[charName] || createEmptyWeeklyState(
         characters.find(c => c.name === charName)?.itemLevel || 0
@@ -1324,6 +1332,49 @@ export default function MyPage() {
   // 월드 보스 보상 배수 — 1(기본) · 2(같은 색 팀 1등) · 5(1등 팀)
   const setWorldBossMult = (mult: number) => {
     setCommonContent(prev => ({ ...prev, worldBossMult: mult }));
+    setHasChanges(true);
+  };
+
+  // 황금 나침반 — 받은 보상을 고른다(최대 2개, 넘치면 먼저 고른 것부터 빠진다). 하나라도 고르면 체크된다
+  const nextCompassPicks = (cur: string[] | undefined, key: string): string[] => {
+    const list = cur || [];
+    return list.includes(key) ? list.filter(k => k !== key) : [...list, key].slice(-COMPASS_PICK_MAX);
+  };
+  const ROSTER_COMPASS = EXPEDITION_CONTENTS[2].name;
+  const rosterCompassDoneKey = (checks: CommonContentState['checks']) => Object.keys(checks).find(k => checks[k] === true && k.endsWith(`-${ROSTER_COMPASS}`));
+  const pickCompass = (part: 'character' | 'roster', charName: string, key: string) => {
+    if (part === 'character') {
+      setWeeklyChecklist(prev => {
+        const charState = prev[charName] || createEmptyWeeklyState(characters.find(c => c.name === charName)?.itemLevel || 0);
+        const picks = nextCompassPicks(charState.compassPicks, key);
+        return { ...prev, [charName]: { ...charState, compassPicks: picks, goldenCompass: picks.length > 0 ? true : charState.goldenCompass } };
+      });
+    } else {
+      setCommonContent(prev => {
+        const picks = nextCompassPicks(prev.compassPicks, key);
+        const checks = picks.length > 0 && !rosterCompassDoneKey(prev.checks) && gameDayOfWeek !== null
+          ? { ...prev.checks, [`${gameDayOfWeek}-${ROSTER_COMPASS}`]: true }
+          : prev.checks;
+        return { ...prev, checks, compassPicks: picks };
+      });
+    }
+    setHasChanges(true);
+  };
+  // 체크만 켜고 끈다. 끌 때는 고른 보상도 비운다
+  const setCompassDone = (part: 'character' | 'roster', charName: string, done: boolean) => {
+    if (part === 'character') {
+      setWeeklyChecklist(prev => {
+        const charState = prev[charName] || createEmptyWeeklyState(characters.find(c => c.name === charName)?.itemLevel || 0);
+        return { ...prev, [charName]: { ...charState, goldenCompass: done, compassPicks: done ? (charState.compassPicks || []) : [] } };
+      });
+    } else {
+      setCommonContent(prev => {
+        const checks = { ...prev.checks };
+        Object.keys(checks).forEach(k => { if (k.endsWith(`-${ROSTER_COMPASS}`)) checks[k] = false; });
+        if (done && gameDayOfWeek !== null) checks[`${gameDayOfWeek}-${ROSTER_COMPASS}`] = true;
+        return { ...prev, checks, compassPicks: done ? (prev.compassPicks || []) : [] };
+      });
+    }
     setHasChanges(true);
   };
 
@@ -1533,6 +1584,9 @@ export default function MyPage() {
       const firstGold = frontierFirstSupply(state).gold;
       total += firstGold;
       bound += firstGold;
+      const compassGold = compassSupply('character', rewardGradeOf(char.combatPower), state.compassPicks).gold;
+      total += compassGold;
+      bound += compassGold;
     });
 
     return { total, free: total - bound, bound };
@@ -1923,6 +1977,13 @@ export default function MyPage() {
             const frontierFirst = frontierFirstSupply(charState);
             charGold += frontierFirst.gold;
             charBound += frontierFirst.gold;
+            // 황금 나침반 — 캐릭터 보상에서 고른 것(귀속 골드 + 재료). 원정대 보상은 대표 캐릭터 카드에 붙인다
+            const compassChar = compassSupply('character', rewardGradeOf(char.combatPower), charState.compassPicks);
+            const compassRoster = char.name === representativeChar
+              ? compassSupply('roster', rewardGradeOf(char.combatPower), commonContent.compassPicks)
+              : { gold: 0, items: [] };
+            charGold += compassChar.gold;
+            charBound += compassChar.gold;
             // 체크된 레이드 목록
             // 카드 레이드 편집(기기 저장)이 있으면 그 구성·순서를 그대로 쓴다
             const customRaids = (cardRaidConfig[char.name] || []).filter(n => raidMap.has(n));
@@ -1962,27 +2023,20 @@ export default function MyPage() {
                     toggleCommonContent(gameDayOfWeek, content.name);
                   }}
                 >
-                  {content.image ? <CardBgImage src={content.image} alt={content.name} className={styles.raidImage} /> : <div className={styles.guardianCardPlaceholder} />}
+                  {content.image ? <CardBgImage src={content.image} alt={content.label ?? content.name} className={styles.raidImage} /> : <div className={styles.guardianCardPlaceholder} />}
                   <div className={styles.raidOverlay} />
                   <div className={styles.raidInfo}>
-                    <span className={styles.raidName}>{content.name}</span>
+                    <span className={styles.raidName}>{content.label ?? content.name}</span>
                     <span className={styles.raidLevel}>{content.schedule}{content.name === '월드 보스' && worldBossGrade != null ? ` · ${worldBossGrade}단계` : ''}</span>
                   </div>
-                  {/* 월드 보스 — 보상은 대표 캐릭터 전투력 단계 × 팀 순위 배수. 그림 왼쪽 위의 칩 둘(1등 ×5 / 같은 색 ×2) 중 해당하는 것을 누른다.
-                      켜진 칩을 다시 누르면 기본(×1)으로 돌아간다 */}
+                  {/* 월드 보스 — 보상은 대표 캐릭터 전투력 단계 × 팀 순위 배수. 카드 아랫변 띠의 두 칸(1등 ×5 / 같은 색 ×2) 중 해당하는 것을 누른다.
+                      켜진 칸을 다시 누르면 기본(×1)으로 돌아간다 */}
                   {content.name === '월드 보스' && (
-                    <div className={styles.cardOpts} onClick={(e) => e.stopPropagation()}>
+                    <div className={styles.cardBar} onClick={(e) => e.stopPropagation()}>
                       {WORLD_BOSS_RANKS.filter(r => r.mult > 1).sort((a, b) => b.mult - a.mult).map(r => {
                         const on = (commonContent.worldBossMult || 1) === r.mult;
                         return (
-                          <button
-                            key={r.mult}
-                            type="button"
-                            className={`${styles.cardChip} ${on ? styles.cardChipOn : ''}`}
-                            aria-pressed={on}
-                            title={`${r.desc} — 보상 ${r.mult}배`}
-                            onClick={() => setWorldBossMult(on ? 1 : r.mult)}
-                          >
+                          <button key={r.mult} type="button" className={`${styles.cardBarBtn} ${on ? (r.mult >= 5 ? styles.cardBarTop : styles.cardBarHot) : ''}`} aria-pressed={on} title={`${r.desc} — 보상 ${r.mult}배`} onClick={() => setWorldBossMult(on ? 1 : r.mult)}>
                             {r.short}
                           </button>
                         );
@@ -1996,6 +2050,64 @@ export default function MyPage() {
 
             return (
               <Fragment key={char.name}>
+              {compassOpen?.charName === char.name && (() => {
+                const part = compassOpen.part;
+                const grade = rewardGradeOf(char.combatPower);
+                const picks = (part === 'character' ? charState.compassPicks : commonContent.compassPicks) || [];
+                const done = part === 'character' ? !!charState.goldenCompass : !!rosterCompassDoneKey(commonContent.checks);
+                const rewards = getCompassRewards(part, grade ?? 1, {}, 0);
+                return (
+                  <Sheet
+                    open
+                    title={char.name === representativeChar ? '황금 나침반' : '황금 나침반 · 캐릭터 보상'}
+                    meta={<span className={styles.compassMeta}>{grade != null ? `${grade}단계` : '전투력 없음 · 1단계 기준'}</span>}
+                    onClose={() => setCompassOpen(null)}
+                    footer={(
+                      <div className={styles.compassFoot}>
+                        <button type="button" className={styles.compassGhost} onClick={() => setCompassDone(part, char.name, !done)}>{done ? '체크 해제' : '보상 없이 체크'}</button>
+                        <button type="button" className={styles.compassOk} onClick={() => setCompassOpen(null)}>확인</button>
+                      </div>
+                    )}
+                  >
+                    {/* 대표 캐릭터 — 캐릭터 보상 / 원정대 보상을 탭으로 오간다 */}
+                    {char.name === representativeChar && (
+                      <div className={styles.compassTabs} role="tablist">
+                        {([['character', '캐릭터 보상', !!charState.goldenCompass], ['roster', '원정대 보상', !!rosterCompassDoneKey(commonContent.checks)]] as const).map(([id, label, ok]) => (
+                          <button key={id} type="button" role="tab" aria-selected={part === id} className={part === id ? styles.compassTabOn : ''} onClick={() => setCompassOpen({ charName: char.name, part: id })}>
+                            {label}{ok && <em>완료</em>}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <p className={styles.compassHint}>받은 보상을 누르세요. 최대 {COMPASS_PICK_MAX}개 · 다시 누르면 취소</p>
+                    <ul className={styles.compassList}>
+                      <li className={styles.compassListHead}><span /><span /><span>노말</span><span>스페셜</span></li>
+                      {rewards.map(r => (
+                        <li key={r.key}>
+                          <StaticIcon src={r.icon} alt="" width={34} height={34} className={styles.compassIcon} style={r.key === 'gold' ? { filter: BOUND_GOLD_FILTER } : undefined} />
+                          <span className={styles.compassName}>{r.name}</span>
+                          {[false, true].map(special => {
+                            const key = compassPickKey(r.key, special);
+                            const on = picks.includes(key);
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                className={`${styles.compassPick} ${special ? styles.compassPickSpecial : ''} ${on ? styles.compassPickOn : ''}`}
+                                aria-pressed={on}
+                                aria-label={`${r.name} ${special ? '스페셜' : '노말'} ${special ? r.specialText : r.normalText}`}
+                                onClick={() => pickCompass(part, char.name, key)}
+                              >
+                                {special ? r.specialText : r.normalText}
+                              </button>
+                            );
+                          })}
+                        </li>
+                      ))}
+                    </ul>
+                  </Sheet>
+                );
+              })()}
               <div
                 className={styles.cardWrapper}
                 ref={el => { charCardRefs.current[char.name] = el; }}
@@ -2307,42 +2419,52 @@ export default function MyPage() {
                           <div className={styles.raidInfo}>
                             <span className={styles.raidName}>{FRONTIER_LABEL}</span>
                           </div>
-                          {/* 주간 보상은 완료한 단계와 고른 재료 묶음으로 정해진다 — 단계(− 숫자 +)는 오른쪽 아래, 재료 택1(장비 / 장신구)은 오른쪽 위 */}
+                          {/* 주간 보상은 완료한 단계와 고른 재료 묶음으로 정해진다 — 카드 아랫변 띠 두 줄: 재료 택1(장비 / 장신구) · 단계(− 숫자 +) */}
                           {(() => {
                             const stage = charState.guardianFrontierStage || 1;
                             const pick = charState.guardianFrontierPick || 'gear';
                             return (
-                              <>
-                              <div className={styles.cardOpts} onClick={(e) => e.stopPropagation()}>
-                                <div className={styles.cardStep}>
-                                  <button type="button" aria-label="완료 단계 내리기" disabled={stage <= 1} onClick={() => setFrontierOption(char.name, { guardianFrontierStage: stage - 1 })}>−</button>
-                                  <b>{stage}단계</b>
-                                  <button type="button" aria-label="완료 단계 올리기" disabled={stage >= FRONTIER_STAGE_MAX} onClick={() => setFrontierOption(char.name, { guardianFrontierStage: stage + 1 })}>+</button>
-                                </div>
-                              </div>
-                              {/* 재료 택1 — 오른쪽 위. 체크하면 체크 표시 왼쪽으로 비켜 선다 */}
-                              <div className={`${styles.cardOptsTop} ${charState.guardianFrontier ? styles.cardOptsTopChecked : ''}`} onClick={(e) => e.stopPropagation()}>
-                                <div className={styles.cardSeg}>
+                              <div className={`${styles.cardBar} ${styles.cardBarStack}`} onClick={(e) => e.stopPropagation()}>
+                                <div className={styles.cardBarRow}>
                                   {FRONTIER_PICKS.map(p => (
-                                    <button
-                                      key={p.key}
-                                      type="button"
-                                      className={pick === p.key ? styles.cardSegOn : ''}
-                                      aria-pressed={pick === p.key}
-                                      title={`재료 택1 — ${p.label}`}
-                                      onClick={() => setFrontierOption(char.name, { guardianFrontierPick: p.key })}
-                                    >
+                                    <button key={p.key} type="button" className={`${styles.cardBarBtn} ${pick === p.key ? styles.cardBarOn : ''}`} aria-pressed={pick === p.key} title={`재료 택1 — ${p.label}`} onClick={() => setFrontierOption(char.name, { guardianFrontierPick: p.key })}>
                                       {p.short}
                                     </button>
                                   ))}
                                 </div>
+                                <div className={styles.cardBarRow}>
+                                  <button type="button" className={styles.cardBarStep} aria-label="완료 단계 내리기" disabled={stage <= 1} onClick={() => setFrontierOption(char.name, { guardianFrontierStage: stage - 1 })}>−</button>
+                                  <b>{stage}단계</b>
+                                  <button type="button" className={styles.cardBarStep} aria-label="완료 단계 올리기" disabled={stage >= FRONTIER_STAGE_MAX} onClick={() => setFrontierOption(char.name, { guardianFrontierStage: stage + 1 })}>+</button>
+                                </div>
                               </div>
-                              </>
                             );
                           })()}
                           {charState.guardianFrontier && <div className={styles.raidCheck}>✓</div>}
                         </div>
                       )});
+
+                      // 황금 나침반 — 카드는 하나. 누르면 보상 표 창이 뜬다. 캐릭터 보상은 캐릭터마다,
+                      // 원정대 보상은 원정대에 하나라 대표 캐릭터 카드의 창에서만 탭으로 같이 고른다.
+                      // 수요일 06시에 안 연 보상은 사라진다
+                      row2Cards.push({ id: 'compass', render: () => {
+                        const charDone = !!charState.goldenCompass;
+                        const rosterDone = isRepChar && !!rosterCompassDoneKey(commonContent.checks);
+                        const allDone = charDone && (!isRepChar || rosterDone);
+                        return (
+                          <div className={`${styles.raidCard} ${allDone ? styles.raidChecked : ''}`} onClick={() => setCompassOpen({ charName: char.name, part: 'character' })}>
+                            <CardBgImage src={COMPASS_IMAGE} alt={COMPASS_LABEL} className={styles.raidImage} />
+                            <div className={styles.raidOverlay} />
+                            <div className={styles.raidInfo}>
+                              <span className={styles.raidName}>{COMPASS_LABEL}</span>
+                              <span className={styles.raidLevel}>
+                                {isRepChar ? `캐릭터 ${charDone ? '완료' : '-'} · 원정대 ${rosterDone ? '완료' : '-'}` : '주 1회'}
+                              </span>
+                            </div>
+                            {allDone && <div className={styles.raidCheck}>✓</div>}
+                          </div>
+                        );
+                      } });
 
                       // 낙원
                       row2Cards.push({ id: 'paradise', render: () => (
@@ -2560,6 +2682,7 @@ export default function MyPage() {
                         if (it.mat) amountMap[PART2_MAT_ID[it.mat]] = (amountMap[PART2_MAT_ID[it.mat]] || 0) + it.amount;
                         else addExtra(it.label, it.image, it.amount);
                       });
+                      [...compassChar.items, ...compassRoster.items].forEach(it => addExtra(it.label, it.image, it.amount));
                       const questMats = [...extraMap.values()];
                       Object.entries(charState.raids).forEach(([raidName, gates]) => {
                         const buyMore = charState.raidMoreGoldExclude?.[raidName] === true;

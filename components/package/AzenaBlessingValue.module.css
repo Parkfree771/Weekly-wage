@@ -185,3 +185,122 @@ span.rowIcon { display: grid; place-items: center; font-size: 1.1rem; font-weigh
 .benefitBox { display: flex; flex-shrink: 0; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
 .benefitBox small { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
 .benefitPending { flex-shrink: 0; font-size: 0.95rem; font-weight: 800; color: var(--text-muted); white-space: nowrap; }
+
+/* ── 정돈(2026-12-29) — 그림 칸 · 전투력 줄 · 효율 아래 환율 ── */
+/* 그림 — 흰 판 위 둥근 칸에 담아 제목과 높이를 맞춘다 */
+.headerArt { display: grid; place-items: center; width: 84px; height: 84px; flex-shrink: 0; border: 1px solid var(--border-color); border-radius: 16px; background: var(--card-bg); }
+.headerArt .headerImg { width: 68px; height: 68px; }
+/* 전투력 — 입력 칸과 단계 버튼의 높이를 같게(42px), 입력은 버튼과 같은 모양 */
+.bar { padding: 0.8rem 0.9rem; }
+.barRow { align-items: center; gap: 0.6rem 0.8rem; }
+.power input { width: 124px; height: 42px; border-width: 1px; text-align: center; font-family: var(--font-num), sans-serif; font-size: 0.98rem; }
+.power span { font-size: 0.86rem; color: var(--text-primary); }
+/* 효율 + 그 아래 환율 — 오른쪽에 한 덩어리로 */
+.heroSide { display: flex; flex-shrink: 0; flex-direction: column; align-items: flex-end; gap: 0.55rem; }
+.heroRate { display: flex; align-items: center; gap: 0.45rem; }
+.heroRate > span { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.hero { align-items: flex-start; }
+@media (max-width: 560px) {
+  .headerArt { width: 64px; height: 64px; border-radius: 13px; }
+  .headerArt .headerImg { width: 52px; height: 52px; }
+  .power { width: 100%; }
+  .power input { flex: 1 1 0; width: auto; }
+}
+
+/* ── 황금 나침반 펼침 — 강화로 바뀌는 것 세 줄 + 보상 표(확률 · 노말 · 스페셜) ── */
+.compassRules { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; padding: 0; list-style: none; }
+.compassRules li { display: flex; align-items: baseline; gap: 0.35rem; padding: 0.3rem 0.65rem; border-radius: 999px; background: var(--bg-secondary); font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.compassRules b { font-family: var(--font-num), sans-serif; font-weight: 800; color: var(--text-primary); }
+.compassRules i { font-style: normal; color: var(--text-muted); }
+.compass { margin: 0; padding: 0; list-style: none; }
+.compass li { display: grid; grid-template-columns: 24px minmax(0, 1.4fr) 44px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0.5rem; padding: 0.38rem 0; border-top: 1px solid var(--border-color); font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+.compass img { width: 22px; height: 22px; object-fit: contain; }
+.compassHead { border-top: 0 !important; padding-top: 0 !important; font-size: 0.74rem !important; font-weight: 700; color: var(--text-muted); }
+.compassHead span:nth-child(n + 3) { text-align: right; }
+.compassCell { display: flex; min-width: 0; flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.2; }
+.compassCell small { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.compassCell b { font-family: var(--font-num), sans-serif; font-weight: 800; color: var(--gold-text); }
+.compassCell em { font-style: normal; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.compassDim img, .compassDim .fragName { opacity: 0.55; }
+@media (max-width: 560px) {
+  .compass li { grid-template-columns: 22px minmax(0, 1.2fr) 38px minmax(0, 1fr) minmax(0, 1fr); gap: 0.35rem; font-size: 0.78rem; }
+}
+
+/* 전투력 구간 알약 — 머리줄 오른쪽 끝. 좁은 화면에서는 제목 아래 줄로 내려간다 */
+.headerGrade { margin-left: auto; flex-shrink: 0; }
+@media (max-width: 560px) {
+  .header { flex-wrap: wrap; }
+  .headerGrade { margin-left: 0; flex: 1 1 100%; }
+}
+
+/* 일반 패키지 상세의 계산 결과 칸을 그대로 쓴다 — 여기 것은 그 안의 작은 보탬뿐 */
+.priceUnit { margin-left: 0.25rem; font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
+.rowsTitle { margin-top: 1.1rem; }
+
+/* ── 일반 패키지 상세와 같은 좌우 구성(2026-12-29) — 틀 · 카드는 package.module.css 것을 그대로 쓰고 여기는 보탬만 ── */
+.headRow { display: flex; align-items: center; gap: 1rem; }
+/* 그림은 글 두 줄(뱃지 줄 + 제목 = 66px) 높이 안에 — 머리 높이가 일반 상세와 같아야 사이드 광고 어깨(AdLayout adTop 170)가 맞는다 */
+.headImg { width: 64px; height: 64px; flex-shrink: 0; object-fit: contain; }
+.headText { min-width: 0; }
+.headText h1 { margin-bottom: 0; }
+/* 왼쪽 기둥 — 의뢰 칸까지 들어가 화면보다 길어질 수 있어 고정(sticky)을 푼다 */
+.leftCol { position: static; display: flex; flex-direction: column; gap: 1rem; }
+.sideCard .questHead { margin-bottom: 0.7rem; }
+/* 의뢰 1회 보상 — 340px 기둥에 4칸씩 */
+.tilesSide { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.tilesSide .tile img { width: 34px; height: 34px; }
+/* 누를 수 있는 구성 카드 · 펼친 내용 */
+.itemBtn { cursor: pointer; }
+.itemBtn:hover, .itemOpen { border-color: var(--primary-fill); }
+.itemUnknown { opacity: 0.7; }
+.itemUnknownMark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 8px; background: var(--bg-secondary); font-size: 1.5rem; font-weight: 800; color: var(--text-muted); }
+.itemDetail { margin-top: 0.9rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-secondary); }
+.itemDetailTitle { margin: 0 0 0.7rem; font-size: 0.95rem; font-weight: 800; color: var(--text-primary); }
+@media (max-width: 560px) {
+  .headImg { width: 56px; height: 56px; }
+  .headRow { gap: 0.7rem; }
+}
+
+/* ── 의뢰 1회 보상(2026-12-29) — 상자 없이 그림 + 수량 배지 + 아래에 골드 값. PC방 페이지의 보상 칸과 같은 모양 ── */
+.quest { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; }
+.questItem { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 7px; }
+.questIcon { position: relative; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 11px; background: none; cursor: pointer; }
+.questIcon img { width: 48px; height: 48px; border-radius: 9px; object-fit: contain; transition: opacity 0.15s, filter 0.15s; }
+.questIcon > span {
+  position: absolute; right: -4px; bottom: -4px; padding: 0 5px; border-radius: 6px; background: var(--primary-fill); color: var(--on-primary);
+  font-family: var(--font-num), sans-serif; font-size: 0.7rem; font-weight: 800; line-height: 1.45; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.questIcon:hover img { opacity: 0.8; }
+.questIcon:focus-visible { outline: 2px solid var(--primary-fill); outline-offset: 2px; }
+/* 골드 값 — 테두리 · 바탕 없는 입력. 누르면 밑줄만 생긴다 */
+.questGold { display: inline-flex; align-items: center; justify-content: center; gap: 3px; max-width: 100%; margin: 0; border-bottom: 1.5px solid transparent; cursor: text; }
+.questGold img { width: 14px; height: 14px; flex-shrink: 0; }
+.questGold input {
+  min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; outline: none; text-align: center; color: var(--gold-text);
+  font-family: var(--font-num), sans-serif; font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.questGold input::placeholder { font-family: inherit; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+.questGold:focus-within, .questGoldEdited { border-bottom-color: var(--primary-fill); }
+.questItemOff .questIcon img { opacity: 0.3; filter: grayscale(1); }
+.questItemOff .questIcon > span { background: var(--text-muted); }
+
+.resultNote { margin: 0.5rem 0 0; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); text-align: right; line-height: 1.4; word-break: keep-all; }
+
+/* 좌우 키 맞춤 — 두 칸이 나란히 서는 폭(900px 초과)에서 구성 칸을 왼쪽 기둥 높이까지 늘리고,
+   남는 높이는 카드 줄이 고르게 나눠 갖는다(카드가 조금 길어진다) */
+@media (min-width: 901px) {
+  .splitFill { align-items: stretch; }
+  .itemsFill { display: flex; flex-direction: column; }
+  .itemsGrid { flex: 1 1 auto; grid-auto-rows: 1fr; }
+}
+
+/* 모바일(한 칸으로 쌓이는 900px 이하) — 계산 결과 → 28일 구성 → 의뢰 1회 순서.
+   왼쪽 기둥을 풀어(contents) 세 칸이 같은 격자에 서게 하고, 의뢰 칸만 맨 뒤로 보낸다 */
+@media (max-width: 900px) {
+  .leftCol { display: contents; }
+  .itemsFill { order: 2; }
+  .sideCard { order: 3; }
+}
+
+.questQty { margin-bottom: -3px; font-family: var(--font-num), sans-serif; font-size: 0.74rem; font-weight: 800; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1; }
+.questItemOff .questQty { color: var(--text-muted); }

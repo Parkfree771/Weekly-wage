@@ -48,13 +48,21 @@ export default function TicketTierPicker({ labels, prices, value, onChange, name
   useLayoutEffect(() => {
     if (!open || !btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
+    // rect 는 배율이 반영된 화면 px 인데, body 에 붙는 fixed 목록의 top · left · width 는 body zoom(데스크톱 0.85)만큼
+    // 다시 줄어든다. 화면 px 로 자리를 잡은 뒤 누적 zoom 으로 나눠 넘긴다 (재련 계산기 메뉴와 같은 보정)
+    let zoom = 1;
+    for (let node: Element | null = document.body; node; node = node.parentElement) {
+      const z = parseFloat(getComputedStyle(node).zoom || '1');
+      if (!isNaN(z) && z > 0) zoom *= z;
+    }
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const width = Math.max(r.width, hasPrice ? 200 : 132);
-    const height = labels.length * ROW_H + PAD * 2;
-    const up = r.bottom + GAP + height > vh - PAD && r.top - GAP - height >= PAD;
-    const left = Math.min(Math.max(r.left, PAD), Math.max(PAD, vw - width - PAD));
-    const top = up ? r.top - GAP - height : r.bottom + GAP;
+    const width = Math.max(r.width / zoom, hasPrice ? 200 : 132);
+    const shownW = width * zoom;
+    const shownH = (labels.length * ROW_H + PAD * 2) * zoom;
+    const up = r.bottom + GAP + shownH > vh - PAD && r.top - GAP - shownH >= PAD;
+    const left = Math.min(Math.max(r.left, PAD), Math.max(PAD, vw - shownW - PAD)) / zoom;
+    const top = (up ? r.top - GAP - shownH : r.bottom + GAP) / zoom;
     setPos({ top, left, width, up });
   }, [open, labels.length, hasPrice]);
 

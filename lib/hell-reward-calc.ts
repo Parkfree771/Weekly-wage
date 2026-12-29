@@ -481,6 +481,14 @@ export function getHeroGemMaxPrice(prices: Record<string, number>): number {
   return getHeroGemMax(prices)?.price ?? 0;
 }
 
+// 고정형 영웅 젬 선택 상자 1개 — 패키지 효율의 고정형 젬 식(lib/package-shared.ts getFixedGemSelectBreakdown)과 같은 값, 페온 제외.
+// 원하는 2옵션 조합이 뜰 확률 1/6 을 뒤집어 ×6, 추가 초기화 1회분 ×6 을 더하고 초기화권(블크 100개) 값을 뺀다.
+export const FIXED_HERO_GEM_MULT = 6;
+export function calcFixedHeroGemBoxUnit(prices: Record<string, number>, bcRate: number): number {
+  const combo = getHeroGemMaxPrice(prices) * FIXED_HERO_GEM_MULT;
+  return Math.max(0, combo + combo - Math.max(0, bcRate));
+}
+
 // 상자 보상 골드 가치
 export function calcBoxRewardGold(
   rewardName: string,
@@ -489,7 +497,8 @@ export function calcBoxRewardGold(
   mode: 'hell' | 'narak',
   peonGoldValue: number,
   specialRefiningCost: number,
-  level: HellLevelKey = 1750
+  level: HellLevelKey = 1750,
+  bcRate: number = 0, // 100블크당 골드 — 고정형 영웅 젬 선택 상자의 초기화권 값에 쓴다
 ): number | null {
   const data = getRewardData(mode, level);
   const rawVal = data[rewardName]?.[tier];
@@ -543,9 +552,9 @@ export function calcBoxRewardGold(
   // (시즌5) 각인 비법서 — 고정가
   if (rewardName === '각인 비법서') return Math.floor(parseRewardValue(rawVal) * ENGRAVING_RECIPE_PRICE);
 
-  // (시즌5) 고정형 영웅 젬 선택 상자 — 영웅 젬 최고가 시세. 상자에서 바로 나오는 젬이라 페온은 붙이지 않는다
+  // (시즌5) 고정형 영웅 젬 선택 상자 — 패키지 효율과 같은 식(calcFixedHeroGemBoxUnit). 페온은 붙이지 않는다
   if (rewardName === '고정형 영웅 젬 선택 상자') {
-    return Math.floor(parseRewardValue(rawVal) * getHeroGemMaxPrice(prices));
+    return Math.floor(parseRewardValue(rawVal) * calcFixedHeroGemBoxUnit(prices, bcRate));
   }
 
   // (시즌5) 생명의 파괴석 + 수호석 — 둘 다 지급(합산)
@@ -659,7 +668,7 @@ export function calcBoxExpectedGold(
   for (const name of Object.keys(data)) {
     const rawVal = data[name]?.[tier];
     if (!rawVal || rawVal === '-') continue;
-    const val = calcBoxRewardGold(name, tier, prices, mode, peonGoldValue, specialRefiningCost, level);
+    const val = calcBoxRewardGold(name, tier, prices, mode, peonGoldValue, specialRefiningCost, level, bcRate);
     if (val === null) continue;
     values.push(excludeAbilityStone && name === '어빌리티스톤' ? 0 : val);
   }

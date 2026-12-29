@@ -3053,3 +3053,64 @@ button.questDay.questDaySel.questDayPart:hover:not(:disabled) {
 .endAd {
   flex: 0 0 auto;
 }
+
+/* ── 황금 나침반 보상 고르기 창 — 보상 표(노말 / 스페셜)에서 받은 것을 누른다 (2026-12-29) ── */
+.compassMeta { font-size: 13px; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.compassHint { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.compassList { margin: 0; padding: 0; list-style: none; }
+.compassList li { display: grid; grid-template-columns: 34px minmax(0, 1fr) 104px 104px; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--border-color); }
+.compassList li.compassListHead { padding: 0 0 6px; border-top: 0; font-size: 12px; font-weight: 700; color: var(--text-muted); text-align: center; }
+.compassIcon { width: 34px; height: 34px; object-fit: contain; }
+.compassName { min-width: 0; font-size: 14px; font-weight: 700; color: var(--text-primary); word-break: keep-all; line-height: 1.25; }
+.compassPick { min-width: 0; height: 40px; padding: 0 6px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-secondary); color: var(--text-primary); font-family: var(--font-num), sans-serif; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.compassPick:hover { border-color: var(--text-muted); }
+.compassPickSpecial { border-color: var(--gold-text); }
+.compassPickOn, .compassPickOn:hover { border-color: var(--primary-fill); background: var(--primary-fill); color: var(--on-primary); }
+.compassFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.compassGhost, .compassOk { height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.compassGhost { border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-secondary); }
+.compassOk { border: 1px solid var(--primary-fill); background: var(--primary-fill); color: var(--on-primary); }
+@media (max-width: 480px) {
+  .compassList li { grid-template-columns: 30px minmax(0, 1fr) 84px 84px; gap: 6px; }
+  .compassIcon { width: 30px; height: 30px; }
+  .compassName { font-size: 13px; }
+  .compassPick { font-size: 12px; padding: 0 4px; }
+}
+
+/* ── 카드 위 고르기 (2026-12-29 다시 짬) — 월드 보스 순위 · 가디언 프론티어 재료 / 단계.
+   그림 위에서 바로 누른다. 반투명 작은 칩이 그림에 묻히고 모바일에선 다 안 들어가서,
+   카드 아랫변에 폭 전체를 쓰는 진한 띠로 깔고 칸을 크게 나눴다. 이름 줄은 띠 위로 올린다 ── */
+.cardBar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; background: rgba(12, 12, 14, 0.9); border-top: 1px solid rgba(255, 255, 255, 0.18); }
+.cardBarStack { flex-direction: column; }
+.cardBarRow { display: flex; align-items: stretch; height: 28px; }
+.cardBarRow + .cardBarRow { border-top: 1px solid rgba(255, 255, 255, 0.18); }
+.cardBarBtn, .cardBarStep { height: 28px; padding: 0; border: 0; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 12.5px; font-weight: 800; line-height: 1; white-space: nowrap; cursor: pointer; }
+.cardBarBtn { flex: 1 1 0; min-width: 0; }
+.cardBarBtn + .cardBarBtn { border-left: 1px solid rgba(255, 255, 255, 0.18); }
+.cardBarBtn:hover, .cardBarStep:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+.cardBarOn, .cardBarOn:hover { background: #fff; color: #17181c; }
+.cardBarHot, .cardBarHot:hover { background: #f0691f; color: #fff; }
+/* 1등 ×5 — 보라, 같은 색 ×2 — 주황 */
+.cardBarTop, .cardBarTop:hover { background: #7c3aed; color: #fff; }
+.cardBarStep { flex: 0 0 34px; background: rgba(255, 255, 255, 0.16); font-size: 18px; }
+/* 끝 단계에서도 흐리게 하지 않는다 — 흐리면 없는 버튼처럼 보인다(눌러도 값만 안 바뀜) */
+.cardBarStep:disabled { cursor: default; }
+.cardBarRow b { flex: 1 1 0; display: flex; align-items: center; justify-content: center; color: #fff; font-family: var(--font-num), sans-serif; font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+.raidCard:has(.cardBar) .raidInfo { bottom: 29px; }
+.raidCard:has(.cardBarStack) .raidInfo { bottom: 58px; }
+@media (max-width: 768px) {
+  /* 좁은 카드 — 월드 보스의 두 칸은 한 줄에 못 서서 두 줄로 쌓는다 */
+  .cardBar { flex-direction: column; }
+  .cardBarRow, .cardBarBtn, .cardBarStep { height: 24px; }
+  .cardBarBtn { flex: 0 0 auto; font-size: 11px; }
+  .cardBarRow .cardBarBtn { flex: 1 1 0; }
+  .cardBar > .cardBarBtn + .cardBarBtn { border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.18); }
+  .cardBarStep { flex-basis: 28px; font-size: 16px; }
+  .cardBarRow b { font-size: 12px; }
+  .raidCard:has(.cardBar) .raidInfo, .raidCard:has(.cardBarStack) .raidInfo { bottom: 49px; }
+}
+/* 황금 나침반 창의 보상 종류 탭(캐릭터 / 원정대) — 대표 캐릭터 카드에서만 둘 다 뜬다 */
+.compassTabs { display: flex; gap: 6px; margin: 0 0 12px; }
+.compassTabs button { flex: 1 1 0; height: 38px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 14px; font-weight: 700; cursor: pointer; }
+.compassTabs button.compassTabOn { border-color: var(--primary-fill); background: var(--primary-fill); color: var(--on-primary); }
+.compassTabs em { margin-left: 5px; font-style: normal; font-size: 12px; opacity: 0.8; }

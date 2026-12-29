@@ -16,6 +16,10 @@ export function getRaidDifficultyLabel(raidName: string): string {
 export const QUEST_LABEL = '모험가 의뢰';
 export const FRONTIER_LABEL = '가디언 프론티어';
 export const FRONTIER_IMAGE = '/content/guardian-frontier.webp';
+// 황금 나침반 — 캐릭터마다 주 1회 보상 확인. 한 주에 캐릭터 600XP · 원정대 400XP 까지 쌓이고(보상 칸 최대 6 · 4),
+// 다음 주에 열어 받는다. 안 연 보상은 수요일 06시에 사라진다 (공식 게임 가이드 2026-12-23)
+export const COMPASS_LABEL = '황금 나침반';
+export const COMPASS_IMAGE = '/content/golden-compass.webp';
 
 export const QUEST_DAILY = 5;       // 하루 기본 횟수
 export const QUEST_DAILY_MAX = 7;   // 축복 추가 의뢰까지 — 아르케의 축복(원정대) +1, 아제나의 축복(캐릭터) +1. 둘 다 켜면 7회
@@ -95,7 +99,8 @@ export const questPickTotal = (picks: Record<string, number> | undefined): numbe
   Object.values(picks || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
 
 export type ExpeditionContentDef = {
-  name: string;
+  name: string;       // 체크 저장 키로도 쓴다 (요일-이름)
+  label?: string;     // 카드에 적는 이름 — 없으면 name
   image: string;      // 없으면 빈 문자열
   days: number[];     // 체크할 수 있는 요일 (JS getDay, 0 = 일)
   schedule: string;   // 카드에 적는 일정
@@ -104,4 +109,6 @@ export type ExpeditionContentDef = {
 export const EXPEDITION_CONTENTS: ExpeditionContentDef[] = [
   { name: '모험 섬', image: '/content/adventure-island.webp', days: [0, 1, 2, 3, 4, 5, 6], schedule: '하루 1회', weekly: false },
   { name: '월드 보스', image: '/content/world-boss.webp', days: [5, 0, 2], schedule: '화 · 금 · 일', weekly: true },
+  // 황금 나침반 원정대 보상 — 주 1회 열어 받는다. 캐릭터 보상은 캐릭터 카드마다 따로 있다(goldenCompass)
+  { name: '원정대 나침반', label: '황금 나침반', image: '/content/golden-compass.webp', days: [0, 1, 2, 3, 4, 5, 6], schedule: '원정대 · 주 1회', weekly: true },
 ];

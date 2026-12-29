@@ -10,6 +10,8 @@ import AvatarPackageDetail from '@/components/package/AvatarPackageDetail';
 import AzenaBlessingValue from '@/components/package/AzenaBlessingValue';
 import { AZENA_POST_ID, AZENA_TITLE } from '@/lib/azena-blessing';
 import { ARKE_POST_ID } from '@/lib/blessing-value';
+import PcRoomEventValue from '@/components/package/PcRoomEventValue';
+import { PCROOM_POST_ID } from '@/lib/pcroom-event';
 
 // ISR: 상세 페이지 렌더(+ Firestore 읽기)를 1시간 재사용해 조회 폭주를 CDN이 흡수.
 // 수정·삭제·댓글은 /api/package/revalidate 호출로 즉시 반영된다.
@@ -21,7 +23,7 @@ export const revalidate = 3600;
 // dynamicRoutes 에 등록되지 않아 Cache-Control: private, no-store 로 나감 — 2026-09-17 실측).
 // 빌드 땐 Firestore 가 필요 없는 아제나 한 장만 미리 만들고, 나머지 글은 첫 방문 때 렌더 후 1시간 캐시(on-demand ISR).
 export async function generateStaticParams() {
-  return [{ postId: AZENA_POST_ID }, { postId: ARKE_POST_ID }];
+  return [{ postId: AZENA_POST_ID }, { postId: ARKE_POST_ID }, { postId: PCROOM_POST_ID }];
 }
 // 목록에 없는 postId 도 on-demand 로 렌더한다 (기본값이지만 뜻을 남긴다)
 export const dynamicParams = true;
@@ -108,6 +110,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: '아르케의 축복 효율', robots: { index: false, follow: true } };
   }
 
+  // PC방 접속 이벤트 — 같은 방식의 계산 페이지. 메타 문구가 정해지기 전이라 검색에는 아직 올리지 않는다
+  if (postId === PCROOM_POST_ID) {
+    return { title: 'PC방 접속 이벤트 효율', robots: { index: false, follow: true } };
+  }
+
   // 아제나의 축복 — Firestore 글이 아니라 코드에 박아둔 공식 패키지 (조회 없이 바로 응답).
   // 상시 판매라 이 URL 은 계속 유지되므로 검색 유입을 노리고 메타데이터를 따로 짠다.
   // 제목은 template('로아로골 | %s') 을 쓰지 않고 absolute 로 고정 — 찾는 말(아제나의 축복)을
@@ -191,6 +198,7 @@ export default async function Page({ params }: Props) {
   const { postId } = await params;
 
   if (postId === ARKE_POST_ID) return <AzenaBlessingValue blessing="arke" />;
+  if (postId === PCROOM_POST_ID) return <PcRoomEventValue />;
 
   if (postId === AZENA_POST_ID) {
     const url = `${SITE_URL}/package/${AZENA_POST_ID}`;

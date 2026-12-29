@@ -34,7 +34,7 @@ import {
   calcEngravingExpectedValue,
   getHeroGemMaxPrice,
   getHeroGemMax,
-  calcBoxRewardGold,
+  calcBoxRewardGold, calcFixedHeroGemBoxUnit, FIXED_HERO_GEM_MULT,
   getRewardData,
   getBaseRewardRows,
   TICKET_TIER_LABELS as TIER_LABELS,
@@ -261,7 +261,7 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
       const raw = rewardData[name]?.[selectedTier];
       const available = !!raw && raw !== '-';
       const calc = (peon: number) => (available && hasPrices
-        ? calcBoxRewardGold(name, selectedTier, prices, mode, peon, specialRefiningCost, selectedLevel) ?? 0
+        ? calcBoxRewardGold(name, selectedTier, prices, mode, peon, specialRefiningCost, selectedLevel, exchangeRate) ?? 0
         : 0);
       // 제외 = 어빌 제외가 켜진 어빌리티스톤. 페온 제거로 값이 통째로 0이 된 줄(어빌리티스톤)도 같은 취급
       const excluded = excludeAbilityStone && name === '어빌리티스톤';
@@ -373,7 +373,7 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
     if (name === '고정형 영웅 젬 선택 상자') {
       const pick = getHeroGemMax(prices);
       const price = pick ? pick.price : 0;
-      return `${rawVal}개 × ${price.toLocaleString()}G/개 (영웅 젬 최고가 시세${pick ? ` — ${pick.name}` : ''}, 페온 없음)`;
+      return `${rawVal}개 × ${Math.floor(calcFixedHeroGemBoxUnit(prices, exchangeRate)).toLocaleString()}G/개 (영웅 젬 최고가 ${price.toLocaleString()}G${pick ? ` — ${pick.name}` : ''} × ${FIXED_HERO_GEM_MULT} × 2 − 초기화권 ${Math.round(exchangeRate).toLocaleString()}G, 페온 없음)`;
     }
     if (name === '생명의 파괴석/수호석') {
       const [v1, v2] = parseDualValue(rawVal);
@@ -466,7 +466,7 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
     }
     if (name === '고정형 영웅 젬 선택 상자') {
       const pick = getHeroGemMax(prices);
-      return [{ icon, label: `${name} ${rawVal}개`, formula: `개당 ${n(pick ? pick.price : 0)} G · 영웅 젬 최고가${pick ? ` (${pick.name})` : ''} · 페온 없음`, gold: boxGold }];
+      return [{ icon, label: `${name} ${rawVal}개`, formula: `개당 ${n(calcFixedHeroGemBoxUnit(prices, exchangeRate))} G · 영웅 젬 최고가${pick ? ` (${pick.name})` : ''} ${n(pick ? pick.price : 0)} × ${FIXED_HERO_GEM_MULT} × 2 − 초기화권 ${n(exchangeRate)} · 페온 없음`, gold: boxGold }];
     }
     // 시즌4까지의 보상 — 근거 문장을 그대로 한 줄에 싣는다
     return [{ icon, label: `${getDisplayName(name)} ${rawVal}`, formula: getRewardDetail(name, rawVal), gold: boxGold }];

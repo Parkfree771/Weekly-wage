@@ -21,8 +21,9 @@ import {
   AZENA_EVENT,
   calcAzenaBenefit,
 } from '@/lib/azena-blessing';
+import { PCROOM_POST_ID, PCROOM_TITLE, PCROOM_WEEKS, PCROOM_WEEKLY_MAX_HOURS, PCROOM_DEFAULT_FEE, getPcroomValues, simulatePcroom } from '@/lib/pcroom-event';
 import { useAzenaEventActive } from '@/components/package/useAzenaEvent';
-import { questDefaultExpectedValue, calcAzenaBlessing, ARKE_POST_ID, AZENA_REVIEW_TEXT, ARKE_PENDING_TEXT } from '@/lib/blessing-value';
+import { questDefaultExpectedValue, calcAzenaBlessing, calcArkeBlessing, ARKE_POST_ID, AZENA_REVIEW_TEXT, ARKE_PENDING_TEXT } from '@/lib/blessing-value';
 import { TICKET_GRADE } from '@/lib/hell-reward-calc';
 import { isSaleEnded } from '@/lib/package-sale';
 import type { PackagePost } from '@/types/package';
@@ -379,7 +380,21 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
     return calcAzenaBenefit(total, cashGold, azenaEventOn ? AZENA_EVENT.mult : 1);
   }, [effectivePrices, deferredCommonRate, azenaEventOn]);
 
+  // 아르케 타일 효율 — 같은 기준(기본 환율 · 기본 보상 단계). 추가 의뢰 28회 + 나침반 원정대 보상 강화 4회
+  const arkeBenefit = useMemo(() => {
+    const won = deferredCommonRate > 0 ? deferredCommonRate : AZENA_DEFAULT_WON_PER_100_GOLD;
+    const questEV = questDefaultExpectedValue(TICKET_GRADE, effectivePrices);
+    return calcArkeBlessing(questEV, effectivePrices, 100 / won, TICKET_GRADE).benefit ?? 0;
+  }, [effectivePrices, deferredCommonRate]);
+
   // 아제나 팝업 — ESC 로 닫고, 열린 동안 뒤 페이지 스크롤을 잠근다
+  // PC방 접속 이벤트 타일 — 주 10시간씩 10주를 기본 요금으로 채울 때의 효율
+  const pcroomBenefit = useMemo(() => {
+    if (Object.keys(effectivePrices).length === 0) return null;
+    const won = deferredCommonRate > 0 ? deferredCommonRate : AZENA_DEFAULT_WON_PER_100_GOLD;
+    const goldPerWon = 100 / won;
+    return simulatePcroom(getPcroomValues(effectivePrices, goldPerWon), PCROOM_WEEKLY_MAX_HOURS, PCROOM_WEEKS, 0, PCROOM_DEFAULT_FEE, goldPerWon).benefit;
+  }, [effectivePrices, deferredCommonRate]);
   const [azenaOpen, setAzenaOpen] = useState(false);
   // 2부 구성으로 바뀐 뒤로는 팝업 카드(옛 구성) 대신 바로 아제나 페이지로 간다
   const openAzenaPage = () => { window.location.assign('/package/azena-blessing'); };
@@ -514,7 +529,9 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 <span className={styles.azenaReviewNote}>{AZENA_REVIEW_TEXT}</span>
               </button>
             )}
+            {/* 왼쪽 레일 광고 위 — 아제나 · 아르케 타일을 한 칸에 좌우로 나란히 둔다(칸 높이가 타일 하나치라 세로로는 못 쌓는다) */}
             {railSlot && createPortal(
+              <div className={styles.azenaTilePair}>
               <button
                 type="button"
                 className={`${styles.azenaTile} ${azenaOpen ? styles.azenaTileOpen : ''} ${azenaEventOn ? styles.azenaTileHangawi : ''}`}
@@ -538,11 +555,8 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 <span className={styles.azenaTileName}>{azenaName}</span>
                 <span className={`${styles.azenaTileRate} ${azenaBenefitClass} ${azenaEventOn ? styles.azenaTileRateBold : ''}`}>{azenaBenefitText}</span>
                 <span className={styles.azenaReviewNote}>{AZENA_REVIEW_TEXT}</span>
-              </button>,
-              railSlot,
-            )}
-            {/* 아르케의 축복 — 오른쪽 레일 광고 위, 아제나 타일과 같은 자리 · 같은 모양. 누르면 아르케 계산 페이지로 간다 */}
-            {rightRailSlot && createPortal(
+              </button>
+              {/* 아르케의 축복 — 아제나 타일 옆, 같은 모양. 누르면 아르케 계산 페이지로 간다 */}
               <button
                 type="button"
                 className={styles.azenaTile}
@@ -551,9 +565,33 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 title="아르케의 축복"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/content/blessing-arke.webp" alt="" width={110} height={110} className={styles.azenaTileIcon} />
+                <img src="/content/blessing-arke.webp" alt="" width={110} height={110} className={`${styles.azenaTileIcon} ${styles.azenaTileIconZoom}`} />
                 <span className={styles.azenaTileName}>아르케의 축복</span>
-                <span className={styles.azenaTileRate}>{ARKE_PENDING_TEXT}</span>
+                {/* 아제나 타일과 같은 줄 구성 — 효율 + 상태 글 */}
+                <span className={`${styles.azenaTileRate} ${arkeBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown}`}>{`${arkeBenefit >= 0 ? '+' : ''}${arkeBenefit.toFixed(1)}%`}</span>
+                <span className={styles.azenaReviewNote}>{ARKE_PENDING_TEXT}</span>
+              </button>
+              </div>,
+              railSlot,
+            )}
+            {/* PC방 접속 이벤트 — 오른쪽 레일 광고 위, 아제나 · 아르케 타일과 같은 모양. 누르면 PC방 계산 페이지로 간다 */}
+            {rightRailSlot && createPortal(
+              <button
+                type="button"
+                className={`${styles.azenaTile} ${styles.azenaTileTop}`}
+                data-basis={livePrices ? 'live' : 'avg'}
+                onClick={() => { window.location.assign(`/package/${PCROOM_POST_ID}`); }}
+                aria-label={`${PCROOM_TITLE} 효율 보기`}
+                title={PCROOM_TITLE}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/pcroom-avatar-box.png?v=2" alt="" width={110} height={110} className={`${styles.azenaTileIcon} ${styles.azenaTileIconPc}`} />
+                <span className={styles.azenaTileName}>{PCROOM_TITLE}</span>
+                {pcroomBenefit != null && (
+                  <span className={`${styles.azenaTileRate} ${pcroomBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown}`}>{`${pcroomBenefit >= 0 ? '+' : ''}${pcroomBenefit.toFixed(1)}%`}</span>
+                )}
+                {/* 셋째 줄 — 아제나 · 아르케의 상태 글과 같은 줄. 효율이 어떤 경우의 값인지 적는다 */}
+                <span className={styles.azenaReviewNote}>주 {PCROOM_WEEKLY_MAX_HOURS}시간 기준</span>
               </button>,
               rightRailSlot,
             )}
@@ -715,20 +753,49 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
               </div>
             )}
 
-            {/* 모바일 — 사이드 레일이 없으니 오른쪽 아래(하단 앵커 광고 위)에 떠 있는 버튼으로 둔다.
-                팝업이 열린 동안엔 오버레이 뒤로 숨겨 겹치지 않게 한다 */}
+            {/* 모바일 — 사이드 레일이 없으니 오른쪽 아래(하단 앵커 광고 위)에 떠 있는 버튼 줄로 둔다: 아르케 · PC방 · 아제나.
+                레일 타일과 같은 그림 · 같은 효율. 팝업이 열린 동안엔 오버레이 뒤로 숨겨 겹치지 않게 한다 */}
             {isMobileMd === true && !azenaOpen && (
-              <button
-                type="button"
-                className={styles.azenaFab}
-                onClick={openAzenaPage}
-                aria-label={`${azenaName} 효율 보기`}
-                title={azenaName}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/azena-icon.webp" alt="" width={68} height={68} className={styles.azenaFabIcon} />
-                <span className={`${styles.azenaFabRate} ${azenaBenefitClass}`}>{azenaEventMark}{azenaBenefitText} <small className={styles.azenaReviewNote}>{AZENA_REVIEW_TEXT}</small></span>
-              </button>
+              <div className={styles.azenaFabRow}>
+                <button
+                  type="button"
+                  className={styles.azenaFab}
+                  onClick={() => { window.location.assign(`/package/${ARKE_POST_ID}`); }}
+                  aria-label="아르케의 축복 효율 보기"
+                  title="아르케의 축복"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/content/blessing-arke.webp" alt="" width={56} height={56} className={`${styles.azenaFabIcon} ${styles.azenaFabIconZoom}`} />
+                  <span className={styles.azenaFabName}>아르케</span>
+                  <span className={`${styles.azenaFabRate} ${arkeBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown}`}>{`${arkeBenefit >= 0 ? '+' : ''}${arkeBenefit.toFixed(0)}%`}</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.azenaFab}
+                  onClick={() => { window.location.assign(`/package/${PCROOM_POST_ID}`); }}
+                  aria-label={`${PCROOM_TITLE} 효율 보기`}
+                  title={PCROOM_TITLE}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/pcroom-avatar-box.png?v=2" alt="" width={56} height={56} className={styles.azenaFabIcon} />
+                  <span className={styles.azenaFabName}>PC방</span>
+                  {pcroomBenefit != null && (
+                    <span className={`${styles.azenaFabRate} ${pcroomBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown}`}>{`${pcroomBenefit >= 0 ? '+' : ''}${pcroomBenefit.toFixed(0)}%`}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={styles.azenaFab}
+                  onClick={openAzenaPage}
+                  aria-label={`${azenaName} 효율 보기`}
+                  title={azenaName}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/azena-icon.webp" alt="" width={56} height={56} className={styles.azenaFabIcon} />
+                  <span className={styles.azenaFabName}>아제나</span>
+                  <span className={`${styles.azenaFabRate} ${azenaBenefitClass}`}>{azenaEventMark}{`${azenaBenefit >= 0 ? '+' : ''}${azenaBenefit.toFixed(0)}%`}</span>
+                </button>
+              </div>
             )}
 
             {/* 아제나 팝업 — 갤러리 카드를 그대로 화면 위에 띄운다. 바깥·ESC 로 닫고,

@@ -1,5 +1,5 @@
 // ─── 아제나의 축복 가치 계산 (2부, 2026-12-23 구성) ───
-// 아르케의 축복은 넣지 않는다(2026-12-28 결정) — 핵심인 황금 나침반 보상 강화를 값으로 낼 자료가 없다.
+// 아르케의 축복도 같은 식으로 낸다(2026-12-29) — 추가 의뢰는 원정대 하루 1회(캐릭터마다가 아니다), 황금 나침반 원정대 보상 강화 4회.
 // 패키지 효율 안의 한 페이지(/package/azena-blessing)가 쓴다. 유저 등록 글이 아니라 코드에 박아 둔 고정 계산이라 DB 를 쓰지 않는다.
 // 수량 · 확률: 공식 확률 정보 공개(모험가 의뢰 · 기간제 서비스) + 상점 안내문 — docs/probability-2026-12-23/README.md
 //
@@ -10,10 +10,12 @@
 // · 젬 = 인게임 보상 표 수량 × 영웅 젬 시세 (영웅 = 6종 평균, 영웅 선택 = 최고가). 1 ~ 2단계는 등급 랜덤이라 가치 모름.
 // · 카드 팩은 전부 0골드(확정).
 // · 값을 모르는 것은 화면에 '가치 모름', 계산에서는 0골드 — 장비 · 각인 비법서, 1 ~ 2단계의 젬(등급 랜덤).
-// · 황금 나침반 보상 강화 = 강화로 늘어나는 몫만 (아래 compassGain). 스페셜 등급 확률 증가는 수치가 없어 뺀다.
+// · 황금 나침반 보상 강화 = 강화로 늘어나는 몫만 (아래 compassGain). 스페셜 등급은 기본 30% · 강화 50% 로 넣는다
+//   (공식 게임 가이드 '황금 나침반' 2026-12-23: 노멀 70% · 스페셜 30%, 보상 강화 시 50% · 50%).
 // · 전용 버프는 계산하지 않는다.
 
-import { HELL_GRADES, ENGRAVING_IDS, HERO_GEM_IDS, CELESTIAL_TICKET_PRICE, calcEngravingExpectedValue } from '@/lib/hell-reward-calc';
+import { HELL_GRADES, ENGRAVING_IDS, HERO_GEM_IDS, CELESTIAL_TICKET_PRICE, calcEngravingExpectedValue, calcFixedHeroGemBoxUnit } from '@/lib/hell-reward-calc';
+import { gemGold } from '@/lib/radiance-gem';
 import { tuneStoneValue } from '@/lib/tune-stone-value';
 import { QUEST_REWARDS } from '@/lib/weekly-rewards';
 
@@ -21,20 +23,18 @@ export const BLESSING_DAYS = 28;
 export const BLESSING_WEEKS = 4;
 export const AZENA_BLESSING_PRICE_WON = 7700;
 /** 계산에 넣지 않은 혜택 — 상세 페이지 아래에 그대로 적는다 */
-export const AZENA_EXCLUDED = ['황금 나침반 스페셜 등급 확률 증가'];
+export const AZENA_EXCLUDED: string[] = [];
 // 전용 버프(힘 · 민첩 · 지능 6,000 등) — 요리 효과 자리를 차지하므로 [일품] 명인의 허브 스테이크 정식을 아끼는 값으로 친다.
 // 시세를 수집하지 않는 아이템이라 고정가 — 2026-12-28 거래소 최저가 800골드(10개 묶음) → 1개 80골드. 개수는 주 4개(레이드 주 2회 × 1회에 2개).
 export const AZENA_BUFF_STEAK_GOLD = 80;
 export const AZENA_BUFF_STEAK_PER_WEEK = 4;
-/** 효율 옆에 붙이는 상태 글 — 아제나는 효율을 보여 주되 '검토 중', 아르케는 효율 없이 '가치 산정 중' (2026-12-28) */
+/** 효율 옆에 붙이는 상태 글 — 아제나 · 아르케 모두 효율을 보여 주되 '검토 중' (아르케는 2026-12-29 부터 효율 표시) */
 export const AZENA_REVIEW_TEXT = '검토 중';
-export const ARKE_PENDING_TEXT = '가치 산정 중';
+export const ARKE_PENDING_TEXT = '검토 중';
 /** 아르케의 축복 계산 페이지 주소 — /package/arke-blessing (아제나처럼 코드에 박아 둔 페이지) */
 export const ARKE_POST_ID = 'arke-blessing';
 export const ARKE_BLESSING_PRICE_WON = 19800;
-export const ARKE_DEFAULT_CHARS = 6;
-export const ARKE_MAX_CHARS = 30;
-export const ARKE_EXCLUDED = ['매일 우편 보상', '의뢰 무료 갱신', '동료 원정대 · 영지 · 비프로스트 슬롯', '원정대 경험치', '황금 나침반 스페셜 등급 확률 증가'];
+export const ARKE_EXCLUDED = ['매일 우편 보상', '의뢰 무료 갱신', '동료 원정대 · 영지 · 비프로스트 슬롯', '원정대 경험치'];
 
 /** 보상 단계 1 ~ 9 와 그 단계가 시작되는 전투력 */
 export const BLESSING_GRADES = HELL_GRADES;
@@ -173,10 +173,18 @@ export const getAzenaDailyOptions = (prices: Record<string, number>): AzenaDaily
 
 // ─── 황금 나침반 보상 강화 (축복 구매 시 4회, 보상 확인 때마다 1회 차감) ───
 // 2026-12-23 패치 노트: 매주 쌓인 보상 슬롯(캐릭터 최대 6 · 원정대 최대 4)을 열면 슬롯마다 종류가 확률로 정해지고 그중 1종을 골라 받는다.
-// 강화: 슬롯 2개 추가 + 고를 수 있는 개수 1개 추가(+ 스페셜 등급 확률 증가 — 수치 미공개라 계산하지 않고 전부 노말로 본다).
+// 강화: 슬롯 2개 추가 + 고를 수 있는 개수 1개 추가 + 스페셜 등급 확률 30% → 50%.
+// 슬롯마다 종류와 등급(노말 / 스페셜)이 따로 정해진다고 보고, (종류 × 등급)을 한 가지 결과로 센다.
 // 같은 등급 슬롯에서는 종류가 겹치지 않는다. 값이 있는 종류가 몇 개 나왔는지로 "가장 비싼 k개"의 기댓값을 낸다
 // (슬롯을 서로 독립으로 뽑는다고 본 근사 — 값 없는 종류가 대부분이라 차이는 작다).
 const COMPASS_WEEKS = 4;
+/** 스페셜 등급이 나올 확률 — 기본 / 보상 강화(축복) */
+export const COMPASS_SPECIAL_RATE = 0.3;
+export const COMPASS_SPECIAL_RATE_BLESSED = 0.5;
+/** 한 주에 쌓을 수 있는 보상 칸 — 캐릭터 600XP / 원정대 400XP 를 다 채웠을 때. 강화하면 2칸 더 */
+export const COMPASS_SLOTS_CHARACTER = 6;
+export const COMPASS_SLOTS_ROSTER = 4;
+export const COMPASS_BLESSED_USES = COMPASS_WEEKS;
 type CompassKind = { p: number; value: number };
 function compassBestEV(kinds: CompassKind[], slots: number, picks: number): number {
   const valued = kinds.filter((k) => k.value > 0);
@@ -198,25 +206,87 @@ function compassBestEV(kinds: CompassKind[], slots: number, picks: number): numb
   }
   return ev;
 }
-/** 강화 1회로 늘어나는 기댓값 = (슬롯 +2, 선택 +1) − (기본) */
-const compassGain = (kinds: CompassKind[], baseSlots: number): number =>
-  compassBestEV(kinds, baseSlots + 2, 2) - compassBestEV(kinds, baseSlots, 1);
+// 종류마다 [노말 값, 스페셜 값] → 스페셜 확률 s 로 (종류 × 등급) 결과 목록을 만든다
+type CompassPair = { p: number; normal: number; special: number };
+const withSpecial = (pairs: CompassPair[], s: number): CompassKind[] =>
+  pairs.flatMap((k) => [{ p: k.p * (1 - s), value: k.normal }, { p: k.p * s, value: k.special }]);
 
-// 캐릭터 보상(노말) — 귀속 골드 · 젬 · 보구 마력핵 · 장신구 마력핵 각 5%. 장비 · 장신구 80% 는 0골드
+// 캐릭터 보상(노말 수량, 스페셜은 2배 · 젬만 따로) — 귀속 골드 · 젬 · 보구 마력핵 · 장신구 마력핵 각 5%. 장비 · 장신구 80% 는 0골드
 const COMPASS_CHAR = {
   gold: [15000, 16500, 19500, 24000, 31500, 36000, 40500, 45000, 52500],
   relicCore: [6, 7, 8, 10, 13, 14, 16, 18, 21],
   accCore: [18, 21, 24, 30, 39, 42, 48, 54, 63],
   gem: [['random', 2], ['random', 2], ['random', 3], ['random', 3], ['random', 4], ['random', 4], ['select', 1], ['select', 2], ['select', 3]] as ['random' | 'select', number][],
+  // 스페셜 젬 — 9단계는 고정형 영웅 젬 선택 상자 2개
+  gemSpecial: [['random', 4], ['random', 5], ['random', 6], ['select', 3], ['select', 4], ['select', 5], ['select', 6], ['select', 7], ['fixed', 2]] as ['random' | 'select' | 'fixed', number][],
 };
-// 원정대 보상(노말) — 6종 각 1/6. 유물 각인서 랜덤 주머니 1개 · 루멘테르 융화 재료만 값을 매긴다(보석 · 카드 팩 · 비법서 · 실링 0골드)
+// 원정대 보상(노말 수량, 스페셜은 2배) — 6종 각 1/6. 유물 각인서 랜덤 주머니 1개 · 루멘테르 융화 재료 · 1레벨 광휘의 보석에 값을 매긴다
+// (카드 팩 0골드 확정 · 비법서 · 실링 0골드). 보석은 lib/radiance-gem 환산 — 월드보스 · 가디언 프론티어와 같은 값
 const COMPASS_EXP_FUSION = [40, 44, 52, 64, 84, 96, 108, 120, 140];
+const COMPASS_EXP_GEM = [35, 39, 42, 46, 49, 53, 56, 60, 63];
 const FUSION_ID = '66420015';
 
 function heroGemUnit(prices: Record<string, number>, pick: 'random' | 'select'): number {
   const list = HERO_GEM_IDS.map((id) => prices[id] || 0).filter((v) => v > 0);
   if (list.length === 0) return 0;
   return pick === 'select' ? Math.max(...list) : list.reduce((a, b) => a + b, 0) / list.length;
+}
+
+/** 황금 나침반 보상 한 종류 — p = 칸 하나가 이 종류일 확률(%), 노말 / 스페셜의 수량 글과 가치. known = 값을 매긴 보상인지 */
+export type CompassReward = { key: string; name: string; icon: string; p: number; normalText: string; specialText: string; normal: number; special: number; known: boolean;
+  /** 받는 개수(노말 / 스페셜) — 숙제 체크의 주간 수급량에 쌓는 수. 골드는 골드 금액 */
+  normalQty: number; specialQty: number };
+const GEM_PICK_TEXT = { random: '영웅 랜덤', select: '영웅 선택', fixed: '고정형 영웅' } as const;
+const n0 = (v: number) => v.toLocaleString('ko-KR');
+const cardQty = (text: string) => Number(text.replace(/[^0-9]/g, '')) || 0;
+const man = (v: number) => `${v / 10000}만`;
+// 원정대 보상 — 값을 매기지 않는 것들의 수량(노말 / 스페셜)
+const COMPASS_EXP_RECIPE = [6, 7, 7, 8, 8, 9, 10, 10, 11];
+const COMPASS_EXP_SHILLING: [number, number][] = [[160, 320], [170, 350], [190, 380], [200, 410], [220, 440], [240, 480], [250, 510], [270, 540], [280, 570]];
+const COMPASS_EXP_CARD: [string, string][] = [
+  ['희귀~전설 10', '영웅~전설 5'], ['희귀~전설 10', '영웅~전설 6'], ['영웅~전설 5', '영웅~전설 7'], ['영웅~전설 6', '전설 랜덤 2'], ['영웅~전설 7', '전설 랜덤 2'],
+  ['영웅~전설 8', '전설 랜덤 3'], ['전설 랜덤 2', '전설 랜덤 3'], ['전설 랜덤 2', '전설 랜덤 4'], ['전설 랜덤 2', '전설 랜덤 4'],
+];
+
+/** 황금 나침반 보상 표 — part: 캐릭터 보상(아제나가 강화) / 원정대 보상(아르케가 강화). 공식 확률 공개 2026-12-23 */
+export function getCompassRewards(part: 'character' | 'roster', grade: number, prices: Record<string, number>, goldPerWon: number): CompassReward[] {
+  const gi = Math.max(0, Math.min(8, grade - 1));
+  if (part === 'character') {
+    const [gemPick, gemCount] = COMPASS_CHAR.gem[gi];
+    const [spPick, spCount] = COMPASS_CHAR.gemSpecial[gi];
+    const spUnit = spPick === 'fixed' ? calcFixedHeroGemBoxUnit(prices, goldPerWon * 2750) : heroGemUnit(prices, spPick);
+    const gold = COMPASS_CHAR.gold[gi], rc = COMPASS_CHAR.relicCore[gi], ac = COMPASS_CHAR.accCore[gi];
+    return [
+      { key: 'gold', name: '귀속 골드', icon: '/gold.webp', p: 5, normalText: n0(gold), specialText: n0(gold * 2), normal: gold, special: gold * 2, known: true, normalQty: gold, specialQty: gold * 2 },
+      { key: 'gem', name: '젬', icon: '/gem-hero.webp', p: 5, normalText: `${GEM_PICK_TEXT[gemPick]} ${gemCount}`, specialText: `${GEM_PICK_TEXT[spPick]} ${spCount}`, normal: gemCount * heroGemUnit(prices, gemPick), special: spCount * spUnit, known: true, normalQty: gemCount, specialQty: spCount },
+      { key: 'relicCore', name: '보구 마력핵', icon: '/growth/core_relic.png', p: 5, normalText: n0(rc), specialText: n0(rc * 2), normal: rc * (prices[ID.relicCore] || 0), special: rc * 2 * (prices[ID.relicCore] || 0), known: true, normalQty: rc, specialQty: rc * 2 },
+      { key: 'accCore', name: '장신구 마력핵', icon: '/growth/core_acc.png', p: 5, normalText: n0(ac), specialText: n0(ac * 2), normal: ac * (prices[ID.accCore] || 0), special: ac * 2 * (prices[ID.accCore] || 0), known: true, normalQty: ac, specialQty: ac * 2 },
+      { key: 'gear', name: '장비 8부위', icon: '/growth/weapon.png', p: 40, normalText: '1', specialText: '2', normal: 0, special: 0, known: false, normalQty: 1, specialQty: 2 },
+      { key: 'acc', name: '장신구 · 인장 · 성물', icon: '/growth/necklace.png', p: 40, normalText: '1', specialText: '2', normal: 0, special: 0, known: false, normalQty: 1, specialQty: 2 },
+    ];
+  }
+  const engraving = calcEngravingExpectedValue(prices);
+  const fusion = COMPASS_EXP_FUSION[gi], gem = COMPASS_EXP_GEM[gi], recipe = COMPASS_EXP_RECIPE[gi];
+  const P = 100 / 6;
+  return [
+    { key: 'engraving', name: '유물 각인서 랜덤 주머니', icon: '/engraving-box.webp', p: P, normalText: '1', specialText: '2', normal: engraving, special: engraving * 2, known: true, normalQty: 1, specialQty: 2 },
+    { key: 'fusion', name: '루멘테르 융화 재료', icon: '/growth/fusion.png', p: P, normalText: n0(fusion), specialText: n0(fusion * 2), normal: fusion * (prices[FUSION_ID] || 0), special: fusion * 2 * (prices[FUSION_ID] || 0), known: true, normalQty: fusion, specialQty: fusion * 2 },
+    { key: 'radiance', name: '1레벨 광휘의 보석', icon: '/gem-radiance-7.png', p: P, normalText: n0(gem), specialText: n0(gem * 2), normal: gemGold(gem, prices), special: gemGold(gem * 2, prices), known: true, normalQty: gem, specialQty: gem * 2 },
+    // 카드 팩 · 실링은 0골드로 확정, 각인 비법서는 값을 모른다
+    { key: 'card', name: '카드 팩', icon: '/cardpack-legendary.webp', p: P, normalText: COMPASS_EXP_CARD[gi][0], specialText: COMPASS_EXP_CARD[gi][1], normal: 0, special: 0, known: true, normalQty: cardQty(COMPASS_EXP_CARD[gi][0]), specialQty: cardQty(COMPASS_EXP_CARD[gi][1]) },
+    { key: 'shilling', name: '실링', icon: '/shilling.webp', p: P, normalText: man(COMPASS_EXP_SHILLING[gi][0] * 10000), specialText: man(COMPASS_EXP_SHILLING[gi][1] * 10000), normal: 0, special: 0, known: true, normalQty: COMPASS_EXP_SHILLING[gi][0] * 10000, specialQty: COMPASS_EXP_SHILLING[gi][1] * 10000 },
+    { key: 'recipe', name: '각인 비법서', icon: '/growth/engraving_recipe.png', p: P, normalText: n0(recipe), specialText: n0(recipe * 2), normal: 0, special: 0, known: false, normalQty: recipe, specialQty: recipe * 2 },
+  ];
+}
+
+/** 나침반 1회 기댓값 — base = 강화 없이(칸 6 · 4, 1개 선택, 스페셜 30%), blessed = 강화(칸 +2, 2개 선택, 스페셜 50%), gain = 그 차이 */
+export type CompassValue = { slots: number; base: number; blessed: number; gain: number };
+export function getCompassValue(part: 'character' | 'roster', grade: number, prices: Record<string, number>, goldPerWon: number): CompassValue {
+  const pairs: CompassPair[] = getCompassRewards(part, grade, prices, goldPerWon).map((r) => ({ p: r.p / 100, normal: r.normal, special: r.special }));
+  const slots = part === 'character' ? COMPASS_SLOTS_CHARACTER : COMPASS_SLOTS_ROSTER;
+  const base = compassBestEV(withSpecial(pairs, COMPASS_SPECIAL_RATE), slots, 1);
+  const blessed = compassBestEV(withSpecial(pairs, COMPASS_SPECIAL_RATE_BLESSED), slots + 2, 2);
+  return { slots, base, blessed, gain: blessed - base };
 }
 
 // 도약의 정수 — 블루 크리스탈 10개 값 (패키지 효율과 같은 환산: 블크 1 = 27.5원)
@@ -258,14 +328,7 @@ export function calcAzenaBlessing(
   const dailyBest = dailyOptions.find((o) => o.id === dailyChoice) ?? dailyOptions[0];
 
   // 황금 나침반 캐릭터 보상 강화 4회
-  const gi = Math.max(0, Math.min(8, grade - 1));
-  const [gemPick, gemCount] = COMPASS_CHAR.gem[gi];
-  const compassWeek = compassGain([
-    { p: 0.05, value: COMPASS_CHAR.gold[gi] },
-    { p: 0.05, value: COMPASS_CHAR.relicCore[gi] * (prices[ID.relicCore] || 0) },
-    { p: 0.05, value: COMPASS_CHAR.accCore[gi] * (prices[ID.accCore] || 0) },
-    { p: 0.05, value: gemCount * heroGemUnit(prices, gemPick) },
-  ], 6);
+  const compassWeek = getCompassValue('character', grade, prices, goldPerWon).gain;
 
   return finish([
     { key: 'quest', name: '균열 의뢰 추가', icon: '/content/chaos-dungeon.webp', count: `${BLESSING_DAYS}회`, unit: questEV, gold: BLESSING_DAYS * questEV },
@@ -273,22 +336,38 @@ export function calcAzenaBlessing(
     { key: 'dailyBox', name: `선택 상자 · ${dailyBest.name} ${dailyBest.amount}`, icon: dailyBest.icon, count: `${BLESSING_DAYS}개`, unit: dailyBest.gold, gold: BLESSING_DAYS * dailyBest.gold },
     { key: 'essence', name: '도약의 정수', icon: '/leap-essence.webp', count: `${BLESSING_DAYS}개`, unit: essenceUnit, gold: BLESSING_DAYS * essenceUnit },
     { key: 'box', name: '클리어 랜덤 상자', icon: '/azena-box-art.webp', count: `${boxCount}개`, unit: boxEV, gold: boxCount * boxEV },
-    { key: 'compass', name: '황금 나침반 강화', icon: '/gold.webp', count: `${COMPASS_WEEKS}회`, unit: compassWeek, gold: COMPASS_WEEKS * compassWeek },
+    { key: 'compass', name: '황금 나침반 강화', icon: '/content/golden-compass.webp', count: `${COMPASS_WEEKS}회`, unit: compassWeek, gold: COMPASS_WEEKS * compassWeek },
     { key: 'buff', name: '전용 버프 · 허브 스테이크 정식', icon: '/herb-steak.png', count: `${AZENA_BUFF_STEAK_PER_WEEK * BLESSING_WEEKS}개`, unit: AZENA_BUFF_STEAK_GOLD, gold: AZENA_BUFF_STEAK_PER_WEEK * BLESSING_WEEKS * AZENA_BUFF_STEAK_GOLD },
     { key: 'ticket', name: '낙원 입장권', icon: '/cjstkd.webp', count: `${BLESSING_WEEKS}장`, unit: CELESTIAL_TICKET_PRICE, gold: BLESSING_WEEKS * CELESTIAL_TICKET_PRICE },
   ], AZENA_BLESSING_PRICE_WON, goldPerWon);
 }
 
-/** 아르케의 축복 28일 기대값 — 원정대 단위. 켜면 캐릭터마다 의뢰가 하루 1회 늘어난다. chars = 매일 의뢰를 도는 캐릭터 수 */
-export function calcArkeBlessing(questEV: number, chars: number, prices: Record<string, number>, goldPerWon: number, grade: number): BlessingResult {
-  const n = Math.max(1, Math.min(ARKE_MAX_CHARS, Math.floor(chars) || 1));
-  const gi = Math.max(0, Math.min(8, grade - 1));
-  const compassWeek = compassGain([
-    { p: 1 / 6, value: calcEngravingExpectedValue(prices) },
-    { p: 1 / 6, value: COMPASS_EXP_FUSION[gi] * (prices[FUSION_ID] || 0) },
-  ], 4);
+/** 아르케의 축복 28일 기대값 — 원정대 단위. 추가 의뢰는 원정대 하루 1회(캐릭터마다 늘지 않는다 — 공식 가이드) */
+export function calcArkeBlessing(questEV: number, prices: Record<string, number>, goldPerWon: number, grade: number): BlessingResult {
+  const compassWeek = getCompassValue('roster', grade, prices, goldPerWon).gain;
   return finish([
-    { key: 'quest', name: '모험가 의뢰 추가', icon: '/content/blessing-arke.webp', count: `${BLESSING_DAYS}회 × ${n}캐릭터`, unit: questEV, gold: BLESSING_DAYS * n * questEV },
-    { key: 'compass', name: '황금 나침반 강화', icon: '/engraving-box.webp', count: `${COMPASS_WEEKS}회`, unit: compassWeek, gold: COMPASS_WEEKS * compassWeek },
+    { key: 'quest', name: '모험가 의뢰 추가', icon: '/content/chaos-dungeon.webp', count: `${BLESSING_DAYS}회`, unit: questEV, gold: BLESSING_DAYS * questEV },
+    { key: 'compass', name: '황금 나침반 강화', icon: '/content/golden-compass.webp', count: `${COMPASS_WEEKS}회`, unit: compassWeek, gold: COMPASS_WEEKS * compassWeek },
   ], ARKE_BLESSING_PRICE_WON, goldPerWon);
+}
+
+// ─── 숙제 체크: 황금 나침반에서 받은 보상 ───
+// 고른 보상은 '보상 키:n'(노말) · '보상 키:s'(스페셜) 로 저장한다 (types/user.ts compassPicks). 한 번에 고를 수 있는 건 강화해도 2개
+export const COMPASS_PICK_MAX = 2;
+export const compassPickKey = (rewardKey: string, special: boolean) => `${rewardKey}:${special ? 's' : 'n'}`;
+export type CompassSupplyItem = { label: string; image: string; amount: number };
+/** 고른 보상 → 주간 수급량 (귀속 골드 + 그림 · 개수). 단계를 모르면(전투력 없음) 빈 값 */
+export function compassSupply(part: 'character' | 'roster', grade: number | null, picks: string[] | undefined): { gold: number; items: CompassSupplyItem[] } {
+  const out = { gold: 0, items: [] as CompassSupplyItem[] };
+  if (grade == null || !picks?.length) return out;
+  const rewards = getCompassRewards(part, grade, {}, 0);
+  for (const pick of picks) {
+    const [key, tier] = pick.split(':');
+    const r = rewards.find((x) => x.key === key);
+    if (!r) continue;
+    const amount = tier === 's' ? r.specialQty : r.normalQty;
+    if (r.key === 'gold') out.gold += amount;
+    else out.items.push({ label: r.name, image: r.icon, amount });
+  }
+  return out;
 }

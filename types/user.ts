@@ -38,6 +38,8 @@ export type CommonContentState = {
   checks: { [contentName: string]: boolean };
   /** 월드 보스 보상 배수 — 1(기본) · 2(같은 색 팀 1등) · 5(1등 팀). 없으면 1. 주간 초기화 때 checks 와 같이 비워진다 */
   worldBossMult?: number;
+  /** 황금 나침반 원정대 보상에서 고른 것 — '보상 키:n|s', 최대 2개. 주간 초기화 때 checks 와 같이 비워진다 */
+  compassPicks?: string[];
 };
 
 // 레이드 체크 상태
@@ -79,6 +81,8 @@ export type CharacterWeeklyState = {
   questPicks?: { [dayIdx: string]: { [rewardKey: string]: number } }; // 모험가 의뢰에서 고른 보상 — 요일(0 = 수) → 보상 키 → 횟수
   questRest?: QuestRestBase;          // 모험가 의뢰 휴식 보너스 기준점 — 이번 주 day 번째 날 06시에 value 개 (lib/quest-rest.ts). 주간 초기화 때 이어 넘긴다
   guardianFrontier?: boolean;         // 가디언 프론티어 (캐릭터 주간)
+  goldenCompass?: boolean;            // 황금 나침반 보상 확인 (캐릭터 주간, 주간 초기화 때 풀린다)
+  compassPicks?: string[];            // 황금 나침반 캐릭터 보상에서 고른 것 — '보상 키:n|s' (lib/blessing-value compassPickKey), 최대 2개. 주간 초기화 때 비워진다
   guardianFrontierStage?: number;     // 가디언 프론티어 — 이번 주 완료한 단계(1 ~ 15, 없으면 1). 주간 수급량 계산용, 주간 초기화 때 유지
   guardianFrontierFirst?: number;     // 가디언 프론티어 — 최초 완료 보상을 이미 받은 단계(없으면 0). 체크한 주가 끝나면 그 주 단계로 올라간다
   guardianFrontierPick?: 'gear' | 'acc'; // 가디언 프론티어 주간 보상의 재료 택1 (장비 재료 / 장신구 재료, 없으면 장비). 주간 초기화 때 유지
