@@ -208,3 +208,11 @@ button.stopTop:hover .stopHead b { text-decoration: underline; }
   .basis, .stopsTotal .basis { font-size: 0.76rem; }
   .inspectValue, .stopsTotal .inspectValue { justify-content: flex-start; align-self: stretch; }
 }
+
+/* ── 행운 상자 줄 — 1개 기댓값 한 줄 + 23종 격자(그림 · 확률 · 가치) ── */
+.luckyEv { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.6rem; margin-bottom: 1rem; padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--bg-secondary); font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); }
+.luckyEv small { margin-left: auto; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+.luckyGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 16px 6px; justify-items: center; }
+.luckyGrid .item { gap: 4px; }
+.luckyP { font-family: var(--font-num), sans-serif; font-size: 0.76rem; font-weight: 800; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.luckyGrid + .inspect { margin-top: 1rem; }

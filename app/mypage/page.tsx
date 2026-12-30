@@ -158,12 +158,12 @@ function getAllDifficulties(groupName: string) {
     .sort((a, b) => b.power - a.power);
 }
 
-// 기본 난이도 — 전투력으로 갈 수 있는 가장 높은 난이도. 전투력을 아직 못 받은 캐릭터는 아이템 레벨로 고르고,
-// 어느 난이도도 안 되면 가장 낮은 난이도를 보여 준다
+// 기본 난이도 — 전투력으로 갈 수 있는 가장 높은 난이도. 전투력을 아직 못 받았거나 어느 난이도도 안 되면
+// 가장 낮은 난이도를 보여 준다 (2026-12-30 입장 조건에서 아이템 레벨이 빠져 레벨로는 고르지 않는다)
 function getDefaultDifficulty(groupName: string, char: { itemLevel: number; combatPower?: number }) {
   const diffs = getAllDifficulties(groupName);
   const power = char.combatPower;
-  const open = power != null ? diffs.filter(d => power >= d.power) : diffs.filter(d => char.itemLevel >= d.level);
+  const open = power != null ? diffs.filter(d => power >= d.power) : [];
   return open[0] || diffs[diffs.length - 1];
 }
 

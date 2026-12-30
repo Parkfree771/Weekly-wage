@@ -29,6 +29,8 @@ type Props = {
   /** 알약에 가격을 같이 적을지 (기본 true) */
   pillPrice?: boolean;
   title?: string;
+  /** 목록의 최소 폭(px) — 라벨이 길어 기본 폭(132 · 가격 열이 있으면 200)에 안 들어갈 때만 넘긴다 */
+  minWidth?: number;
 };
 
 const fmt = (n: number) => Math.floor(n).toLocaleString('ko-KR');
@@ -36,7 +38,7 @@ const ROW_H = 32;
 const PAD = 8;
 const GAP = 4;
 
-export default function TicketTierPicker({ labels, prices, value, onChange, name, className, unit = '층', prefix = '', head = '층', pillPrice = true, title = '층마다 지옥 보상 기댓값이 다르다 — 이 티켓을 쓸 층' }: Props) {
+export default function TicketTierPicker({ labels, prices, value, onChange, name, className, unit = '층', prefix = '', head = '층', pillPrice = true, title = '층마다 지옥 보상 기댓값이 다르다 — 이 티켓을 쓸 층', minWidth }: Props) {
   const what = head === '층' ? '층수' : head;
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -57,14 +59,14 @@ export default function TicketTierPicker({ labels, prices, value, onChange, name
     }
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const width = Math.max(r.width / zoom, hasPrice ? 200 : 132);
+    const width = Math.max(r.width / zoom, minWidth ?? (hasPrice ? 200 : 132));
     const shownW = width * zoom;
     const shownH = (labels.length * ROW_H + PAD * 2) * zoom;
     const up = r.bottom + GAP + shownH > vh - PAD && r.top - GAP - shownH >= PAD;
     const left = Math.min(Math.max(r.left, PAD), Math.max(PAD, vw - shownW - PAD)) / zoom;
     const top = (up ? r.top - GAP - shownH : r.bottom + GAP) / zoom;
     setPos({ top, left, width, up });
-  }, [open, labels.length, hasPrice]);
+  }, [open, labels.length, hasPrice, minWidth]);
 
   // 바깥 클릭·ESC·스크롤·리사이즈 → 닫기
   useEffect(() => {

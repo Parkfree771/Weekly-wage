@@ -143,28 +143,87 @@ export const PCROOM_TOTAL: TierDef[] = [
   ] },
 ];
 
+// ─── PC방 행운 상자 ───
+// PC방에서 접속해 있으면 받는 랜덤 상자. 확률 표: 2026-12-30 사용자가 준 인게임 확률 창 캡쳐(23종, 합 100%).
+// 개수: PC방에서 1시간을 채우면 그날 3개를 받는다고 본다(2026-12-30 사용자 확인 — '아마'라고 한 값이라 바뀔 수 있다).
+// 값을 매기는 규칙은 위 보상 표와 같다. 페온은 상점 블루 크리스탈 값(100개 850)으로 친다 — 여기서는 등록 수수료가 아니라 받는 물건이다.
+export const PCROOM_LUCKY_PER_DAY = 3;
+// 하루 3개가 상한이라 '며칠 가느냐'가 개수를 정한다. 매일 간다고 두면 10주 210개로 부풀어서(주 10시간을 채우는 사람이 매일 가지는 않는다),
+// 가는 날 수를 따로 묻지 않고 주당 시간 ÷ 한 번 갈 때 있는 시간으로 구한다 — 주 10시간 · 한 번에 5시간이면 주 2일(6개).
+// 한 번에 있는 시간은 화면에서 바꾼다(1 ~ 10시간, 하루 기록 상한이 10시간). 기본 5시간 (2026-12-30)
+export const PCROOM_DEFAULT_SESSION_HOURS = 5;
+/** 한 주에 PC방에 가는 날 수 — 주당 시간을 한 번에 있는 시간으로 나눠 올림(최대 7일). 1시간을 못 채우면 0일 */
+export function pcroomDaysPerWeek(hoursPerWeek: number, sessionHours: number = PCROOM_DEFAULT_SESSION_HOURS): number {
+  if (!(hoursPerWeek >= 1)) return 0;
+  const session = Math.max(1, Math.min(PCROOM_DAILY_MAX_HOURS, sessionHours));
+  return Math.min(7, Math.ceil(hoursPerWeek / session));
+}
+type LuckyDef = ItemDef & { p: number };
+const heroGemSelect: Pricer = { unit: (c) => getHeroGemMaxPrice(c.prices), basis: () => '영웅 젬 최고가 시세 (페온 제외)' };
+export const PCROOM_LUCKY_BOX: LuckyDef[] = [
+  { key: 'l-core', name: '고대 코어 선택 상자 (이벤트)', icon: '/ancient-core-box.webp', qty: 1, p: 0.1, ...unknown },
+  { key: 'l-fixed-gem', name: '고정형 영웅 젬 선택 상자', icon: '/fixed-hero-gem-select2.webp', qty: 1, p: 0.3, ...fixedGem },
+  { key: 'l-engraving', name: '유물 전투 각인서 선택 주머니', icon: '/engraving-box.webp', qty: 1, p: 0.3, ...engravingSelect },
+  { key: 'l-card-select', name: '도약의 전설 카드 선택 팩 III', icon: '/legendary-cardpack2.webp', qty: 1, p: 0.5, ...CARD },
+  { key: 'l-ctrl-relic', name: '보구 마력 제어기', icon: '/growth/controller_relic.png', qty: 1, p: 1, ...controller('calc-controller-relic') },
+  { key: 'l-ctrl-acc', name: '장신구 마력 제어기', icon: '/growth/controller_acc.png', qty: 3, p: 1, ...controller('calc-controller-acc') },
+  { key: 'l-reset', name: '젬 가공 초기화권', icon: '/gem-reset-ticket2.webp', qty: 1, p: 1.3, ...crystal(100) },
+  { key: 'l-card-legend', name: '환희의 전설 카드 팩', icon: '/legendary-cardpack2.webp', qty: 1, p: 3, ...CARD },
+  { key: 'l-essence-box', name: '코어 정수 상자', icon: '/pcroom-core-essence-box.webp', qty: 1, p: 3, ...unknown },
+  { key: 'l-gem-hero', name: '영웅 젬 선택 상자', icon: '/gem-hero.webp', qty: 1, p: 5, ...heroGemSelect },
+  { key: 'l-ember', ...EMBER, qty: 3, p: 5 },
+  { key: 'l-needle', ...NEEDLE, qty: 9, p: 5 },
+  { key: 'l-leap', name: '도약의 정수', icon: '/leap-essence.webp', qty: 2, p: 6.5, ...crystal(TEMPLATES_MAP['leap-essence']?.crystalPerUnit || 10) },
+  { key: 'l-relic', ...CORE_RELIC, qty: 10, p: 6.5 },
+  { key: 'l-acc', ...CORE_ACC, qty: 30, p: 6.5 },
+  { key: 'l-pheon', name: '페온', icon: '/pheon.webp', qty: 3, p: 6.5, ...crystal(TEMPLATES_MAP['pheon']?.crystalPerUnit || 8.5, '100개 850') },
+  { key: 'l-gem-rare', name: '희귀 ~ 영웅 젬 상자 (이벤트)', icon: '/duddndgmlrnl.webp', qty: 1, p: 6.5, ...gemBox },
+  { key: 'l-gem-common', name: '고급 ~ 영웅 젬 상자', icon: '/duddndgmlrnl.webp', qty: 2, p: 7, ...unknown },
+  { key: 'l-menelik', name: '메넬리크의 서', icon: '/pcroom-menelik.webp', qty: 2, p: 7, ...unknown },
+  { key: 'l-coin', ...COIN_BOX, qty: 10, p: 7 },
+  { key: 'l-card-hero', name: '환희의 전설 ~ 영웅 카드 팩', icon: '/cardpack-legendary.webp', qty: 1, p: 7, ...CARD },
+  { key: 'l-fusion', ...FUSION, qty: 10, p: 7 },
+  { key: 'l-life', name: '중급 생명의 기운 회복물약', icon: '/life-energy.webp', qty: 1, p: 7, ...crystal(TEMPLATES_MAP['life-energy']?.crystalPerUnit || 23) },
+];
+
 /** unit = 1개 가치(골드) · basis = 그 값의 근거 한 줄 */
 export type PcroomItemValue = { key: string; name: string; icon?: string; qty: number; per: number; value: number; unit: number; basis: string; known: boolean; edited: boolean };
 export type PcroomTierValue = { hours: number; items: PcroomItemValue[]; value: number };
 export type PcroomValues = { weekly: PcroomTierValue[]; total: PcroomTierValue[] };
 
+// 보상 한 줄의 가치 — edits 에 직접 넣은 값이 있으면 그 값(그 줄 전체 가치)
+function itemValue(it: ItemDef, ctx: Ctx, edits: Record<string, string>): PcroomItemValue {
+  const text = edits[it.key];
+  if (text != null && text !== '') {
+    const value = Number(text) || 0;
+    return { key: it.key, name: it.name, icon: it.icon, qty: it.qty, per: it.per ?? 1, value, unit: value / it.qty, basis: '직접 입력한 값', known: true, edited: true };
+  }
+  const unit = it.unit(ctx);
+  return { key: it.key, name: it.name, icon: it.icon, qty: it.qty, per: it.per ?? 1, value: (unit ?? 0) * it.qty, unit: unit ?? 0, basis: it.basis(ctx), known: unit != null, edited: false };
+}
+// 페온(등록 수수료)은 값에 넣지 않는다(2026-12-29 결정) — 열쇠 교환권 · 젬 모두 지옥 보상 페이지처럼 페온 제거 기준
+const makeCtx = (prices: Record<string, number>, goldPerWon: number): Ctx => ({ prices: withControllerRate(prices, goldPerWon), goldPerWon, peonGold: 0 });
+
 /** 구간별 보상 가치. edits = 보는 사람이 직접 넣은 값 (줄 key → 그 줄 전체 가치, 골드) */
 export function getPcroomValues(prices: Record<string, number>, goldPerWon: number, edits: Record<string, string> = {}): PcroomValues {
-  // 페온은 값에 넣지 않는다(2026-12-29 결정) — 열쇠 교환권 · 젬 모두 지옥 보상 페이지처럼 페온 제거 기준
-  const ctx: Ctx = { prices: withControllerRate(prices, goldPerWon), goldPerWon, peonGold: 0 };
+  const ctx = makeCtx(prices, goldPerWon);
   const tier = (t: TierDef): PcroomTierValue => {
-    const items = t.items.map((it): PcroomItemValue => {
-      const text = edits[it.key];
-      if (text != null && text !== '') {
-        const value = Number(text) || 0;
-        return { key: it.key, name: it.name, icon: it.icon, qty: it.qty, per: it.per ?? 1, value, unit: value / it.qty, basis: '직접 입력한 값', known: true, edited: true };
-      }
-      const unit = it.unit(ctx);
-      return { key: it.key, name: it.name, icon: it.icon, qty: it.qty, per: it.per ?? 1, value: (unit ?? 0) * it.qty, unit: unit ?? 0, basis: it.basis(ctx), known: unit != null, edited: false };
-    });
+    const items = t.items.map((it) => itemValue(it, ctx, edits));
     return { hours: t.hours, items, value: items.reduce((s, i) => s + i.value, 0) };
   };
   return { weekly: PCROOM_WEEKLY.map(tier), total: PCROOM_TOTAL.map(tier) };
+}
+
+/** 행운 상자 — 나오는 것마다의 가치(p = 확률 %, ev = 가치 × 확률)와 상자 1개 기댓값 */
+export type PcroomLuckyItem = PcroomItemValue & { p: number; ev: number };
+export type PcroomLucky = { items: PcroomLuckyItem[]; ev: number };
+export function getPcroomLucky(prices: Record<string, number>, goldPerWon: number, edits: Record<string, string> = {}): PcroomLucky {
+  const ctx = makeCtx(prices, goldPerWon);
+  const items = PCROOM_LUCKY_BOX.map((it): PcroomLuckyItem => {
+    const v = itemValue(it, ctx, edits);
+    return { ...v, p: it.p, ev: v.value * (it.p / 100) };
+  });
+  return { items, ev: items.reduce((s, i) => s + i.ev, 0) };
 }
 
 export type PcroomPlan = {
@@ -173,6 +232,8 @@ export type PcroomPlan = {
   weeklyTiers: number;  // 매주 받는 주간 구간 수 (0 ~ 5)
   weeklyGold: number;   // 주간 보상 합 (남은 주 전부)
   totalGold: number;    // 새로 받는 누적 보상 합
+  luckyBoxes: number;   // 행운 상자 개수 (하루 3개 × 주 며칠 × 남은 주)
+  luckyGold: number;    // 행운 상자 기댓값 합
   gold: number;
   costWon: number;
   costGold: number;
@@ -180,8 +241,12 @@ export type PcroomPlan = {
   wonPerHour: number | null;  // 1시간에 받는 보상(원) — 요금이 이보다 싸면 이득
 };
 
-/** 주당 hoursPerWeek 시간씩 weeks 주를 채울 때. done = 이미 채운 누적 시간(그 구간 보상은 이미 받은 것으로 보고 뺀다) */
-export function simulatePcroom(v: PcroomValues, hoursPerWeek: number, weeks: number, done: number, feeWon: number, goldPerWon: number): PcroomPlan {
+/** 주당 hoursPerWeek 시간씩 weeks 주를 채울 때. done = 이미 채운 누적 시간(그 구간 보상은 이미 받은 것으로 보고 뺀다).
+ *  lucky = 행운 상자: 1개 기댓값(ev)과 한 주에 PC방에 가는 날 수(days) — 가는 날마다 3개. 안 넘기면 행운 상자를 넣지 않는다 */
+export function simulatePcroom(
+  v: PcroomValues, hoursPerWeek: number, weeks: number, done: number, feeWon: number, goldPerWon: number,
+  lucky?: { ev: number; days: number },
+): PcroomPlan {
   const h = Math.max(0, Math.min(PCROOM_WEEK_RECORD_MAX, hoursPerWeek));
   const w = Math.max(0, Math.min(PCROOM_WEEKS, Math.floor(weeks)));
   const hours = h * w;
@@ -189,11 +254,15 @@ export function simulatePcroom(v: PcroomValues, hoursPerWeek: number, weeks: num
   const weeklyReached = v.weekly.filter((t) => h >= t.hours);
   const weeklyGold = weeklyReached.reduce((s, t) => s + t.value, 0) * w;
   const totalGold = v.total.filter((t) => done < t.hours && endTotal >= t.hours).reduce((s, t) => s + t.value, 0);
-  const gold = weeklyGold + totalGold;
+  // 행운 상자는 하루에 1시간을 채워야 받는다 — 가는 날 수는 그 주에 채우는 시간을 넘을 수 없다
+  const luckyDays = lucky ? Math.max(0, Math.min(7, Math.floor(lucky.days), Math.floor(h))) : 0;
+  const luckyBoxes = luckyDays * PCROOM_LUCKY_PER_DAY * w;
+  const luckyGold = luckyBoxes * (lucky?.ev ?? 0);
+  const gold = weeklyGold + totalGold + luckyGold;
   const costWon = hours * feeWon;
   const costGold = costWon * goldPerWon;
   return {
-    hours, endTotal, weeklyTiers: weeklyReached.length, weeklyGold, totalGold, gold, costWon, costGold,
+    hours, endTotal, weeklyTiers: weeklyReached.length, weeklyGold, totalGold, luckyBoxes, luckyGold, gold, costWon, costGold,
     benefit: costGold > 0 ? ((gold - costGold) / costGold) * 100 : null,
     wonPerHour: hours > 0 && goldPerWon > 0 ? gold / goldPerWon / hours : null,
   };

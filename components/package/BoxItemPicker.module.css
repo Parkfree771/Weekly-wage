@@ -1,0 +1,91 @@
+/* 선택 상자 내용물 고르기 — 알약 · 목록의 바탕은 TicketTierPicker.module.css 를 그대로 쓰고, 여기는 그림 · 이름 칸만 보탠다 */
+
+/* 한 칸짜리 구성 카드(안쪽 폭 130px 안팎)에 '그림 + 이름 + 개수'가 들어가야 한다 —
+   카드 좌우 여백을 조금 빌려 쓰고(.wrap), 알약 안쪽 간격을 줄인다. 그래도 넘치는 긴 이름만 … 로 줄인다.
+   (.wrap.wrap · .pill.pill — 바탕인 TicketTierPicker.module.css 의 같은 속성보다 앞서게 겹쳐 쓴다) */
+.wrap.wrap {
+  min-width: 0;
+  max-width: calc(100% + 1.2rem);
+  margin: 0 -0.6rem;
+}
+
+.pill.pill {
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.3rem;
+  padding: 0.24rem 0.45rem 0.24rem 0.4rem;
+}
+
+.pillIcon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.pillName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 800;
+}
+
+.pillAmount {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 목록 한 줄의 왼쪽 — 그림 · 이름 · 개수 */
+.rowMain {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.rowIcon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
+.rowName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.rowAmount {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 계산에서 뺀 내용물 */
+.rowOff .rowIcon,
+.rowOff .rowName,
+.rowOff .rowAmount {
+  opacity: 0.5;
+}
+
+.rowNote {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .wrap.wrap {
+    max-width: calc(100% + 0.8rem);
+    margin: 0 -0.4rem;
+  }
+}

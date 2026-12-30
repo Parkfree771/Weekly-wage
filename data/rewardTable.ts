@@ -135,6 +135,7 @@ const m = (key: MatKey, amount: number): MaterialReward => ({
 // · 조율석은 클리어와 더보기가 같은 수량.
 // · 코어 · 고통의 가시 · 은총의 파편 · 사령의 잔영 · 죽음의 손은 2부 관문 보상 창에 더 이상 없다.
 // · 나오는 장비 종류(gear)와 등급 범위(gearGrade)는 2026-12-27 사용자가 준 정리표 기준 — 난이도로 정해지고 입장 모드와는 무관하게 넣었다.
+//   2026-12-30 업데이트로 성당 노말(희귀 → 희귀 · 영웅) · 성당 하드(희귀 · 영웅 → 영웅 · 전설)의 등급 범위가 올랐다.
 type GateSpec = Omit<RaidTableGate, 'boundGold'>;
 // 한 관문 — clear = [생명의 파괴석, 생명의 수호석] / more = [생명의 파괴석, 생명의 수호석] / extra = 클리어 · 더보기 공통(조율석)
 const g = (gate: number, gold: number, moreGold: number, clear: [number, number], more: [number, number], extra: MaterialReward[] = []): GateSpec => ({
@@ -185,8 +186,8 @@ export const RAID_TABLE: RaidTableEntry[] = [
 
   // 지평의 성당 — 파티 · 동료 어느 쪽으로 가도 전액 귀속이고 보상이 같아 난이도당 한 줄
   raid({ ...CATH, name: '성당 마스터', difficulty: '마스터', mode: '파티·동료', level: 1740, power: 3900, bound: 1, gearGrade: ['영웅', '전설'], gates: CATH_MASTER }),
-  raid({ ...CATH, name: '성당 하드', difficulty: '하드', mode: '파티·동료', level: 1715, power: 2350, bound: 1, gearGrade: ['희귀', '영웅'], gates: CATH_HARD }),
-  raid({ ...CATH, name: '성당 노말', difficulty: '노말', mode: '동료', level: 1700, power: 1000, bound: 1, gearGrade: ['희귀'], gates: CATH_NORMAL }),
+  raid({ ...CATH, name: '성당 하드', difficulty: '하드', mode: '파티·동료', level: 1715, power: 2350, bound: 1, gearGrade: ['영웅', '전설'], gates: CATH_HARD }),
+  raid({ ...CATH, name: '성당 노말', difficulty: '노말', mode: '동료', level: 1700, power: 1000, bound: 1, gearGrade: ['희귀', '영웅'], gates: CATH_NORMAL }),
 ];
 
 // ─── 파생 헬퍼 ───

@@ -21,7 +21,7 @@ import {
   AZENA_EVENT,
   calcAzenaBenefit,
 } from '@/lib/azena-blessing';
-import { PCROOM_POST_ID, PCROOM_TITLE, PCROOM_WEEKS, PCROOM_WEEKLY_MAX_HOURS, PCROOM_DEFAULT_FEE, getPcroomValues, simulatePcroom } from '@/lib/pcroom-event';
+import { PCROOM_POST_ID, PCROOM_TITLE, PCROOM_WEEKS, PCROOM_WEEKLY_MAX_HOURS, PCROOM_DEFAULT_FEE, getPcroomValues, getPcroomLucky, pcroomDaysPerWeek, simulatePcroom } from '@/lib/pcroom-event';
 import { useAzenaEventActive } from '@/components/package/useAzenaEvent';
 import { questDefaultExpectedValue, calcAzenaBlessing, calcArkeBlessing, ARKE_POST_ID, AZENA_REVIEW_TEXT, ARKE_PENDING_TEXT } from '@/lib/blessing-value';
 import { TICKET_GRADE } from '@/lib/hell-reward-calc';
@@ -393,7 +393,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
     if (Object.keys(effectivePrices).length === 0) return null;
     const won = deferredCommonRate > 0 ? deferredCommonRate : AZENA_DEFAULT_WON_PER_100_GOLD;
     const goldPerWon = 100 / won;
-    return simulatePcroom(getPcroomValues(effectivePrices, goldPerWon), PCROOM_WEEKLY_MAX_HOURS, PCROOM_WEEKS, 0, PCROOM_DEFAULT_FEE, goldPerWon).benefit;
+    return simulatePcroom(getPcroomValues(effectivePrices, goldPerWon), PCROOM_WEEKLY_MAX_HOURS, PCROOM_WEEKS, 0, PCROOM_DEFAULT_FEE, goldPerWon, { ev: getPcroomLucky(effectivePrices, goldPerWon).ev, days: pcroomDaysPerWeek(PCROOM_WEEKLY_MAX_HOURS) }).benefit;
   }, [effectivePrices, deferredCommonRate]);
   const [azenaOpen, setAzenaOpen] = useState(false);
   // 2부 구성으로 바뀐 뒤로는 팝업 카드(옛 구성) 대신 바로 아제나 페이지로 간다

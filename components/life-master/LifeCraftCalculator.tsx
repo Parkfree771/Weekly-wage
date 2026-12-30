@@ -5,26 +5,12 @@ import { Fragment, useState, useEffect } from 'react';
 import AdBanner from '@/components/ads/AdBanner';
 import useIsMobileViewport from '@/components/ads/useIsMobileViewport';
 import { fetchLatestPrices } from '@/lib/price-history-client';
-import { PRICE_BUNDLE_SIZE } from '@/data/priceItems';
+import { RECIPES, CRYSTAL, CRYSTAL_BUNDLE, SALE_FEE_PERCENT, type Recipe } from '@/lib/life-craft';
 import styles from './LifeCraftCalculator.module.css';
 
-// 제작법 (2부) - 생명의 결정 + 제작 비용 -> 결과물 10개. 게임 제작 창에서 확인한 값(docs/season3-patchnote-2026-12-23/img/38).
-// goldCost 는 비용 감소가 없을 때의 값이다. 게임 화면은 17% 감소 상태(431 · 1,494 · 498골드)였고
-// 520 · 1,800 · 600 에 0.83 을 곱해 내림하면 그 값이 나온다.
-// 화면도 그 창의 순서를 따른다: 위에 결과물, 그 아래 한 줄에 생명의 결정과 제작 비용이 나란히,
+// 제작법(RECIPES)은 lib/life-craft.ts — 아르케의 축복 가치 계산과 같이 쓴다.
+// 화면은 게임 제작 창의 순서를 따른다: 위에 결과물, 그 아래 한 줄에 생명의 결정과 제작 비용이 나란히,
 // 맨 아래 결과 칸에 총 제작 개수 · 총 판매 금액 · 순익.
-interface Recipe { id: string; name: string; icon: string; crystal: number; goldCost: number; output: number; }
-const RECIPES: Recipe[] = [
-  { id: '66420015', name: '루멘테르 융화 재료', icon: '/growth/fusion.png', crystal: 120, goldCost: 520, output: 10 },
-  { id: '66420003', name: '보구 마력핵', icon: '/growth/core_relic.png', crystal: 900, goldCost: 1800, output: 10 },
-  { id: '66420001', name: '장신구 마력핵', icon: '/growth/core_acc.png', crystal: 300, goldCost: 600, output: 10 },
-];
-
-// 재료 정보 - 시세는 묶음(PRICE_BUNDLE_SIZE) 기준 가격
-const CRYSTAL = { id: '6899001', name: '생명의 결정', icon: '/life-crystal.png' };
-const CRYSTAL_BUNDLE = PRICE_BUNDLE_SIZE[CRYSTAL.id];
-
-const SALE_FEE_PERCENT = 5;
 
 // 시세는 거래소의 현재 최저가를 쓴다 — 들어올 때 한 번 받고, 시세 갱신 버튼으로 다시 받는다(5분에 한 번).
 // 수집 시세(latest, 당일 거래 평균가)는 가격이 급하게 움직이는 날 실제와 수십 % 벌어져서 손익 계산에 맞지 않는다.
