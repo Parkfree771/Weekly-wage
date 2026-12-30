@@ -139,7 +139,7 @@ export const PCROOM_TOTAL: TierDef[] = [
     { key: 't100-engraving', name: '유물 전투 각인서 선택 주머니', icon: '/engraving-box.webp', qty: 2, ...engravingSelect },
     { key: 't100-card', name: '도약의 전설 카드 선택 팩 III', icon: '/legendary-cardpack2.webp', qty: 1, ...CARD },
     // 아바타 — 현금 20,000원어치로 가정한다 (2026-12-29)
-    { key: 't100-avatar', name: '언더보스 아바타 선택 상자', icon: '/pcroom-avatar-box.png?v=2', qty: 1, unit: (c) => PCROOM_AVATAR_WON * c.goldPerWon, basis: () => `현금 ${PCROOM_AVATAR_WON.toLocaleString('ko-KR')}원으로 가정` },
+    { key: 't100-avatar', name: '언더보스 아바타 선택 상자', icon: '/pcroom-avatar-box.webp', qty: 1, unit: (c) => PCROOM_AVATAR_WON * c.goldPerWon, basis: () => `현금 ${PCROOM_AVATAR_WON.toLocaleString('ko-KR')}원으로 가정` },
   ] },
 ];
 

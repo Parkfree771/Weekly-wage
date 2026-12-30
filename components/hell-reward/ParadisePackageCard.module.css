@@ -1,0 +1,276 @@
+/* 지옥 보상 목록 끝 칸의 낙원 패키지 카드.
+   보상 타일과 같은 칸 크기 · 같은 모서리지만 생김새는 일부러 다르게 짠다 —
+   채운 머리 띠(보상 타일에는 없다) + 작은 구성품 줄 + 라벨·값 계산 줄(패키지 갤러리 카드의 문법). */
+
+a.card {
+  --pkg-up: #2a8f5a;
+  --pkg-down: #c0453c;
+  --pkg-lift-up: 0.055em 0.055em 0 rgba(15, 76, 45, 0.3);
+  --pkg-lift-down: 0.055em 0.055em 0 rgba(110, 26, 20, 0.3);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--card-bg);
+  border: 1.5px solid var(--primary-fill);
+  border-radius: 12px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  box-shadow:
+    0 3px 8px -2px rgba(var(--brand-rgb), 0.26),
+    0 6px 14px -5px rgba(var(--brand-rgb), 0.13);
+}
+
+[data-theme="dark"] a.card {
+  --pkg-up: #4ade80;
+  --pkg-down: #f87171;
+  --pkg-lift-up: 0.055em 0.055em 0 rgba(0, 0, 0, 0.5);
+  --pkg-lift-down: 0.055em 0.055em 0 rgba(0, 0, 0, 0.5);
+}
+
+a.card:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.card:hover .headArrow {
+  opacity: 1;
+}
+
+/* ─── 머리 띠 — 포인트색으로 채운 한 줄: 제목 · 이동 화살표 ─── */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--primary-fill);
+  color: var(--on-primary);
+  min-width: 0;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headArrow {
+  flex-shrink: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.65;
+}
+
+/* ─── 본문 — 구성품 줄 위, 계산 줄 아래 ─── */
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem 0.75rem;
+  min-width: 0;
+}
+
+/* 구성품 — 보상 타일의 큰 그림 칸(72px)과 달리 작은 칸을 왼쪽부터 늘어놓는다 */
+.items {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.item {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.itemImg {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.itemText {
+  padding: 0 3px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-secondary);
+  text-align: center;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: keep-all;
+}
+
+.itemQty {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 1.6em;
+  padding: 0.1rem 0.26rem;
+  border-radius: 999px;
+  background: var(--primary-fill);
+  color: var(--on-primary);
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.itemMore {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+/* 계산 줄 — 왼쪽 라벨, 오른쪽 값. 이득률 줄만 실선으로 갈라 크게 세운다 */
+.rows {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.rowLabel {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.rowValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.rowGold {
+  color: var(--gold-text);
+}
+
+.rowIcon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.rowKey {
+  margin-top: 0.25rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.benefit {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.benefitUp {
+  color: var(--pkg-up);
+  text-shadow: var(--pkg-lift-up);
+}
+
+.benefitDown {
+  color: var(--pkg-down);
+  text-shadow: var(--pkg-lift-down);
+}
+
+/* 숫자 서체 — 페이지의 골드 숫자와 같은 Outfit 스택 */
+.rowValue,
+.itemQty,
+.itemMore,
+.benefit {
+  font-family: var(--font-num), var(--font-mono), 'Noto Sans KR', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* 한 줄에 하나 — 머리 띠 아래를 좌우로 가른다: 왼쪽 구성품, 오른쪽 계산 줄 */
+@media (max-width: 768px) {
+  .body {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.65rem 0.8rem 0.7rem;
+  }
+
+  .items {
+    flex-shrink: 0;
+  }
+
+  .rows {
+    flex: 1;
+    margin-top: 0;
+  }
+
+  .benefit {
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .body {
+    gap: 0.7rem;
+    padding: 0.6rem 0.65rem 0.65rem;
+  }
+
+  .items {
+    gap: 0.4rem;
+  }
+
+  .item {
+    width: 38px;
+    height: 38px;
+  }
+
+  .itemImg {
+    width: 33px;
+    height: 33px;
+  }
+
+  .rowLabel {
+    font-size: 0.72rem;
+  }
+
+  .rowValue {
+    font-size: 0.88rem;
+  }
+
+  .benefit {
+    font-size: 1.2rem;
+  }
+}

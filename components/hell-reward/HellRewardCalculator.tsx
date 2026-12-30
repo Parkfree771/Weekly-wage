@@ -8,6 +8,8 @@ import dStyles from './HellRewardDetail.module.css';
 import { fetchLatestPrices } from '@/lib/price-history-client';
 import { useNoPeon } from '@/components/package/useNoPeon';
 import PeonBadge from '@/components/package/PeonBadge';
+import ParadisePackageCard from './ParadisePackageCard';
+import type { PackagePost } from '@/types/package';
 import {
   ENGRAVING_IDS,
   TOTAL_ENGRAVINGS,
@@ -199,7 +201,11 @@ const DISPLAY_NAMES: Record<string, string> = {
 // 표는 lib/hell-reward-calc 의 HELL_GRADES · *_S5. 시즌4까지의 1730/1750 표는 lib 에 남아 있다(패키지 티켓 평가용).
 
 // initialPrices — 서버(ISR)가 미리 읽은 시세. 있으면 첫 화면(과 HTML)에 보상 목록이 바로 그려진다
-export default function HellRewardCalculator({ initialPrices }: { initialPrices?: Record<string, number> }) {
+// paradisePackage — 판매 중인 낙원 패키지 글(서버가 읽어 넘긴다). 있으면 보상 목록 끝 칸에 카드로 선다
+export default function HellRewardCalculator({ initialPrices, paradisePackage }: {
+  initialPrices?: Record<string, number>;
+  paradisePackage?: PackagePost | null;
+}) {
   const [mode, setMode] = useState<ModeType>('hell');
   const [selectedLevel, setSelectedLevel] = useState<HellGrade>(7);   // 기본 = 전투력 9,600 구간
   const [selectedTier, setSelectedTier] = useState<number>(6);
@@ -308,6 +314,12 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
   const detailAfterIdx = expandedIdx >= 0
     ? Math.min(Math.floor(expandedIdx / cols) * cols + cols - 1, sortedRewards.length - 1)
     : -1;
+
+  // 낙원 패키지 카드 — 보상 칸 다음 칸. 마지막 줄에 자리가 남으면 그 줄에 같이 서야 하므로
+  // 상세 띠보다 앞에 그리고, 마지막 줄이 꽉 찼으면(카드가 새 줄을 연다) 상세 띠 뒤에 그린다
+  const lastRewardIdx = sortedRewards.length - 1;
+  const packageSharesRow = sortedRewards.length % cols !== 0;
+  const packageCard = paradisePackage ? <ParadisePackageCard post={paradisePackage} prices={prices} /> : null;
 
   // 상자 기댓값 — 후보 목록에서 boxCount개가 뜨고 그중 최고를 고른다.
   // 제외·0골드 줄도 후보 자리는 그대로 두고 값만 0골드로 친다 (뜨는 확률은 안 바뀐다)
@@ -666,6 +678,7 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
                   )}
                 </div>
               </div>
+              {idx === lastRewardIdx && packageSharesRow && packageCard}
               {/* 상세 — 펼친 카드 자리를 옮기지 않고, 그 카드가 속한 줄이 끝나는 지점에
                   전체 폭 띠로 끼워 넣는다. 카드를 통째로 한 줄로 늘리면 뒤 카드들이 재배치되면서
                   화면이 통째로 움직였다. 머리(무엇 · 합계) 아래에 상자 보상 줄과 층 기본 보상 줄을 나란히 세운다 */}
@@ -758,6 +771,7 @@ export default function HellRewardCalculator({ initialPrices }: { initialPrices?
                     </div>
                   </div>
               ))}
+              {idx === lastRewardIdx && !packageSharesRow && packageCard}
               </Fragment>
             );
           })}

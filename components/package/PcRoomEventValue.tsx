@@ -13,10 +13,9 @@ import { fetchLatestPrices } from '@/lib/price-history-client';
 import { AZENA_DEFAULT_WON_PER_100_GOLD } from '@/lib/azena-blessing';
 import {
   PCROOM_TITLE, PCROOM_WEEKS, PCROOM_WEEKLY_MAX_HOURS, PCROOM_TOTAL_HOURS, PCROOM_DEFAULT_FEE, PCROOM_WEEK_RECORD_MAX,
-  PCROOM_LUCKY_PER_DAY, PCROOM_DEFAULT_SESSION_HOURS, PCROOM_DAILY_MAX_HOURS, pcroomDaysPerWeek, pcroomWeeksLeft, getPcroomValues, getPcroomLucky, simulatePcroom,
+  pcroomDaysPerWeek, pcroomWeeksLeft, getPcroomValues, getPcroomLucky, simulatePcroom,
   type PcroomTierValue, type PcroomItemValue,
 } from '@/lib/pcroom-event';
-import pkg from '@/app/package/package.module.css';
 import vp from './ValuePage.module.css';
 import p from './PcRoomEventValue.module.css';
 import DesktopBannerAd from '@/components/ads/DesktopBannerAd';
@@ -51,13 +50,20 @@ export default function PcRoomEventValue() {
   const [rateText, setRateText] = useState(() => String(AZENA_DEFAULT_WON_PER_100_GOLD));
   const [feeText, setFeeText] = useState(String(PCROOM_DEFAULT_FEE));
   const [hoursText, setHoursText] = useState(String(PCROOM_WEEKLY_MAX_HOURS));
-  const [weeks, setWeeks] = useState(PCROOM_WEEKS);
+  // 가는 주 — 1 ~ 10주차를 주차마다 켜고 끈다. 켠 주 수만큼 매주 같은 시간을 간다고 계산한다. 기본은 10주 전부(목록 타일과 같은 기준)
+  const [weekOn, setWeekOn] = useState<boolean[]>(() => Array(PCROOM_WEEKS).fill(true));
+  const weeks = weekOn.filter(Boolean).length;
+  // 이번 주가 몇 주차인지 — 지난 주차 · 이번 주 표시에 쓴다 (서버 렌더와 어긋나지 않게 마운트 뒤에 오늘 날짜로 맞춘다)
+  const [curWeek, setCurWeek] = useState(0);
   const [doneText, setDoneText] = useState('');
-  // 한 번 갈 때 있는 시간 — 행운 상자는 간 날마다 3개(하루 상한)라, 가는 날 수 = 주당 시간 ÷ 이 값(올림)
-  const [session, setSession] = useState(PCROOM_DEFAULT_SESSION_HOURS);
+  // 한 주에 PC방에 가는 날 수 — 행운 상자는 하루 1시간을 채우면 3개(하루 최대)라 가는 날 수가 개수를 정한다.
+  // 기본은 목록 타일과 같은 값(주 10시간 → 주 2일)
+  const [daysPick, setDaysPick] = useState(() => pcroomDaysPerWeek(PCROOM_WEEKLY_MAX_HOURS));
   // 보상 가치 직접 입력 — 줄 key → 그 줄 전체 가치(골드). 비우면 시세 값으로 돌아간다
   const [edits, setEdits] = useState<Record<string, string>>({});
   // 눌러서 보고 있는 아이콘 (주간 · 누적 따로)
+  // 행운 상자 목록(23종) — 접어 두고, 상자 줄을 누르면 펼친다
+  const [luckyOpen, setLuckyOpen] = useState(false);
   const [picked, setPicked] = useState<{ weekly: string | null; total: string | null; lucky: string | null }>({ weekly: null, total: null, lucky: null });
 
   useEffect(() => {
@@ -66,8 +72,7 @@ export default function PcRoomEventValue() {
       .then((res) => { if (alive) setPrices(res as Record<string, number>); })
       .catch(() => {})
       .finally(() => { if (alive) setLoaded(true); });
-    // 남은 주 수는 오늘 날짜로 맞춘다 (서버 렌더와 어긋나지 않게 마운트 뒤에)
-    setWeeks(pcroomWeeksLeft());
+    setCurWeek(PCROOM_WEEKS - pcroomWeeksLeft() + 1);
     return () => { alive = false; };
   }, []);
 
@@ -81,7 +86,9 @@ export default function PcRoomEventValue() {
     setHoursText(clean === '' ? '' : String(Math.min(PCROOM_WEEK_RECORD_MAX, Number(clean))));
   };
   const done = Math.min(PCROOM_TOTAL_HOURS, Number(doneText) || 0);
-  const days = pcroomDaysPerWeek(hours, session);
+  // 하루에 1시간은 채워야 상자를 받는다 — 가는 날 수는 그 주에 채우는 시간을 넘을 수 없다
+  const daysFor = (h: number) => Math.max(0, Math.min(7, daysPick, Math.floor(h)));
+  const days = daysFor(hours);
 
   const values = useMemo(() => getPcroomValues(prices, goldPerWon, edits), [prices, goldPerWon, edits]);
   // 행운 상자 — 1개 기댓값. 가는 날마다 3개씩 받는다
@@ -89,9 +96,30 @@ export default function PcRoomEventValue() {
   const plan = useMemo(() => simulatePcroom(values, hours, weeks, done, fee, goldPerWon, { ev: lucky.ev, days }), [values, hours, weeks, done, fee, goldPerWon, lucky.ev, days]);
   // 주당 시간별 효율 — 막대 눈금 위에 작게 적는다
   const byHours = useMemo(
-    () => Object.fromEntries([2, 4, 6, 8, 10].map((h) => [h, simulatePcroom(values, h, weeks, done, fee, goldPerWon, { ev: lucky.ev, days: pcroomDaysPerWeek(h, session) }).benefit])) as Record<number, number | null>,
-    [values, weeks, done, fee, goldPerWon, lucky.ev, session],
+    () => Object.fromEntries([2, 4, 6, 8, 10].map((h) => [h, simulatePcroom(values, h, weeks, done, fee, goldPerWon, { ev: lucky.ev, days: Math.max(0, Math.min(7, daysPick, h)) }).benefit])) as Record<number, number | null>,
+    [values, weeks, done, fee, goldPerWon, lucky.ev, daysPick],
   );
+
+  // 최대 효율 — 주당 시간(1 ~ 70) · 가는 주 수(1 ~ 10)를 전부 돌려 효율이 가장 높은 조합. 가는 날은 그 시간으로 갈 수 있는 최대(하루 1시간씩, 최대 7일)
+  const best = useMemo(() => {
+    let top: { hours: number; weeks: number; days: number; benefit: number } | null = null;
+    for (let w = 1; w <= PCROOM_WEEKS; w++) {
+      for (let h = 1; h <= PCROOM_WEEK_RECORD_MAX; h++) {
+        const d = Math.min(7, h);
+        const b = simulatePcroom(values, h, w, done, fee, goldPerWon, { ev: lucky.ev, days: d }).benefit;
+        if (b != null && (top == null || b > top.benefit + 1e-9)) top = { hours: h, weeks: w, days: d, benefit: b };
+      }
+    }
+    return top;
+  }, [values, done, fee, goldPerWon, lucky.ev]);
+  const isBest = best != null && plan.benefit != null && plan.benefit >= best.benefit - 1e-6;
+  const applyBest = () => {
+    if (!best) return;
+    setHoursText(String(best.hours));
+    setDaysPick(best.days);
+    // 주 수가 10보다 적으면 뒤쪽(남은) 주차부터 켠다
+    setWeekOn(Array.from({ length: PCROOM_WEEKS }, (_, i) => i >= PCROOM_WEEKS - best.weeks));
+  };
 
   const pct = (b: number | null) => (b == null || !loaded ? '-' : `${b >= 0 ? '+' : ''}${b.toFixed(0)}%`);
   const tone = (b: number | null) => (b == null || !loaded ? '' : b >= 0 ? vp.up : vp.down);
@@ -103,7 +131,7 @@ export default function PcRoomEventValue() {
       <span className={`${p.inspectArt} ${it.key === 't100-avatar' ? p.inspectArtBig : ''}`}>
         {it.icon ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={it.icon} alt="" />
+          <img loading="lazy" decoding="async" src={it.icon} alt="" />
         ) : <i aria-hidden="true">?</i>}
       </span>
       <div className={p.inspectBody}>
@@ -193,7 +221,7 @@ export default function PcRoomEventValue() {
                 >
                   {it.icon ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={it.icon} alt="" />
+                    <img loading="lazy" decoding="async" src={it.icon} alt="" />
                   ) : <i aria-hidden="true">?</i>}
                   <span>{qtyText(it.qty * it.per * mult)}</span>
                 </button>
@@ -221,67 +249,135 @@ export default function PcRoomEventValue() {
       <div className={vp.page}>
         <Link href="/package" className={vp.back}>‹ 패키지 효율</Link>
 
-        {/* 맨 위 — 아바타 상자 그림 + 제목 + 결과(주간 보상 전부 + 누적 보상 전부를 합쳐 낸 요금과 견준다) */}
-        <header className={vp.hero}>
+        {/* 맨 위 — 그림 + 제목 + 계산표(받는 보상 세 줄 → 합계 → 요금) + 효율. 효율 = (보상 − 요금) ÷ 요금 */}
+        <header className={`${vp.hero} ${p.top}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/pcroom-avatar-box.png?v=2" alt="" className={vp.heroArt} />
-          <div className={vp.heroText}>
+          <img src="/pcroom-avatar-box.webp" alt="" className={vp.heroArt} />
+          <div className={`${vp.heroText} ${p.topText}`}>
             <h1 className={vp.heroTitle}>{PCROOM_TITLE}</h1>
-            <div className={p.sum}>
-              <span>주간 {weeks}주 <Gold value={plan.weeklyGold} /></span>
-              <i>+</i>
-              <span>누적 {fmt(plan.endTotal)}시간 <Gold value={plan.totalGold} /></span>
-              <i>+</i>
-              <span>행운 상자 {fmt(plan.luckyBoxes)}개 <Gold value={plan.luckyGold} /></span>
-              <i>=</i>
-              <Gold value={plan.gold} className={vp.goldBig} />
-            </div>
-            <div className={p.sum}>
-              <span>{fmt(plan.hours)}시간 × {fmt(fee)}원 = <b>{fmt(plan.costWon)}원</b></span>
-              {goldPerWon > 0 && <Gold value={plan.costGold} />}
-            </div>
+            <dl className={p.calc}>
+              <div className={p.calcRow}>
+                <dt>주간 보상</dt>
+                <dd className={p.calcHow}>{weeks}주 <i>×</i> <Gold value={weeks > 0 ? plan.weeklyGold / weeks : 0} /></dd>
+                <dd className={p.calcGold}><Gold value={plan.weeklyGold} /></dd>
+              </div>
+              <div className={p.calcRow}>
+                <dt>누적 보상</dt>
+                <dd className={p.calcHow}>{fmt(plan.endTotal)}시간</dd>
+                <dd className={p.calcGold}><Gold value={plan.totalGold} /></dd>
+              </div>
+              <div className={p.calcRow}>
+                <dt>행운 상자</dt>
+                <dd className={p.calcHow}>{fmt(plan.luckyBoxes)}개 <i>×</i> <Gold value={lucky.ev} /></dd>
+                <dd className={p.calcGold}><Gold value={plan.luckyGold} /></dd>
+              </div>
+              <div className={`${p.calcRow} ${p.calcSum}`}>
+                <dt>보상</dt>
+                <dd className={p.calcHow} />
+                <dd className={p.calcGold}><Gold value={plan.gold} className={vp.goldBig} /></dd>
+              </div>
+              <div className={`${p.calcRow} ${p.calcCost}`}>
+                <dt>요금</dt>
+                <dd className={p.calcHow}>{fmt(plan.hours)}시간 <i>×</i> {fmt(fee)}원 <i>=</i> {fmt(plan.costWon)}원</dd>
+                <dd className={p.calcGold}>{goldPerWon > 0 && <Gold value={plan.costGold} />}</dd>
+              </div>
+            </dl>
           </div>
           <div className={vp.result}>
             <b className={`${vp.benefit} ${tone(plan.benefit)}`}>{pct(plan.benefit)}</b>
             {plan.wonPerHour != null && loaded && <span className={vp.resultRow}>1시간에 <b>{fmt(plan.wonPerHour)}원</b></span>}
+            {/* 최대 효율 — 지금 고른 것이 최대가 아니면 누르는 단추(누르면 그 조합으로 바뀐다), 최대면 표시만 */}
+            {best && loaded && (isBest ? (
+              <span className={`${p.best} ${p.bestOn}`}>최대 효율</span>
+            ) : (
+              <button type="button" className={p.best} onClick={applyBest} title="이 조합으로 바꾸기">
+                <span>최대 <b>{pct(best.benefit)}</b></span>
+                <small>주 {best.hours}시간 · {best.days}일 · {best.weeks}주</small>
+              </button>
+            ))}
           </div>
         </header>
 
-        {/* 기준 — 한 줄 */}
+        {/* 기준 — 같은 모양의 입력 칸 넷(이름 위 · 값 아래), 그 아래 같은 판 안에 행운 상자 한 줄 */}
         <section className={`${vp.panel} ${p.setup}`}>
-          <label className={`${p.set} ${p.setMain}`}>
-            <span>한 주에</span>
-            <input inputMode="numeric" value={hoursText} onChange={(e) => onHours(e.target.value)} aria-label="한 주에 채울 시간" /><i>시간</i>
-          </label>
-          <div className={p.set} title="행운 상자는 하루 3개가 상한이라, 한 번에 오래 있을수록 가는 날이 줄어 상자도 줄어든다">
-            <span>한 번에</span>
-            <button type="button" onClick={() => setSession((n) => Math.max(1, n - 1))} aria-label="한 번에 있는 시간 줄이기">−</button>
-            <b>{session}</b>
-            <button type="button" onClick={() => setSession((n) => Math.min(PCROOM_DAILY_MAX_HOURS, n + 1))} aria-label="한 번에 있는 시간 늘리기">+</button>
-            <i>시간 · 주 {days}일</i>
+          <div className={p.fields}>
+            <label className={p.field}>
+              <span>한 주에</span>
+              <span className={p.box}><input inputMode="numeric" value={hoursText} onChange={(e) => onHours(e.target.value)} aria-label="한 주에 채울 시간" /><i>시간</i></span>
+            </label>
+            <label className={p.field}>
+              <span>시간당 요금</span>
+              <span className={p.box}><input inputMode="numeric" value={feeText} onChange={(e) => setFeeText(onlyDigits(e.target.value))} aria-label="PC방 시간당 요금" /><i>원</i></span>
+            </label>
+            <label className={p.field}>
+              <span>이미 채운 누적</span>
+              <span className={p.box}><input inputMode="numeric" value={doneText} placeholder="0" onChange={(e) => setDoneText(onlyDigits(e.target.value))} aria-label="이미 채운 누적 시간" /><i>시간</i></span>
+            </label>
+            <label className={p.field}>
+              <span>환율</span>
+              <span className={`${p.box} ${p.boxRate}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img loading="lazy" decoding="async" src="/gold.webp" alt="골드" />
+                <em>100</em>
+                <em>:</em>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img loading="lazy" decoding="async" src="/royal.webp" alt="로얄 크리스탈" />
+                <input type="number" value={rateText} onChange={(e) => setRateText(e.target.value)} min={1} step="any" aria-label="100골드당 원화 환율" />
+              </span>
+            </label>
           </div>
-          <label className={p.set}>
-            <span>시간당 요금</span>
-            <input inputMode="numeric" value={feeText} onChange={(e) => setFeeText(onlyDigits(e.target.value))} aria-label="PC방 시간당 요금" /><i>원</i>
-          </label>
-          <div className={p.set}>
-            <span>남은 주</span>
-            <button type="button" onClick={() => setWeeks((w) => Math.max(1, w - 1))} aria-label="남은 주 줄이기">−</button>
-            <b>{weeks}</b>
-            <button type="button" onClick={() => setWeeks((w) => Math.min(PCROOM_WEEKS, w + 1))} aria-label="남은 주 늘리기">+</button>
-          </div>
-          <label className={p.set}>
-            <span>이미 채운 누적</span>
-            <input inputMode="numeric" value={doneText} placeholder="0" onChange={(e) => setDoneText(onlyDigits(e.target.value))} aria-label="이미 채운 누적 시간" /><i>시간</i>
-          </label>
-          <div className={`${pkg.resultRateInput} ${p.setRate}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img loading="lazy" decoding="async" src="/gold.webp" alt="골드" className={pkg.resultRateIcon} />
-            <span className={pkg.resultRateFixed}>100</span>
-            <span className={pkg.resultRateSep}>:</span>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img loading="lazy" decoding="async" src="/royal.webp" alt="로얄 크리스탈" className={pkg.resultRateIcon} />
-            <input type="number" className={pkg.resultRateNumber} value={rateText} onChange={(e) => setRateText(e.target.value)} min={1} step="any" aria-label="100골드당 원화 환율" />
+          {/* 행운 상자 — 그림 · 이름 · 1개 기댓값(누르면 23종 목록이 펼쳐진다) | 주 며칠(1 ~ 7) | 합계 · 개수.
+              하루 1시간을 채우면 3개(하루 최대)라 가는 날 수가 개수를 정한다 */}
+          <div className={p.lucky}>
+            <div className={p.luckyRow}>
+              <button type="button" className={p.luckyHead} onClick={() => setLuckyOpen((v) => !v)} aria-expanded={luckyOpen} aria-label={`행운 상자 목록 ${luckyOpen ? '접기' : '펼치기'}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/pcroom-lucky-box.webp" alt="" className={p.luckyArt} />
+                <span className={p.luckyText}>
+                  <b>행운 상자<i className={`${p.luckyCaret} ${luckyOpen ? p.luckyCaretOpen : ''}`} aria-hidden="true" /></b>
+                  <span className={p.luckyLine}>1개 <Gold value={lucky.ev} /></span>
+                </span>
+              </button>
+              <div className={p.luckyDays}>
+                <span>주 며칠</span>
+                <div className={p.pickBtns} role="group" aria-label="한 주에 PC방에 가는 날 수">
+                  {Array.from({ length: 7 }, (_, i) => i + 1).map((n) => (
+                    <button key={n} type="button" className={days === n ? p.pickOn : ''} aria-pressed={days === n} aria-label={`주 ${n}일`} disabled={n > Math.floor(hours)} onClick={() => setDaysPick(n)}>{n}</button>
+                  ))}
+                </div>
+              </div>
+              <div className={p.luckyEnd}>
+                <Gold value={plan.luckyGold} className={p.laneGold} />
+                <span className={p.luckyCount}>{fmt(plan.luckyBoxes)}개</span>
+              </div>
+            </div>
+            {luckyOpen && <div className={p.luckyBody}>
+            <div className={p.luckyGrid}>
+              {lucky.items.map((it) => (
+                <div key={it.key} className={`${p.item} ${it.value > 0 ? '' : p.itemRest}`}>
+                  <button
+                    type="button"
+                    className={`${p.icon} ${shownLucky?.key === it.key ? p.iconPicked : ''} ${it.known ? '' : p.iconUnknown}`}
+                    title={`${it.name} x ${qtyText(it.qty * it.per)} · ${pText(it.p)}`}
+                    aria-label={`${it.name} ${it.qty}개, 확률 ${pText(it.p)}`}
+                    aria-pressed={shownLucky?.key === it.key}
+                    onClick={() => setPicked((prev) => ({ ...prev, lucky: prev.lucky === it.key ? null : it.key }))}
+                  >
+                    {it.icon ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img loading="lazy" decoding="async" src={it.icon} alt="" />
+                    ) : <i aria-hidden="true">?</i>}
+                    <span>{qtyText(it.qty * it.per)}</span>
+                  </button>
+                  <span className={p.luckyP}>{pText(it.p)}</span>
+                  {it.value > 0
+                    ? <Gold value={it.value} className={p.itemGold} />
+                    : <span className={p.itemNone}>{it.known ? '0' : '가치 모름'}</span>}
+                </div>
+              ))}
+            </div>
+            {shownLucky && inspector(shownLucky, 1)}
+            </div>}
           </div>
         </section>
 
@@ -291,6 +387,27 @@ export default function PcRoomEventValue() {
             <h2>주간</h2>
             <span className={p.laneNote}>× {weeks}주</span>
             <Gold value={plan.weeklyGold} className={p.laneGold} />
+          </div>
+          {/* 주차 줄 — 1 ~ 10주차. 누르면 그 주를 켜고 끈다(켠 주 = 채운 색, 끈 주 = 옅은 색). 이번 주차는 아래에 점 하나 */}
+          <div className={p.weeks}>
+            <div className={p.weekChips} role="group" aria-label="PC방에 가는 주차">
+              {weekOn.map((on, i) => {
+                const n = i + 1;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`${on ? p.weekOn : ''} ${n === curWeek ? p.weekNow : ''}`}
+                    aria-pressed={on}
+                    aria-label={`${n}주차${n === curWeek ? ' (이번 주)' : n < curWeek ? ' (지남)' : ''}`}
+                    title={`${n}주차${n === curWeek ? ' · 이번 주' : n < curWeek ? ' · 지남' : ''}`}
+                    onClick={() => setWeekOn((prev) => prev.map((v, k) => (k === i ? !v : v)))}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <ul className={p.stops}>
             {values.weekly.map((t) => cluster('weekly', t, hours >= t.hours, shownWeekly, {
@@ -321,45 +438,6 @@ export default function PcRoomEventValue() {
               });
             })}
           </ul>
-        </section>
-
-        {/* 행운 상자 — 간 날마다 3개. 23종 중 하나가 확률대로 나온다: 그림 아래에 확률 · 그 줄의 가치. 누르면 값의 근거와 직접 입력 */}
-        <section className={`${vp.panel} ${p.lane}`}>
-          <div className={p.laneHead}>
-            <h2>행운 상자</h2>
-            <span className={p.laneNote}>하루 {PCROOM_LUCKY_PER_DAY}개 × 주 {days}일 × {weeks}주 = {fmt(plan.luckyBoxes)}개</span>
-            <Gold value={plan.luckyGold} className={p.laneGold} />
-          </div>
-          <div className={p.luckyEv}>
-            <span>1개 기댓값</span>
-            <Gold value={lucky.ev} />
-            <small>하루 {PCROOM_LUCKY_PER_DAY}개가 상한 · 주 {fmt(hours)}시간을 한 번에 {session}시간씩 = 주 {days}일</small>
-          </div>
-          <div className={p.luckyGrid}>
-            {lucky.items.map((it) => (
-              <div key={it.key} className={`${p.item} ${it.value > 0 ? '' : p.itemRest}`}>
-                <button
-                  type="button"
-                  className={`${p.icon} ${shownLucky?.key === it.key ? p.iconPicked : ''} ${it.known ? '' : p.iconUnknown}`}
-                  title={`${it.name} x ${qtyText(it.qty * it.per)} · ${pText(it.p)}`}
-                  aria-label={`${it.name} ${it.qty}개, 확률 ${pText(it.p)}`}
-                  aria-pressed={shownLucky?.key === it.key}
-                  onClick={() => setPicked((prev) => ({ ...prev, lucky: prev.lucky === it.key ? null : it.key }))}
-                >
-                  {it.icon ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={it.icon} alt="" />
-                  ) : <i aria-hidden="true">?</i>}
-                  <span>{qtyText(it.qty * it.per)}</span>
-                </button>
-                <span className={p.luckyP}>{pText(it.p)}</span>
-                {it.value > 0
-                  ? <Gold value={it.value} className={p.itemGold} />
-                  : <span className={p.itemNone}>{it.known ? '0' : '가치 모름'}</span>}
-              </div>
-            ))}
-          </div>
-          {shownLucky && inspector(shownLucky, 1)}
         </section>
 
         {/* 가로로 긴 광고 — 맨 아래. 넓은 화면 728×90, 모바일 320×100 (2026-12-29) */}

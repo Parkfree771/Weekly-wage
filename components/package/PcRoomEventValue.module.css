@@ -1,45 +1,86 @@
 /* PC방 접속 이벤트 효율 — 다섯 칸 게이지 두 줄(주간 · 누적). 공통 틀은 ValuePage.module.css */
 
-/* ── 맨 위 합계 줄 ── */
-.sum { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2rem 0.5rem; font-size: 0.84rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.sum > span { display: inline-flex; align-items: baseline; gap: 0.35rem; white-space: nowrap; }
-.sum i { font-style: normal; color: var(--text-muted); }
-.sum b { font-family: var(--font-num), sans-serif; font-weight: 800; color: var(--text-primary); }
-
-/* ── 기준 한 줄 ── */
-.setup { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.4rem; padding: 0.7rem 1rem; }
-.set { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
-.set > span { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
-.set input {
-  width: 78px; height: 36px; padding: 0 0.5rem; border: 1.5px solid var(--border-color); border-radius: 9px;
-  background: var(--bg-secondary); color: var(--text-primary); text-align: right;
-  font-family: var(--font-num), sans-serif; font-size: 0.98rem; font-weight: 800; font-variant-numeric: tabular-nums;
+/* ── 맨 위 계산표 — 이름 | 어떻게 나온 값인지 | 골드. 보상 세 줄 → 합계 → 요금 ── */
+.calc { display: flex; flex-direction: column; margin: 0; max-width: 520px; }
+.calcRow { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; min-height: 30px; }
+.calcRow dt { font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.calcRow dd { margin: 0; }
+.calcHow { display: flex; align-items: center; flex-wrap: wrap; gap: 0.1rem 0.35rem; min-width: 0; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.calcHow i { font-style: normal; }
+.calcHow > span { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
+.calcHow > span img { width: 14px; height: 14px; opacity: 0.8; }
+.calcGold { justify-self: end; font-size: 0.98rem; }
+.calcSum { margin-top: 0.3rem; padding-top: 0.4rem; border-top: 1px solid var(--border-color); min-height: 40px; }
+.calcSum dt { font-size: 0.92rem; font-weight: 800; color: var(--text-primary); }
+.calcCost .calcGold > span { color: var(--text-secondary); }
+/* 최대 효율 — 누르면 그 조합으로 바뀐다. 지금이 최대면 표시만 */
+.best {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-top: 0.2rem; padding: 0.4rem 0.75rem; border: 1px solid var(--border-color); border-radius: 10px;
+  background: var(--bg-secondary); color: var(--text-secondary); font: inherit; font-size: 0.8rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+  transition: border-color 0.15s; -webkit-tap-highlight-color: transparent;
 }
-.set input:focus { outline: none; border-color: var(--primary-fill); }
-.set i { font-style: normal; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
-.set button { width: 32px; height: 32px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-secondary); color: var(--text-primary); font-size: 1.05rem; font-weight: 700; line-height: 1; cursor: pointer; }
-.set b { min-width: 26px; text-align: center; font-family: var(--font-num), sans-serif; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); }
-.setRate { margin-left: auto; }
-/* 주당 시간 — 기준 줄에서 가장 먼저, 조금 크게 */
-.setMain > span { font-size: 0.92rem; font-weight: 800; color: var(--text-primary); }
-.setMain input { width: 64px; height: 40px; border-color: var(--primary-fill); background: var(--card-bg); text-align: center; font-size: 1.2rem; }
+button.best:hover { border-color: var(--primary-fill); }
+.best b { font-family: var(--font-num), sans-serif; font-size: 1rem; font-weight: 800; color: #16a34a; font-variant-numeric: tabular-nums; }
+.best small { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bestOn { border-color: transparent; background: none; padding: 0; color: #16a34a; cursor: default; }
+
+/* ── 기준 — 같은 모양의 입력 칸 넷(이름 위 · 값 아래) + 같은 판 안의 행운 상자 ── */
+.setup { padding: 0; }
+.fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; padding: 0.9rem 1rem 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; margin: 0; }
+.field > span:first-child { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.box {
+  display: flex; align-items: center; gap: 0.4rem; height: 44px; padding: 0 0.8rem; border: 1.5px solid var(--border-color); border-radius: 10px;
+  background: var(--bg-secondary); transition: border-color 0.15s, background 0.15s;
+}
+.box:focus-within { border-color: var(--primary-fill); background: var(--card-bg); }
+.box input {
+  flex: 1 1 0; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; outline: none; color: var(--text-primary); text-align: right;
+  font-family: var(--font-num), sans-serif; font-size: 1.08rem; font-weight: 800; font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.box input::-webkit-inner-spin-button, .box input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.box input::placeholder { color: var(--text-muted); }
+.box i { flex-shrink: 0; font-style: normal; font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+/* 환율 — 골드 100 : 로얄 크리스탈 [값] */
+.boxRate img { width: 18px; height: 18px; flex-shrink: 0; object-fit: contain; }
+.boxRate input { text-align: left; }
+.boxRate em {flex-shrink: 0; font-family: var(--font-num), sans-serif; font-style: normal; font-size: 1rem; font-weight: 700; color: var(--text-secondary); }
+
+/* 숫자 단추 줄(주 며칠) — 고른 단추만 채운다 */
+.pickBtns { display: flex; gap: 4px; }
+.pickBtns button {
+  width: 40px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 9px; background: var(--bg-secondary); color: var(--text-muted);
+  font-family: var(--font-num), sans-serif; font-size: 0.98rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s; -webkit-tap-highlight-color: transparent;
+}
+.pickBtns button:hover:not(:disabled) { border-color: var(--primary-fill); color: var(--text-primary); }
+.pickBtns button:focus-visible { outline: 2px solid var(--primary-fill); outline-offset: 1px; }
+.pickBtns button:disabled { opacity: 0.35; cursor: default; }
+.pickBtns .pickOn, .pickBtns .pickOn:hover:not(:disabled) { border-color: var(--primary-fill); background: var(--primary-fill); color: var(--on-primary); }
 
 /* ── 막대 한 줄(주간 · 누적) ── */
 .lane { padding: 1rem 1rem 0.9rem; }
 .laneHead { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; }
 .laneHead h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
-.hoursBox { display: flex; align-items: center; gap: 0.3rem; margin: 0; }
-.hoursBox input {
-  width: 58px; height: 38px; padding: 0 0.4rem; border: 1.5px solid var(--primary-fill); border-radius: 10px;
-  background: var(--card-bg); color: var(--text-primary); text-align: center;
-  font-family: var(--font-num), sans-serif; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums;
-}
-.hoursBox input:focus { outline: none; box-shadow: inset 0 0 0 1px var(--primary-fill); }
-.hoursBox i, .laneNote { font-style: normal; font-size: 0.86rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.laneNote { font-style: normal; font-size: 0.86rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
 .laneBig { font-family: var(--font-num), sans-serif; font-size: 1.35rem; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .laneBig small { font-family: inherit; font-size: 0.84rem; font-weight: 700; color: var(--text-muted); }
 .laneGold { margin-left: auto; font-size: 1.1rem; }
 .laneGold img { width: 19px; height: 19px; }
+
+/* ── 주차 줄(주간 보상 위) — 1 ~ 10 숫자 단추. 켠 주 = 채운 색, 끈 주 = 옅은 색. 이번 주차는 아래에 점 하나 ── */
+.weeks { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; }
+.weekChips { display: grid; flex: 1 1 0; min-width: 0; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+.weekChips button {
+  position: relative; min-width: 0; height: 38px; padding: 0; border: 1px solid transparent; border-radius: 9px; background: var(--bg-secondary); color: var(--text-muted);
+  font-family: var(--font-num), sans-serif; font-size: 1rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s; -webkit-tap-highlight-color: transparent;
+}
+.weekChips button:hover { border-color: var(--primary-fill); }
+.weekChips button:focus-visible { outline: 2px solid var(--primary-fill); outline-offset: 1px; }
+.weekChips .weekOn { border-color: var(--primary-fill); background: var(--primary-fill); color: var(--on-primary); }
+.weekChips .weekNow::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 
 /* ── 다섯 칸 게이지 — 칸마다 위에 게이지 토막, 아래에 그 구간 보상 ── */
 .stops { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; align-items: start; }
@@ -151,22 +192,28 @@ button.stopTop:hover .stopHead b { text-decoration: underline; }
    맨 위: 합계 식을 한 줄에 하나씩 / 기준: 두 칸 격자(이름 위 · 입력 아래) /
    구간 칸: 한 줄에 하나, 칸 안은 위에서 아래로 — 게이지 → 시간 · 효율 · 골드 한 줄 → 아이콘 줄(가운데) → 펼친 내용 */
 @media (max-width: 760px) {
-  /* 맨 위 합계 — + · = 기호를 빼고 줄마다 하나씩, 합계는 마지막 줄에 크게 */
-  .sum { flex-direction: column; align-items: flex-start; gap: 0.25rem; font-size: 0.82rem; }
-  .sum > i { display: none; }
+  /* 맨 위 — 계산표는 그림 옆에 끼우지 않고 판 폭을 통째로 쓴다. '어떻게'는 이름 아래 줄로 */
+  .top .topText { display: contents; }
+  .top .topText > h1 { align-self: center; }
+  .calc { grid-column: 1 / -1; max-width: none; }
+  .calcRow { grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.6rem; min-height: 0; padding: 0.3rem 0; }
+  .calcRow dt { grid-column: 1; grid-row: 1; }
+  .calcHow { grid-column: 1; grid-row: 2; font-size: 0.76rem; }
+  .calcHow:empty { display: none; }
+  .calcGold { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .calcSum { margin-top: 0.2rem; padding-top: 0.5rem; }
+  .best { align-items: flex-start; }
 
-  /* 기준 — 두 칸 격자. 이름은 위, 입력은 아래에 칸 폭 가득 */
-  .setup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 0.7rem; padding: 0.85rem 0.8rem; }
-  .set { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 0.4rem; }
-  .set > span { grid-column: 1 / -1; font-size: 0.76rem; }
-  .set input, .setMain input { width: 100%; height: 40px; text-align: center; font-size: 1.05rem; }
-  /* 남은 주 — [−] 숫자 [+] 한 줄 */
-  div.set { grid-template-columns: 40px minmax(0, 1fr) 40px; }
-  .set button { width: 40px; height: 40px; }
-  .setRate { grid-column: 1 / -1; margin-left: 0; justify-content: center; }
+  /* 기준 — 두 칸 격자 */
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 0.6rem; padding: 0.85rem 0.8rem 0.9rem; }
+  /* 주차 — 한 줄에 5칸 */
+  .weekChips { flex: none; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .weekChips button { height: 42px; border-radius: 10px; font-size: 1.05rem; }
 
   .lane { padding: 0.9rem 0.7rem 0.8rem; }
   .laneHead { flex-wrap: wrap; gap: 0.3rem 0.5rem; margin-bottom: 0.8rem; }
+  /* 긴 설명(하루 3개 × 주 N일 × N주 = N개)은 줄을 바꿀 수 있게 — 한 줄 고정이면 판 밖으로 밀려 나간다 */
+  .laneNote { min-width: 0; font-size: 0.8rem; white-space: normal; word-break: keep-all; }
 
   /* 구간 칸 — 한 줄에 하나 */
   .stops, .stopsTotal { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -174,6 +221,10 @@ button.stopTop:hover .stopHead b { text-decoration: underline; }
   .seg, .stopsTotal .seg { height: 8px; }
   /* 시간 · 효율 · 골드를 한 줄로 — 왼쪽 시간, 그 옆 효율(받음), 오른쪽 끝 골드 */
   .stopHead { flex-direction: row; align-items: baseline; gap: 0.5rem; padding: 0 0.8rem; }
+  /* 주간 칸의 머리는 누르는 단추다(그 시간으로 바뀐다) — 손가락 자리를 넉넉히, 눌렀을 때 반응 */
+  button.stopTop { gap: 0.7rem; padding-bottom: 0.15rem; -webkit-tap-highlight-color: transparent; }
+  button.stopTop:active .stopHead { opacity: 0.6; }
+  button.stopTop:hover .stopHead b { text-decoration: none; }
   .stopHead b, .stopsTotal .stopHead b { font-size: 1.05rem; }
   .stopHead em, .stopsTotal .stopHead em { font-size: 0.95rem; }
   .stopHead > span, .stopsTotal .stopHead > span { margin-left: auto; font-size: 0.95rem; }
@@ -183,6 +234,11 @@ button.stopTop:hover .stopHead b { text-decoration: underline; }
   .icons, .stopsTotal .icons { align-items: center; gap: 12px; padding: 0 0.5rem; }
   .iconRow, .stopsTotal .iconRow { justify-content: center; flex-wrap: wrap; gap: 12px 6px; }
   .item { width: 76px; gap: 6px; }
+  /* 100시간 칸 — 넓은 화면용 줄 나눔(한 줄 8개)이 좁은 화면에서 3 + 3 + 2 로 다시 꺾여 줄마다 개수가 달랐다.
+     줄 묶음을 풀고 한 묶음으로 가운데 정렬해 흘린다 */
+  .stopWide .icons { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px 6px; }
+  .stopWide .iconRow { display: contents; }
+  .icon { -webkit-tap-highlight-color: transparent; }
   .icon, .stopsTotal .icon { width: 56px; height: 56px; border-radius: 12px; }
   .icon img, .stopsTotal .icon img { width: 48px; height: 48px; border-radius: 9px; }
   .icon > span, .stopsTotal .icon > span { right: -4px; bottom: -4px; font-size: 0.72rem; padding: 0 5px; border-radius: 6px; }
@@ -207,12 +263,45 @@ button.stopTop:hover .stopHead b { text-decoration: underline; }
   .formulaTotal, .stopsTotal .formulaTotal { font-size: 1.1rem; }
   .basis, .stopsTotal .basis { font-size: 0.76rem; }
   .inspectValue, .stopsTotal .inspectValue { justify-content: flex-start; align-self: stretch; }
+  .inspectValue input { width: 112px; height: 36px; font-size: 0.92rem; }
+  .inspectReset { padding: 0.45rem 0.8rem; font-size: 0.76rem; }
 }
 
-/* ── 행운 상자 줄 — 1개 기댓값 한 줄 + 23종 격자(그림 · 확률 · 가치) ── */
-.luckyEv { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.6rem; margin-bottom: 1rem; padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--bg-secondary); font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); }
-.luckyEv small { margin-left: auto; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+/* ── 행운 상자 — 한 줄: [그림 · 이름 · 1개 기댓값(누르면 23종 격자가 펼쳐진다)] [주 며칠 1 ~ 7] [합계 · 개수] ── */
+.lucky { border-top: 1px solid var(--border-color); }
+.luckyRow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(7rem, auto); grid-template-areas: 'head days end'; align-items: center; gap: 0.6rem 1.5rem; padding: 0.7rem 1rem; }
+.luckyHead {
+  grid-area: head; display: flex; align-items: center; gap: 0.9rem; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.luckyHead:focus-visible { outline: 2px solid var(--primary-fill); outline-offset: 3px; border-radius: 8px; }
+.luckyArt { width: 92px; height: 65px; flex-shrink: 0; object-fit: contain; }
+.luckyText { display: flex; min-width: 0; flex-direction: column; gap: 0.25rem; }
+.luckyText > b { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
+.luckyLine { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.84rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.luckyCaret { width: 8px; height: 8px; margin-bottom: 4px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: rotate(45deg); transition: transform 0.15s; }
+.luckyHead:hover .luckyCaret { border-color: var(--text-primary); }
+.luckyCaretOpen { margin-bottom: -4px; transform: rotate(225deg); }
+.luckyDays { grid-area: days; display: flex; align-items: center; gap: 0.7rem; }
+.luckyDays > span { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.luckyEnd { grid-area: end; display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; }
+.luckyEnd .laneGold { margin-left: 0; }
+.luckyCount { font-family: var(--font-num), sans-serif; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.luckyBody { padding: 1rem 1rem 0.9rem; border-top: 1px solid var(--border-color); }
 .luckyGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 16px 6px; justify-items: center; }
 .luckyGrid .item { gap: 4px; }
 .luckyP { font-family: var(--font-num), sans-serif; font-size: 0.76rem; font-weight: 800; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .luckyGrid + .inspect { margin-top: 1rem; }
+/* 좁은 화면 — 윗줄: 그림 · 이름 | 합계, 아랫줄: 주 며칠 단추(남는 폭을 고르게). 격자는 한 줄에 4칸 */
+@media (max-width: 760px) {
+  .luckyRow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'head end' 'days days'; gap: 0.7rem 0.6rem; padding: 0.75rem 0.8rem 0.85rem; }
+  .luckyHead { gap: 0.7rem; }
+  .luckyArt { width: 72px; height: 51px; }
+  .luckyDays { gap: 0.6rem; }
+  .luckyDays .pickBtns { display: grid; flex: 1 1 0; min-width: 0; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .luckyDays .pickBtns button { width: auto; height: 42px; border-radius: 10px; font-size: 1.05rem; }
+  .luckyBody { padding: 0.9rem 0.7rem 0.8rem; }
+  .luckyGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 2px; }
+  .luckyGrid .item { width: auto; }
+  .luckyGrid + .inspect { margin: 1rem 0 0; }
+}

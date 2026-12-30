@@ -25,7 +25,8 @@ function getPageConfig(pathname: string): PageConfig {
   // 2026-10-27: 사이드 앱 프로모 제거로 도킹형(appPromoTop)을 빼고 adTop 으로 바로 세운다 —
   // 도킹형일 땐 광고가 프로모 높이(약 166px)+간격 아래로 밀려 카테고리보다 조금 낮았다.
   // 2026-11-03: 띠에서 배경 그림을 걷어내고 카드 한 줄 높이(min-height 176)로 줄였다 — 줄어든 92 만큼 올린다(300 → 208).
-  if (pathname === '/') return { contentWidth: 1400, adTop: 208 };
+  // 2026-12-30: 카드 높이 153 → 122 로 띠가 31 줄었다(176 → 145) — 같은 만큼 올린다(208 → 177).
+  if (pathname === '/') return { contentWidth: 1400, adTop: 177 };
   // adTop 200 = "검색창" 상자 상단과 나란히. appPromoTop 0 = 도킹 모드(레일 위 자리 채움 아래로 광고).
   if (pathname === '/refining') return { contentWidth: 1600, adTop: 200, appPromoTop: 0 };
   // contentWidth 1240 = 페이지 컨테이너 최대 폭. adTop 250 = 제목·검색창을 지나 첫 구역 상단 부근.

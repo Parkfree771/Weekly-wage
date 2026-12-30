@@ -75,14 +75,17 @@ const OTHER_KEY = '__other';
 const C = 100;   // 중심 (viewBox 200)
 const R = 96;    // 반지름
 
+// 좌표는 소수 둘째 자리까지만 쓴다 — sin · cos 의 끝자리가 서버(Node)와 브라우저에서 달라 하이드레이션 불일치 경고가 났다
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
 /** 시계 12시부터 시계방향 부채꼴 — pct 는 0~100 */
 function wedgePath(startPct: number, endPct: number): string {
   const a0 = (startPct / 100) * Math.PI * 2 - Math.PI / 2;
   const a1 = (endPct / 100) * Math.PI * 2 - Math.PI / 2;
-  const x0 = C + R * Math.cos(a0);
-  const y0 = C + R * Math.sin(a0);
-  const x1 = C + R * Math.cos(a1);
-  const y1 = C + R * Math.sin(a1);
+  const x0 = r2(C + R * Math.cos(a0));
+  const y0 = r2(C + R * Math.sin(a0));
+  const x1 = r2(C + R * Math.cos(a1));
+  const y1 = r2(C + R * Math.sin(a1));
   const large = endPct - startPct > 50 ? 1 : 0;
   return `M ${C} ${C} L ${x0} ${y0} A ${R} ${R} 0 ${large} 1 ${x1} ${y1} Z`;
 }
@@ -189,8 +192,8 @@ export default function SharePie({ rows, basis, basisLabel, noPeon }: Props) {
               const showPct = s.pct >= 8;
               if (!size && !showPct) return null;
               const ang = (mid / 100) * Math.PI * 2 - Math.PI / 2;
-              const x = C + labelR * Math.cos(ang);
-              const y = C + labelR * Math.sin(ang);
+              const x = r2(C + labelR * Math.cos(ang));
+              const y = r2(C + labelR * Math.sin(ang));
               const dim = hover !== null && hover !== s.key && !(s.key === OTHER_KEY && isRestHover);
               // 그림이 있으면 그림 위·% 아래로 세로 배열, 없으면 % 만 가운데
               const iconY = showPct ? y - size / 2 - 4 : y - size / 2;
@@ -259,7 +262,7 @@ export default function SharePie({ rows, basis, basisLabel, noPeon }: Props) {
               <span className={styles.nameCell}>
                 <span className={styles.name} title={r.name}>{r.name}</span>
                 <span className={styles.bar} aria-hidden="true">
-                  <span className={styles.barFill} style={{ width: `${(r.pct / maxPct) * 100}%`, background: folded ? undefined : r.tint }} />
+                  <span className={styles.barFill} style={{ width: `${r2((r.pct / maxPct) * 100)}%`, background: folded ? undefined : r.tint }} />
                 </span>
               </span>
               <span className={styles.pct}>{fmtPct(r.pct)}</span>

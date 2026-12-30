@@ -104,7 +104,17 @@ async function fetchItem(item: TrackedItem, apiKey: string, todayKey: string): P
     // 각인서 · 젬은 거래 불가 버전이 앞에 오고 그쪽 기록은 전부 0 이다. 예전엔 "오늘 평균가가 있는 버전"으로 골라서,
     // 자정 직후처럼 오늘 거래가 아직 0건이면 거래 불가 버전이 잡혀 어제 값도 못 채웠다.
     const tradable = data.find((v) => v.Stats?.some((s) => (s.AvgPrice ?? 0) > 0)) ?? data[0];
-    const stats = tradable.Stats ?? [];
+    // 거래 가능한 버전이 둘인 종목(에스더의 기운 — 2026-12-23 부터 "거래 1회 남음"과 "거래 횟수 0" 두 줄)은
+    // 거래가 한쪽으로 몰린 날 다른 쪽 평균가가 0 이라 그 날이 비었다. 날짜마다, 고른 버전이 0 이면 다른 버전의 평균가로 채운다.
+    const stats: ApiStat[] = (tradable.Stats ?? []).map((s) => {
+      if ((s.AvgPrice ?? 0) > 0 || !s.Date) return s;
+      for (const v of data) {
+        if (v === tradable) continue;
+        const other = v.Stats?.find((o) => o.Date === s.Date && (o.AvgPrice ?? 0) > 0);
+        if (other) return other;
+      }
+      return s;
+    });
     const past = stats
       .filter((s) => s.Date && (s.AvgPrice ?? 0) > 0 && statsDateKey(s.Date) < todayKey)
       .map((s) => ({ date: statsDateKey(s.Date!), price: s.AvgPrice! }));

@@ -23,16 +23,14 @@ import {
 } from '@/lib/azena-blessing';
 import { PCROOM_POST_ID, PCROOM_TITLE, PCROOM_WEEKS, PCROOM_WEEKLY_MAX_HOURS, PCROOM_DEFAULT_FEE, getPcroomValues, getPcroomLucky, pcroomDaysPerWeek, simulatePcroom } from '@/lib/pcroom-event';
 import { useAzenaEventActive } from '@/components/package/useAzenaEvent';
-import { questDefaultExpectedValue, calcAzenaBlessing, calcArkeBlessing, ARKE_POST_ID, AZENA_REVIEW_TEXT, ARKE_PENDING_TEXT } from '@/lib/blessing-value';
+import { questDefaultExpectedValue, calcAzenaBlessing, calcArkeBlessing, ARKE_POST_ID } from '@/lib/blessing-value';
 import { TICKET_GRADE } from '@/lib/hell-reward-calc';
 import { isSaleEnded } from '@/lib/package-sale';
 import type { PackagePost } from '@/types/package';
 import AdBanner from '@/components/ads/AdBanner';
 import AdUnit from '@/components/ads/AdUnit';
-import dynamic from 'next/dynamic';
 
 // 아제나의 축복 카드(418줄 + CSS)는 칩·타일을 눌러 팝업을 열 때만 쓴다 — 첫 로드 묶음에서 뺀다
-const AzenaBlessingGalleryCard = dynamic(() => import('@/components/package/AzenaBlessingGalleryCard'), { ssr: false });
 import useIsMobileViewport from '@/components/ads/useIsMobileViewport';
 import { LEFT_RAIL_SLOT_ID, RIGHT_RAIL_SLOT_ID } from '@/components/ads/AdLayout';
 import { AD_PREVIEW, ADFIT_UNITS, adSlotHeight } from '@/components/ads/adConfig';
@@ -367,7 +365,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
   // 정렬·필터를 바꾸면 1페이지부터 다시 본다
   useEffect(() => { setPage(1); }, [view]);
 
-  // 아제나 칩 효율 — 카드와 같은 계산식, 옵션은 기본값. 공통 환율이 비어 있으면 기본 환율.
+  // 아제나 · 아르케 · PC방 타일 효율 — 셋 다 제목 아래 공통 환율을 따른다. 공통 환율이 비어 있으면 기본 100:15(각 페이지의 기본 환율과 같다)
   // 한가위 1+1 기간엔 같은 값에 기대값이 두 배라 행사 효율을 앞에 세우고 단품 효율은 작게 곁들인다.
   const azenaEventOn = useAzenaEventActive();
   const azenaBenefit = useMemo(() => {
@@ -395,7 +393,6 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
     const goldPerWon = 100 / won;
     return simulatePcroom(getPcroomValues(effectivePrices, goldPerWon), PCROOM_WEEKLY_MAX_HOURS, PCROOM_WEEKS, 0, PCROOM_DEFAULT_FEE, goldPerWon, { ev: getPcroomLucky(effectivePrices, goldPerWon).ev, days: pcroomDaysPerWeek(PCROOM_WEEKLY_MAX_HOURS) }).benefit;
   }, [effectivePrices, deferredCommonRate]);
-  const [azenaOpen, setAzenaOpen] = useState(false);
   // 2부 구성으로 바뀐 뒤로는 팝업 카드(옛 구성) 대신 바로 아제나 페이지로 간다
   const openAzenaPage = () => { window.location.assign('/package/azena-blessing'); };
 
@@ -419,25 +416,11 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
     mo.observe(document.body, { childList: true, subtree: true });
     return () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
   }, []);
-  // 2부 구성으로 다시 계산하기 전까지는 효율 숫자 대신 안내 문구 (색 없이)
-  // 2부 계산이 자리 잡을 때까지는 효율 숫자 대신 안내 문구 (색 없이) — 숫자는 아제나 페이지 안에서만 '재산정 중' 안내와 같이 보인다
-  // 효율은 보여 주고 옆 · 아래에 '검토 중'을 붙인다
   const azenaBenefitText = `${azenaBenefit >= 0 ? '+' : ''}${azenaBenefit.toFixed(1)}%`;
   const azenaBenefitClass = azenaBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown;
   const azenaName = azenaEventOn ? AZENA_EVENT.title : AZENA_SHORT_TITLE;
   // 1+1 표시 — 칩·플로팅 버튼의 숫자 앞에 붙는 작은 꼬리표
   const azenaEventMark = azenaEventOn ? <span className={styles.azenaMiniTag}>{AZENA_EVENT.tag}</span> : null;
-  useEffect(() => {
-    if (!azenaOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setAzenaOpen(false); };
-    window.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [azenaOpen]);
 
   const renderSkeletons = () =>
     Array.from({ length: 6 }).map((_, i) => (
@@ -516,9 +499,8 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
             {!railSlot && isMobileMd === false && (
               <button
                 type="button"
-                className={`${styles.azenaChip} ${azenaOpen ? styles.azenaChipOpen : ''}`}
+                className={styles.azenaChip}
                 onClick={openAzenaPage}
-                aria-expanded={azenaOpen}
                 aria-label={`${azenaName} 효율 보기`}
                 title={azenaName}
               >
@@ -526,7 +508,6 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 <img src="/azena-icon.webp" alt="" width={44} height={44} className={styles.azenaChipIcon} />
                 {azenaEventMark}
                 <span className={azenaBenefitClass}>{azenaBenefitText}</span>
-                <span className={styles.azenaReviewNote}>{AZENA_REVIEW_TEXT}</span>
               </button>
             )}
             {/* 왼쪽 레일 광고 위 — 아제나 · 아르케 타일을 한 칸에 좌우로 나란히 둔다(칸 높이가 타일 하나치라 세로로는 못 쌓는다) */}
@@ -534,11 +515,10 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
               <div className={styles.azenaTilePair}>
               <button
                 type="button"
-                className={`${styles.azenaTile} ${azenaOpen ? styles.azenaTileOpen : ''} ${azenaEventOn ? styles.azenaTileHangawi : ''}`}
+                className={`${styles.azenaTile} ${azenaEventOn ? styles.azenaTileHangawi : ''}`}
                 /* 포털이라 .pageWrapper 밖 — 효율 색 변수를 스스로 받으려고 basis 를 같이 단다 */
                 data-basis={livePrices ? 'live' : 'avg'}
                 onClick={openAzenaPage}
-                aria-expanded={azenaOpen}
                 aria-label={`${azenaName} 효율 보기`}
                 title={azenaName}
               >
@@ -554,7 +534,6 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 )}
                 <span className={styles.azenaTileName}>{azenaName}</span>
                 <span className={`${styles.azenaTileRate} ${azenaBenefitClass} ${azenaEventOn ? styles.azenaTileRateBold : ''}`}>{azenaBenefitText}</span>
-                <span className={styles.azenaReviewNote}>{AZENA_REVIEW_TEXT}</span>
               </button>
               {/* 아르케의 축복 — 아제나 타일 옆, 같은 모양. 누르면 아르케 계산 페이지로 간다 */}
               <button
@@ -567,9 +546,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/content/blessing-arke.webp" alt="" width={110} height={110} className={`${styles.azenaTileIcon} ${styles.azenaTileIconZoom}`} />
                 <span className={styles.azenaTileName}>아르케의 축복</span>
-                {/* 아제나 타일과 같은 줄 구성 — 효율 + 상태 글 */}
                 <span className={`${styles.azenaTileRate} ${arkeBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown}`}>{`${arkeBenefit >= 0 ? '+' : ''}${arkeBenefit.toFixed(1)}%`}</span>
-                <span className={styles.azenaReviewNote}>{ARKE_PENDING_TEXT}</span>
               </button>
               </div>,
               railSlot,
@@ -585,7 +562,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                 title={PCROOM_TITLE}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/pcroom-avatar-box.png?v=2" alt="" width={110} height={110} className={`${styles.azenaTileIcon} ${styles.azenaTileIconPc}`} />
+                <img src="/pcroom-avatar-box.webp" alt="" width={110} height={110} className={`${styles.azenaTileIcon} ${styles.azenaTileIconPc}`} />
                 <span className={styles.azenaTileName}>{PCROOM_TITLE}</span>
                 {pcroomBenefit != null && (
                   <span className={`${styles.azenaTileRate} ${pcroomBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown}`}>{`${pcroomBenefit >= 0 ? '+' : ''}${pcroomBenefit.toFixed(1)}%`}</span>
@@ -754,8 +731,8 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
             )}
 
             {/* 모바일 — 사이드 레일이 없으니 오른쪽 아래(하단 앵커 광고 위)에 떠 있는 버튼 줄로 둔다: 아르케 · PC방 · 아제나.
-                레일 타일과 같은 그림 · 같은 효율. 팝업이 열린 동안엔 오버레이 뒤로 숨겨 겹치지 않게 한다 */}
-            {isMobileMd === true && !azenaOpen && (
+                레일 타일과 같은 그림 · 같은 효율 */}
+            {isMobileMd === true && (
               <div className={styles.azenaFabRow}>
                 <button
                   type="button"
@@ -777,7 +754,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                   title={PCROOM_TITLE}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/pcroom-avatar-box.png?v=2" alt="" width={56} height={56} className={styles.azenaFabIcon} />
+                  <img src="/pcroom-avatar-box.webp" alt="" width={56} height={56} className={styles.azenaFabIcon} />
                   <span className={styles.azenaFabName}>PC방</span>
                   {pcroomBenefit != null && (
                     <span className={`${styles.azenaFabRate} ${pcroomBenefit >= 0 ? styles.azenaChipUp : styles.azenaChipDown}`}>{`${pcroomBenefit >= 0 ? '+' : ''}${pcroomBenefit.toFixed(0)}%`}</span>
@@ -795,25 +772,6 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
                   <span className={styles.azenaFabName}>아제나</span>
                   <span className={`${styles.azenaFabRate} ${azenaBenefitClass}`}>{azenaEventMark}{`${azenaBenefit >= 0 ? '+' : ''}${azenaBenefit.toFixed(0)}%`}</span>
                 </button>
-              </div>
-            )}
-
-            {/* 아제나 팝업 — 갤러리 카드를 그대로 화면 위에 띄운다. 바깥·ESC 로 닫고,
-                카드 본체를 누르면 카드 자체 로직으로 상세(/package/azena-blessing)로 간다 */}
-            {azenaOpen && (
-              <div
-                className={styles.azenaOverlay}
-                onClick={(e) => { if (e.target === e.currentTarget) setAzenaOpen(false); }}
-                role="dialog"
-                aria-modal="true"
-                aria-label={AZENA_SHORT_TITLE}
-              >
-                <div className={styles.azenaPopup}>
-                  <AzenaBlessingGalleryCard
-                    latestPrices={effectivePrices}
-                    commonWonPer100Gold={deferredCommonRate}
-                  />
-                </div>
               </div>
             )}
 

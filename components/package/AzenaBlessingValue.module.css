@@ -1,126 +1,21 @@
 /* 축복 효율 페이지 (아제나 · 아르케) — 패키지 효율 안의 한 장짜리 계산 페이지. 글 대신 그림 + 숫자 */
-.page { padding: 1.25rem 0 3rem; }
-.back { display: inline-block; margin-bottom: 0.6rem; font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); text-decoration: none; }
-.back:hover { color: var(--text-primary); }
-
-.header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; }
-.title { margin: 0; font-size: clamp(1.3rem, 3vw, 1.6rem); font-weight: 800; color: var(--text-primary); }
-.title small { margin-left: 0.3rem; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
-.pendingChip { padding: 0.2rem 0.6rem; border-radius: 999px; background: #ea580c; color: #fff; font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
-
-/* ── 축복 고르기 ── */
-.tabs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; margin-bottom: 0.75rem; }
-.tab {
-  display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.7rem 0.9rem;
-  border: 1.5px solid var(--border-color); border-radius: 14px; background: var(--card-bg);
-  color: var(--text-primary); text-align: left; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
-}
-.tab:hover { border-color: var(--text-muted); }
-.tabOn { border-color: var(--primary-fill); box-shadow: inset 0 0 0 1.5px var(--primary-fill); }
-.tabImg { width: 64px; height: 64px; flex-shrink: 0; object-fit: contain; opacity: 0.55; filter: grayscale(0.6); transition: opacity 0.15s, filter 0.15s; }
-.tabOn .tabImg { opacity: 1; filter: none; }
-.tabText { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 0.15rem; }
-.tabText b { font-size: 1.02rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tabText span { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
-.tab em { flex-shrink: 0; font-family: var(--font-num), sans-serif; font-style: normal; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.up { color: #16a34a; }
-.down { color: #dc2626; }
-
-/* ── 기준 바 ── */
-.bar { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--card-bg); }
-.barRow { display: flex; align-items: center; gap: 0.6rem 0.9rem; flex-wrap: wrap; }
-.power { display: flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; }
-.power span, .stepper span { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
-.power input, .rate input {
-  height: 38px; padding: 0 0.6rem; border: 1.5px solid var(--border-color); border-radius: 9px;
-  background: var(--bg-secondary); color: var(--text-primary); font-size: 0.92rem; font-weight: 700; font-variant-numeric: tabular-nums;
-}
-.power input { width: 118px; }
-.grades { display: grid; flex: 1 1 320px; min-width: 0; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
-.gradeBtn {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; height: 42px; padding: 0;
-  border: 1px solid var(--border-color); border-radius: 9px; background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer;
-}
-.gradeBtn b { font-family: var(--font-num), sans-serif; font-size: 0.98rem; font-weight: 800; line-height: 1; }
-.gradeBtn span { font-size: 0.64rem; font-weight: 600; line-height: 1; opacity: 0.75; white-space: nowrap; }
-.gradeOn { border-color: var(--primary-fill); background: var(--primary-fill); color: var(--on-primary); }
-.stepper { display: flex; align-items: center; gap: 0.4rem; }
-.stepper button { width: 34px; height: 34px; border: 1px solid var(--border-color); border-radius: 9px; background: var(--bg-secondary); color: var(--text-primary); font-size: 1.1rem; font-weight: 700; line-height: 1; cursor: pointer; }
-.stepper b { min-width: 30px; text-align: center; font-family: var(--font-num), sans-serif; font-size: 1.05rem; font-weight: 800; color: var(--text-primary); }
-.rate { display: flex; align-items: center; gap: 0.35rem; margin-left: auto; font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); }
-.rate img { width: 17px; height: 17px; }
-.rate input { width: 62px; height: 34px; text-align: right; }
-
 /* ── 본문 ── */
-.split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0.75rem; align-items: start; }
 .card { padding: 1rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--card-bg); min-width: 0; }
 .cardTitle { margin: 0; font-size: 1.02rem; font-weight: 800; color: var(--text-primary); }
 .cardTitle small { margin-left: 0.35rem; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
 
 .gold { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-num), sans-serif; font-weight: 700; color: var(--gold-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gold img { width: 17px; height: 17px; }
-.goldBig { font-size: 1.85rem; font-weight: 800; line-height: 1.1; }
-.goldBig img { width: 26px; height: 26px; }
-
-.hero { display: flex; align-items: center; gap: 0.8rem; padding-bottom: 0.9rem; margin-bottom: 0.4rem; border-bottom: 1px solid var(--border-color); }
-.heroImg { width: 72px; height: 72px; flex-shrink: 0; object-fit: contain; }
-.heroMain { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 0.25rem; }
-.heroSub { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); flex-wrap: wrap; }
-.benefit { flex-shrink: 0; font-family: var(--font-num), sans-serif; font-size: 1.7rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-
-.rows { margin: 0; padding: 0; list-style: none; }
-.row { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border-color); }
-.row:last-child { border-bottom: none; padding-bottom: 0; }
-.rowIcon { width: 40px; height: 40px; flex-shrink: 0; border-radius: 9px; object-fit: contain; background: var(--bg-secondary); }
-span.rowIcon { display: grid; place-items: center; font-size: 1.1rem; font-weight: 800; color: var(--text-muted); }
-.rowBody { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; }
-.rowTop { display: flex; flex: 1 1 0; min-width: 0; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
-.rowName { min-width: 0; font-size: 0.92rem; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rowBarWrap { height: 5px; border-radius: 3px; background: var(--bg-secondary); overflow: hidden; }
-.rowBarWrap i { display: block; height: 100%; border-radius: 3px; background: var(--text-primary); }
-.rowSub { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.rowUnknown .rowName { color: var(--text-secondary); font-weight: 600; white-space: normal; }
-.rowUnknown .rowTop { align-items: center; }
-.unknown { flex-shrink: 0; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
 
 .questHead { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.8rem; }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.tile {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 0.55rem 0.2rem 0.45rem;
-  border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-secondary);
-}
-.tile img { width: 40px; height: 40px; border-radius: 7px; object-fit: contain; }
-.tileRate { position: absolute; left: 5px; top: 4px; font-size: 0.62rem; font-weight: 700; color: var(--text-muted); }
-.tileAmount { max-width: 100%; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tileValue { font-family: var(--font-num), sans-serif; font-size: 0.86rem; font-weight: 800; color: var(--gold-text); font-variant-numeric: tabular-nums; }
-.tileDim img { opacity: 0.35; filter: grayscale(1); }
-.tileDim .tileAmount { color: var(--text-muted); }
-.tileDim .tileValue { font-family: inherit; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
 .boundCoin { filter: hue-rotate(290deg) saturate(1.3); }
 
-@media (max-width: 860px) {
-  .split { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 560px) {
-  .tab { flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem; }
-  .tabImg { width: 44px; height: 44px; }
-  .tabText b { font-size: 0.9rem; }
-  .tabText span { font-size: 0.72rem; }
-  .tab em { width: 100%; text-align: right; font-size: 1rem; }
-  .power { flex: 1 1 100%; }
-  .power input { flex: 1 1 0; width: auto; }
-  .gradeBtn { height: 40px; }
-  .gradeBtn span { display: none; }
-  .heroImg { width: 54px; height: 54px; }
-  .goldBig { font-size: 1.45rem; }
-  .benefit { font-size: 1.35rem; }
   .card { padding: 0.85rem; }
 }
 
 /* ── 축복의 편린 ── */
-.stack { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .cardTitle { display: flex; align-items: center; gap: 0.4rem; }
-.titleIcon { width: 28px; height: 28px; object-fit: contain; }
 .fragFlow {
   display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.5rem; margin-bottom: 0.7rem; padding: 0.6rem 0.7rem;
   border-radius: 10px; background: var(--bg-secondary); font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);
@@ -131,6 +26,9 @@ span.rowIcon { display: grid; place-items: center; font-size: 1.1rem; font-weigh
 .frag { margin: 0; padding: 0; list-style: none; }
 .frag li { display: grid; grid-template-columns: 24px minmax(0, 1.5fr) minmax(40px, 1fr) 44px 58px; align-items: center; gap: 0.5rem; padding: 0.32rem 0; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
 .frag img { width: 22px; height: 22px; object-fit: contain; }
+/* 그림 칸 — 두 가지를 같이 받는 줄(파괴석 + 수호석)이 있는 표는 그림 둘이 나란히 설 폭으로 넓힌다 */
+.fragIcons { display: flex; align-items: center; gap: 3px; }
+.fragDuo li { grid-template-columns: 47px minmax(0, 1.5fr) minmax(40px, 1fr) 44px 58px; }
 .fragName { min-width: 0; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fragBar { height: 6px; border-radius: 3px; background: var(--bg-secondary); overflow: hidden; }
 .fragBar i { display: block; height: 100%; border-radius: 3px; background: var(--text-primary); }
@@ -149,63 +47,12 @@ span.rowIcon { display: grid; place-items: center; font-size: 1.1rem; font-weigh
 .optionOn { border-color: var(--primary-fill); box-shadow: inset 0 0 0 1px var(--primary-fill); background: var(--bg-secondary); }
 
 /* ── 의뢰 보상 가치 직접 입력 ── */
-.tileInput {
-  width: 100%; height: 26px; margin-top: 2px; padding: 0 4px; border: 1px solid var(--border-color); border-radius: 6px;
-  background: var(--card-bg); color: var(--gold-text); text-align: center;
-  font-family: var(--font-num), sans-serif; font-size: 0.86rem; font-weight: 800; font-variant-numeric: tabular-nums;
-}
-.tileInput::placeholder { font-family: inherit; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); }
-.tileInput:focus { outline: none; border-color: var(--primary-fill); }
-.tileInputEdited { border-color: var(--primary-fill); box-shadow: inset 0 0 0 1px var(--primary-fill); }
 .resetBtn { margin-left: auto; padding: 0.25rem 0.6rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 0.74rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.tileCheck { position: absolute; right: 5px; top: 5px; width: 15px; height: 15px; margin: 0; accent-color: var(--primary-fill); cursor: pointer; }
-.tileInput:disabled { opacity: 0.6; }
 
 /* ── 구성 줄 — 누르면 아래로 펼쳐진다 ── */
-.row { flex-wrap: wrap; }
-.rowMain { display: flex; flex: 1 1 100%; min-width: 0; align-items: center; gap: 0.7rem; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; }
-.rowMainBtn { cursor: pointer; }
-.rowMainBtn:hover .rowName { text-decoration: underline; }
-.caret { display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: translateY(-3px) rotate(45deg); transition: transform 0.15s; }
-.caretOpen { transform: translateY(1px) rotate(225deg); }
-.rowDetail { flex: 1 1 100%; min-width: 0; padding: 0.2rem 0 0.3rem 3.2rem; }
-@media (max-width: 560px) { .rowDetail { padding-left: 0; } }
+ 
 .shareCard { margin-top: 0.75rem; }
 .shareCard .cardTitle { margin-bottom: 0.6rem; }
-
-/* ── 헤더 정돈 — 그림 + 제목 + 가격 ── */
-.header { gap: 0.9rem; margin-bottom: 1rem; }
-.headerImg { width: 72px; height: 72px; flex-shrink: 0; object-fit: contain; }
-.headerText { display: flex; min-width: 0; flex-direction: column; gap: 0.3rem; }
-.headerText .pendingChip { display: inline-block; margin-left: 0.5rem; vertical-align: middle; }
-.rateBox { margin: 0 0 0.4rem; }
-@media (max-width: 560px) { .headerImg { width: 54px; height: 54px; } }
-
-/* 효율 아래 '검토 중' · 아르케 '가치 산정 중' */
-.benefitBox { display: flex; flex-shrink: 0; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
-.benefitBox small { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
-.benefitPending { flex-shrink: 0; font-size: 0.95rem; font-weight: 800; color: var(--text-muted); white-space: nowrap; }
-
-/* ── 정돈(2026-12-29) — 그림 칸 · 전투력 줄 · 효율 아래 환율 ── */
-/* 그림 — 흰 판 위 둥근 칸에 담아 제목과 높이를 맞춘다 */
-.headerArt { display: grid; place-items: center; width: 84px; height: 84px; flex-shrink: 0; border: 1px solid var(--border-color); border-radius: 16px; background: var(--card-bg); }
-.headerArt .headerImg { width: 68px; height: 68px; }
-/* 전투력 — 입력 칸과 단계 버튼의 높이를 같게(42px), 입력은 버튼과 같은 모양 */
-.bar { padding: 0.8rem 0.9rem; }
-.barRow { align-items: center; gap: 0.6rem 0.8rem; }
-.power input { width: 124px; height: 42px; border-width: 1px; text-align: center; font-family: var(--font-num), sans-serif; font-size: 0.98rem; }
-.power span { font-size: 0.86rem; color: var(--text-primary); }
-/* 효율 + 그 아래 환율 — 오른쪽에 한 덩어리로 */
-.heroSide { display: flex; flex-shrink: 0; flex-direction: column; align-items: flex-end; gap: 0.55rem; }
-.heroRate { display: flex; align-items: center; gap: 0.45rem; }
-.heroRate > span { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
-.hero { align-items: flex-start; }
-@media (max-width: 560px) {
-  .headerArt { width: 64px; height: 64px; border-radius: 13px; }
-  .headerArt .headerImg { width: 52px; height: 52px; }
-  .power { width: 100%; }
-  .power input { flex: 1 1 0; width: auto; }
-}
 
 /* ── 황금 나침반 펼침 — 강화로 바뀌는 것 세 줄 + 보상 표(확률 · 노말 · 스페셜) ── */
 .compassRules { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; padding: 0; list-style: none; }
@@ -226,16 +73,8 @@ span.rowIcon { display: grid; place-items: center; font-size: 1.1rem; font-weigh
   .compass li { grid-template-columns: 22px minmax(0, 1.2fr) 38px minmax(0, 1fr) minmax(0, 1fr); gap: 0.35rem; font-size: 0.78rem; }
 }
 
-/* 전투력 구간 알약 — 머리줄 오른쪽 끝. 좁은 화면에서는 제목 아래 줄로 내려간다 */
-.headerGrade { margin-left: auto; flex-shrink: 0; }
-@media (max-width: 560px) {
-  .header { flex-wrap: wrap; }
-  .headerGrade { margin-left: 0; flex: 1 1 100%; }
-}
-
 /* 일반 패키지 상세의 계산 결과 칸을 그대로 쓴다 — 여기 것은 그 안의 작은 보탬뿐 */
 .priceUnit { margin-left: 0.25rem; font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
-.rowsTitle { margin-top: 1.1rem; }
 
 /* ── 일반 패키지 상세와 같은 좌우 구성(2026-12-29) — 틀 · 카드는 package.module.css 것을 그대로 쓰고 여기는 보탬만 ── */
 .headRow { display: flex; align-items: center; gap: 1rem; }
@@ -246,9 +85,7 @@ span.rowIcon { display: grid; place-items: center; font-size: 1.1rem; font-weigh
 /* 왼쪽 기둥 — 의뢰 칸까지 들어가 화면보다 길어질 수 있어 고정(sticky)을 푼다 */
 .leftCol { position: static; display: flex; flex-direction: column; gap: 1rem; }
 .sideCard .questHead { margin-bottom: 0.7rem; }
-/* 의뢰 1회 보상 — 340px 기둥에 4칸씩 */
-.tilesSide { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.tilesSide .tile img { width: 34px; height: 34px; }
+
 /* 누를 수 있는 구성 카드 · 펼친 내용 */
 .itemBtn { cursor: pointer; }
 .itemBtn:hover, .itemOpen { border-color: var(--primary-fill); }
@@ -309,8 +146,7 @@ span.rowIcon { display: grid; place-items: center; font-size: 1.1rem; font-weigh
 .craftBar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin-bottom: 0.6rem; }
 .craftBar .compassRules { margin: 0; }
 /* 펼침 판이 --bg-secondary 라 같은 색 단추가 묻힌다 — 영지 제작 줄 안에서는 카드 색으로 */
-.craftBar .stepper button, .craftBar .compassRules li { background: var(--card-bg); }
-.stepper button:disabled { opacity: 0.4; cursor: default; }
+.craftBar .compassRules li { background: var(--card-bg); }
 /* 선택지 글 두 줄 — 이름 / 그 아래 작은 설명 */
 .optionText { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; }
 .optionText .optionName { flex: none; font-weight: 700; }
@@ -340,11 +176,48 @@ span.rowIcon { display: grid; place-items: center; font-size: 1.1rem; font-weigh
 .questHead > .gold { margin-left: auto; }
 .questHead .resetBtn { margin-left: 0; }
 
-/* 펼친 판(--bg-secondary) 안의 선택지 — 고른 줄이 판과 같은 회색이라 묻혔다. 고른 줄은 강조색으로 꽉 채우고 글자를 그 위 글자색으로 바꾼다
-   (전투력 구간 단추 .gradeOn 과 같은 규칙). 안 고른 줄은 카드 색 그대로라 판 위에서 또렷하다 */
-.itemDetail .optionOn { border-color: var(--primary-fill); box-shadow: none; background: var(--primary-fill); color: var(--on-primary); }
-.itemDetail .optionOn .gold,
-.itemDetail .optionOn .optionSub { color: var(--on-primary); }
-.itemDetail .optionOn.optionLoss img,
-.itemDetail .optionOn.optionLoss .optionName { opacity: 0.8; }
+/* 펼친 판(--bg-secondary) 안의 선택지 — 안 고른 줄은 카드 색이라 판 위에서 또렷하다. 고른 줄의 모양은 바로 아래 '고르는 단추 정돈' */
 .itemDetail .option:not(.optionOn):hover { border-color: var(--primary-fill); }
+
+/* ── 고르는 단추 정돈(2026-12-30) ──
+   선택지 줄: 왼쪽에 동그란 표시(고른 줄만 점이 찬다) · 손가락으로 누르기 넉넉한 높이 · 고른 줄은 까맣게 덮지 않고
+   굵은 테두리로만 알린다(골드 값이 제 색 그대로 보인다). 좁은 화면에서는 설명 글이 잘리지 않고 두 줄로 내려간다 */
+.options { gap: 6px; }
+.option { min-height: 52px; padding: 0.5rem 0.75rem; border-radius: 12px; font: inherit; transition: border-color 0.15s, box-shadow 0.15s; -webkit-tap-highlight-color: transparent; }
+.option .gold { flex-shrink: 0; font-size: 0.92rem; }
+.option > .optionSub { flex-shrink: 0; }
+.option:focus-visible { outline: 2px solid var(--primary-fill); outline-offset: 2px; }
+.optionMark { position: relative; width: 18px; height: 18px; flex-shrink: 0; border: 2px solid var(--border-color); border-radius: 50%; background: var(--card-bg); transition: border-color 0.15s; }
+.optionOn .optionMark { border-color: var(--primary-fill); }
+.optionOn .optionMark::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--primary-fill); }
+.itemDetail .optionOn { border-color: var(--primary-fill); box-shadow: inset 0 0 0 1px var(--primary-fill); background: var(--card-bg); }
+.itemDetail .optionOn .optionName { font-weight: 800; }
+
+/* 하루 몇 바퀴 — 값이 둘뿐이라 − / + 대신 나란한 두 단추. 고른 쪽만 채운다 */
+.rounds { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--border-color); border-radius: 11px; background: var(--card-bg); }
+.rounds button {
+  height: 34px; padding: 0 0.9rem; border: 0; border-radius: 8px; background: none; color: var(--text-secondary);
+  font: inherit; font-size: 0.84rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.rounds button b { font-family: var(--font-num), sans-serif; font-weight: 800; }
+.rounds button:hover { color: var(--text-primary); }
+.rounds button:focus-visible { outline: 2px solid var(--primary-fill); outline-offset: 1px; }
+.rounds .roundsOn, .rounds .roundsOn:hover { background: var(--primary-fill); color: var(--on-primary); }
+
+/* 전투력 구간 알약 — 누르는 자리가 얇았다. 이 페이지에서만 키를 키운다(다른 패키지 상세의 층 알약은 그대로) */
+.gradePick > button { min-height: 32px; padding: 0 0.7rem 0 0.85rem; font-size: 0.8rem; }
+
+@media (max-width: 560px) {
+  .itemDetail { padding: 0.8rem 0.7rem; }
+  .option { min-height: 56px; gap: 0.55rem; padding: 0.5rem 0.65rem; }
+  .option img { width: 32px; height: 32px; }
+  /* 이름 · 설명이 … 로 잘리지 않게 줄을 바꾼다 */
+  .optionName, .optionSub { white-space: normal; word-break: keep-all; line-height: 1.3; }
+  .option > .optionSub { max-width: 5.5rem; text-align: right; }
+  /* 바퀴 단추는 줄 폭 가득, 바뀌는 것 두 알약은 그 아래 줄 */
+  .craftBar { gap: 0.5rem; }
+  .rounds { display: flex; width: 100%; }
+  .rounds button { flex: 1 1 0; height: 40px; padding: 0 0.5rem; font-size: 0.88rem; }
+  .gradePick > button { min-height: 36px; font-size: 0.78rem; }
+}

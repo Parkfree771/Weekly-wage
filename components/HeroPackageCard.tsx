@@ -47,7 +47,6 @@ export default function HeroPackageCard({ post }: { post: PackagePost }) {
   return (
     <Link href={`/package/${post.id}`} className={styles.pkg} title={`${post.title} — 패키지 효율 자세히 보기`}>
       <span className={styles.pkgHead}>
-        <span className={styles.pkgBadge}>판매 중</span>
         <span className={styles.pkgTitle}>{post.title}</span>
       </span>
       <span className={styles.pkgBody}>

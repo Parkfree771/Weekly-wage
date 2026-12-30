@@ -35,8 +35,10 @@ type Props = {
 };
 
 const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
-const ROW_H = 32;
-const HEAD_H = 18;
+// 목록 한 줄 높이(줄 사이 2px 포함) — 넓은 화면 36 + 2, 좁은 화면(768px 이하)은 손가락에 맞춰 44 + 2. BoxItemPicker.module.css 의 .row 와 같은 값
+const ROW_H = 38;
+const ROW_H_TOUCH = 46;
+const HEAD_H = 24;
 const PAD = 8;
 const GAP = 4;
 const LIST_W = 248;
@@ -45,7 +47,7 @@ export default function BoxItemPicker({ options, value, onChange, name, head = '
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number; up: boolean } | null>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number; up: boolean } | null>(null);
   const picked = options.find((o) => o.id === value) ?? options[0];
 
   // 열릴 때 버튼 위치로 목록 좌표 계산 — 아래 공간이 모자라면 위로
@@ -63,13 +65,14 @@ export default function BoxItemPicker({ options, value, onChange, name, head = '
     const vh = window.innerHeight;
     const width = Math.min(Math.max(r.width / zoom, LIST_W), (vw - PAD * 2) / zoom);
     const shownW = width * zoom;
-    const shownH = (options.length * ROW_H + HEAD_H + PAD * 2) * zoom;
+    const rowH = window.matchMedia('(max-width: 768px)').matches ? ROW_H_TOUCH : ROW_H;
+    const shownH = (options.length * rowH + HEAD_H + PAD * 2) * zoom;
     const up = r.bottom + GAP + shownH > vh - PAD && r.top - GAP - shownH >= PAD;
     // 버튼 가운데에 맞추되 화면 밖으로 나가지 않게 당긴다 (카드 안에서 버튼이 가운데 정렬이다)
     const centered = r.left + r.width / 2 - shownW / 2;
     const left = Math.min(Math.max(centered, PAD), Math.max(PAD, vw - shownW - PAD)) / zoom;
-    const top = (up ? r.top - GAP - shownH : r.bottom + GAP) / zoom;
-    setPos({ top, left, width, up });
+    // 위로 펼 때는 목록의 아래 끝을 버튼 위에 붙인다 — 어림한 높이로 top 을 잡으면 실제 높이와 어긋난 만큼 버튼을 덮는다
+    setPos(up ? { bottom: (vh - r.top + GAP) / zoom, left, width, up } : { top: (r.bottom + GAP) / zoom, left, width, up });
   }, [open, options.length]);
 
   // 바깥 클릭·ESC·스크롤·리사이즈 → 닫기
@@ -142,7 +145,7 @@ export default function BoxItemPicker({ options, value, onChange, name, head = '
         <div
           ref={listRef}
           className={`${t.list} ${pos.up ? t.listUp : ''}`}
-          style={{ top: pos.top, left: pos.left, width: pos.width }}
+          style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width }}
           role="listbox"
           aria-label={`${name} ${head}`}
           onKeyDown={onListKey}
@@ -160,7 +163,7 @@ export default function BoxItemPicker({ options, value, onChange, name, head = '
                 role="option"
                 aria-selected={selected}
                 data-selected={selected ? 'true' : undefined}
-                className={`${t.row} ${selected ? t.rowOn : ''} ${o.off ? s.rowOff : ''}`}
+                className={`${t.row} ${s.row} ${selected ? t.rowOn : ''} ${o.off ? s.rowOff : ''}`}
                 onClick={() => pick(o.id)}
               >
                 <span className={s.rowMain}>

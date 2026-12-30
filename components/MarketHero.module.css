@@ -3,7 +3,7 @@
  * 2026-12-23: 카드를 평평하게 — 볼록 면·그림자·흐림을 전부 걷어내고 흰 판 + 또렷한 테두리만 남겼다.
  * 구성품 아이콘 칸은 한 톤 어두운 칸 + 가는 테두리.
  * 카드 폭 380 · 안쪽 여백 16/18. 띠 높이 안에서 카드는 세로 가운데.
- * 높이를 바꾸면 components/ads/AdLayout.tsx 홈 adTop 도 같은 만큼 옮긴다(지금 176 ↔ adTop 208). */
+ * 높이를 바꾸면 components/ads/AdLayout.tsx 홈 adTop 도 같은 만큼 옮긴다(지금 145 ↔ adTop 177). */
 
 .hero {
   --hero-face: var(--card-bg);
@@ -11,14 +11,14 @@
   --hero-well: var(--bg-secondary);
 
   /* 띠 상자는 없다 — 바탕·테두리·그림자 없이 제목 줄과 카드만.
-     높이(min-height 176)·위아래 여백은 그대로 둔다: 홈 사이드 광고 위치(AdLayout adTop 208)가 여기에 맞춰져 있다 */
+     높이(min-height 145)·위아래 여백: 홈 사이드 광고 위치(AdLayout adTop 177)가 여기에 맞춰져 있다 */
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 10px;
-  min-height: 176px;
+  min-height: 145px;
   margin-bottom: 16px;
-  /* 카드 높이 153 + 위아래 10/13 = 176 */
+  /* 카드 높이 122 + 위아래 10/13 = 145 */
   padding: 10px 0 13px;
   color: var(--text-primary);
 }
@@ -99,9 +99,10 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
-  /* 폭·높이 고정 — 380×153 = 공식 아바타 그림 비율(약 2.5:1). 일반 패키지 카드도 같은 크기로 맞춘다 */
+  /* 폭·높이 고정 — 2026-12-30: 제목 줄과 구성품 줄 사이가 떠서 153 → 122 로 줄였다(내용 높이에 딱 맞춤).
+     아바타 카드도 같은 크기 — 그림은 위 기준으로 채워 아래쪽이 조금 잘린다 */
   width: 380px;
-  height: 153px;
+  height: 122px;
   max-width: 100%;
   scroll-snap-align: start;
   padding: 14px 16px;
@@ -365,11 +366,6 @@
 
   .avatarCard {
     padding: 0;
-  }
-
-  /* 판매 중 표시는 모바일에서 뺀다 — 제목이 카드 폭을 다 쓴다(한 줄, 넘치면 …) */
-  .pkgHead > .pkgBadge {
-    display: none;
   }
 
   /* 글자 크기는 카드 폭(= 화면 폭의 절반)에 비례(vw) — 폰 크기가 달라도 카드 안 비율이 같게 보인다 */

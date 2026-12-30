@@ -12,13 +12,14 @@
 .pill.pill {
   min-width: 0;
   max-width: 100%;
+  min-height: 32px;
   gap: 0.3rem;
-  padding: 0.24rem 0.45rem 0.24rem 0.4rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.45rem;
 }
 
 .pillIcon {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
   border-radius: 4px;
   object-fit: contain;
@@ -36,6 +37,12 @@
   font-weight: 700;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* 목록 한 줄 — 그림이 붙어 층 목록(30px)보다 키가 크다. 높이는 BoxItemPicker.tsx 의 ROW_H · ROW_H_TOUCH 와 맞춘다 */
+.row.row {
+  height: 36px;
+  flex-shrink: 0;
 }
 
 /* 목록 한 줄의 왼쪽 — 그림 · 이름 · 개수 */
@@ -83,9 +90,48 @@
   color: var(--text-muted);
 }
 
+/* 좁은 화면 — 두 칸 카드라 알약 자리가 좁다. 카드 폭을 가득 쓰는 둥근 네모로 바꾸고, 긴 이름은 … 로 자르지 않고 두 줄까지 적는다.
+   목록 줄은 손가락으로 누르기 넉넉하게 44px */
 @media (max-width: 768px) {
   .wrap.wrap {
-    max-width: calc(100% + 0.8rem);
-    margin: 0 -0.4rem;
+    display: flex;
+    width: calc(100% + 0.5rem);
+    max-width: none;
+    margin: 0 -0.25rem;
+  }
+
+  .pill.pill {
+    width: 100%;
+    min-height: 40px;
+    gap: 0.35rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.4rem;
+    border-radius: 10px;
+    font-size: 0.74rem;
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  .pillIcon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .pillName {
+    flex: 1 1 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+  .row.row {
+    height: 44px;
+    font-size: 0.86rem;
+  }
+
+  .rowIcon {
+    width: 26px;
+    height: 26px;
   }
 }

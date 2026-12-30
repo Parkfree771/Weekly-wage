@@ -44,6 +44,13 @@ export const PRICE_EVENTS: PriceEventInfo[] = [
     date: '2026-10-29', label: '로이괜', color: '#4f46e5', darkColor: '#818cf8',
     notes: ['사실상 리셋 발표', '보석 원대화', '보석 레벨 제한 업'],
   },
+  // On-Air → 파랑 (로이괜과 같은 발표 방송 계열, 한 단계 밝은 파랑)
+  { date: '2026-11-20', label: 'On-Air', color: '#2563eb', darkColor: '#60a5fa', notes: ['시즌3 2부 개편 발표'] },
+  { date: '2026-12-19', label: '로아온 윈터', color: '#0284c7', darkColor: '#38bdf8' },
+  // 시즌3 2부 → 주황 (7주년 앰버보다 붉은 쪽, 하락색 빨강과는 구분되는 톤)
+  { date: '2026-12-23', label: '2부', fullLabel: '시즌3 2부', color: '#ea580c', darkColor: '#fb923c' },
+  // 샤르니에(그림자 레이드) → 슬레이트. 출시 전 미리 넣어 둔 것 — 그 날짜의 시세가 생기면 자동으로 나타난다
+  { date: '2027-01-20', label: '샤르니에', color: '#475569', darkColor: '#94a3b8' },
 ];
 
 // 차트의 특별 이벤트 점 색상 — 카테고리 선 색·수요일 보색과 모두 구분되는 제3의 강조색.

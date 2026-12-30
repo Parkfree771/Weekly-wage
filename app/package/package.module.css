@@ -4259,8 +4259,7 @@
   cursor: pointer;
 }
 
-.azenaChip:hover .azenaChipIcon,
-.azenaChipOpen .azenaChipIcon {
+.azenaChip:hover .azenaChipIcon {
   transform: scale(1.06);
 }
 
@@ -4339,8 +4338,7 @@
   transition: transform 0.15s ease;
 }
 
-.azenaTile:hover .azenaTileIcon,
-.azenaTileOpen .azenaTileIcon {
+.azenaTile:hover .azenaTileIcon {
   transform: scale(1.05);
 }
 
@@ -4478,34 +4476,6 @@
   white-space: nowrap;
 }
 
-.azenaOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1050;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  /* 하단 앵커 광고가 떠 있으면 그만큼 띄운다 */
-  padding-bottom: calc(1rem + var(--mobile-anchor-h, 0px));
-  background: rgba(0, 0, 0, 0.55);
-  overscroll-behavior: contain;
-}
-
-/* 카드 자체 폭 규칙(갤러리 칸 minmax 520px)을 그대로 따른다 — 좁은 화면은 카드가 알아서 접힌다 */
-.azenaPopup {
-  width: min(100%, 720px);
-  max-height: 100%;
-  overflow-y: auto;
-  border-radius: 12px;
-}
-
-@media (max-width: 767.98px) {
-  .azenaOverlay {
-    padding: 0.5rem;
-  }
-}
-
 /* 등록·수정 구성 목록: 페온이 값에 든 구성품은 아이콘 테두리로 표시 — 갤러리 칸(.itemCellPeon)과 같은 규칙.
    배지 스티커는 32px 그림을 가리면서 안 읽혔다. 제거 중이면 회색 점선 */
 .packageBoxItemIconPeon .packageBoxItemIcon {
@@ -4521,7 +4491,7 @@
   box-shadow: 0 0 0 2px #4da3f0;
 }
 
-/* 아제나 효율 옆 · 아래의 '검토 중' */
+/* 타일 효율 아래의 작은 기준 글 (PC방 "주 N시간 기준") */
 .azenaReviewNote { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); line-height: 1.2; white-space: nowrap; text-shadow: none; }
 
 /* 모바일 하단 버튼 줄 — 아르케 · PC방 · 아제나 셋이 오른쪽 아래에 나란히 (2026-12-29).

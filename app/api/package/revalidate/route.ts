@@ -24,7 +24,11 @@ export async function POST(request: NextRequest) {
     // 새 글·제목 변경·삭제가 갤러리 목록에 바로 보이게. 상세만 바뀌는 변경(아바타 착장)은 건너뛴다
     if (detailOnly !== true) revalidatePath('/package');
     // 홈 맨 위 띠(판매 중 패키지)가 바뀌는 변경(등록·수정·판매종료·삭제)만 — 홈은 원래 시세 크론(매시 :20)에만 재생성된다
-    if (home === true) revalidatePath('/');
+    if (home === true) {
+      revalidatePath('/');
+      // 지옥 보상 목록 끝 칸의 낙원 패키지 카드도 같은 변경에 따라 바뀐다
+      revalidatePath('/hell-reward');
+    }
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: 'failed' }, { status: 500 });

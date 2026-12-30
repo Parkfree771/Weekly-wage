@@ -43,7 +43,7 @@ export default function TicketTierPicker({ labels, prices, value, onChange, name
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number; up: boolean } | null>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number; up: boolean } | null>(null);
   const hasPrice = prices.length === labels.length && prices.some((p) => p > 0);
 
   // 열릴 때 버튼 위치로 목록 좌표 계산 — 아래 공간이 모자라면 위로
@@ -64,8 +64,8 @@ export default function TicketTierPicker({ labels, prices, value, onChange, name
     const shownH = (labels.length * ROW_H + PAD * 2) * zoom;
     const up = r.bottom + GAP + shownH > vh - PAD && r.top - GAP - shownH >= PAD;
     const left = Math.min(Math.max(r.left, PAD), Math.max(PAD, vw - shownW - PAD)) / zoom;
-    const top = (up ? r.top - GAP - shownH : r.bottom + GAP) / zoom;
-    setPos({ top, left, width, up });
+    // 위로 펼 때는 목록의 아래 끝을 버튼 위에 붙인다 — 어림한 높이(shownH)는 좁은 화면의 실제 줄 높이보다 낮아, top 으로 잡으면 그만큼 버튼을 덮는다
+    setPos(up ? { bottom: (vh - r.top + GAP) / zoom, left, width, up } : { top: (r.bottom + GAP) / zoom, left, width, up });
   }, [open, labels.length, hasPrice, minWidth]);
 
   // 바깥 클릭·ESC·스크롤·리사이즈 → 닫기
@@ -135,7 +135,7 @@ export default function TicketTierPicker({ labels, prices, value, onChange, name
         <div
           ref={listRef}
           className={`${styles.list} ${pos.up ? styles.listUp : ''}`}
-          style={{ top: pos.top, left: pos.left, width: pos.width }}
+          style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width }}
           role="listbox"
           aria-label={`${name} ${what}`}
           onKeyDown={onListKey}

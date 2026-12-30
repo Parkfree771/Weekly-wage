@@ -13,7 +13,6 @@ import {
   BLESSING_GRADES, AZENA_BLESSING_PRICE_WON, ARKE_BLESSING_PRICE_WON,
   AZENA_EXCLUDED, ARKE_EXCLUDED,
   BLESSING_DAYS, BLESSING_WEEKS, FRAGMENT_RATE, AZENA_BOX_PER_WEEK,
-  AZENA_REVIEW_TEXT, ARKE_PENDING_TEXT,
   QUEST_DEFAULT_OFF, getQuestRewardValues, questExpectedValue, calcAzenaBlessing, calcArkeBlessing, getFragmentOutcomes, getAzenaBoxOutcomes, getAzenaDailyOptions, getArkeDailyOptions,
   ARKE_REFRESH_PER_DAY, ARKE_REFRESH_BC, LEAP_ESSENCE_BC, BLUE_CRYSTAL_WON, AZENA_BUFF_STEAK_PER_WEEK,
   getArkeCraftOptions, ARKE_CRAFTS_PER_DAY, ARKE_CRAFT_FEE_REDUCTION, ARKE_CRAFT_ROUNDS_MAX, BLESSING_AUTO_RENEW_DISCOUNT, blessingPrice,
@@ -41,13 +40,11 @@ const SHARE_TINTS: Record<string, string> = {
 };
 
 type Tab = 'azena' | 'arke';
-// 축복마다 페이지가 따로다(2026-12-28) — /package/azena-blessing, /package/arke-blessing. 한 페이지에서 고르는 버튼은 두지 않는다
-const SHOWN_TABS: Tab[] = [];
+// 축복마다 페이지가 따로다(2026-12-28) — /package/azena-blessing, /package/arke-blessing
 const ALL_TABS: { key: Tab; name: string; unit: string; image: string; price: number; excluded: string[] }[] = [
   { key: 'azena', name: '아제나의 축복', unit: '캐릭터', image: '/content/blessing-azena.webp', price: AZENA_BLESSING_PRICE_WON, excluded: AZENA_EXCLUDED },
   { key: 'arke', name: '아르케의 축복', unit: '원정대', image: '/content/blessing-arke.webp', price: ARKE_BLESSING_PRICE_WON, excluded: ARKE_EXCLUDED },
 ];
-const TABS = ALL_TABS.filter((t) => SHOWN_TABS.includes(t.key));
 // 일일 상자의 게임 안 이름 — 구성 카드 이름 · 고르는 칸의 접근성 이름
 const BOX_NAME: Record<Tab, string> = { azena: '축복이 깃든 선택 상자', arke: '아르케의 축복이 깃든 상자' };
 
@@ -63,9 +60,9 @@ function ResultGold({ v }: { v: number }) {
   );
 }
 
-function Gold({ v, big = false }: { v: number; big?: boolean }) {
+function Gold({ v }: { v: number }) {
   return (
-    <span className={`${s.gold} ${big ? s.goldBig : ''}`}>
+    <span className={s.gold}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/gold.webp" alt="골드" />
       {fmt(v)}
@@ -76,7 +73,7 @@ function Gold({ v, big = false }: { v: number; big?: boolean }) {
 export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: Tab }) {
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [loaded, setLoaded] = useState(false);
-  const [tab, setTab] = useState<Tab>(blessing);
+  const tab: Tab = blessing;
   const [grade, setGrade] = useState<number>(TICKET_GRADE);
   const [rateText, setRateText] = useState(() => String(AZENA_DEFAULT_WON_PER_100_GOLD));
 
@@ -114,8 +111,13 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
   const [craftRounds, setCraftRounds] = useState(1);
   // 영지 제작에서 고른 제작법 — null 이면 이득이 가장 큰 것
   const [craftChoice, setCraftChoice] = useState<string | null>(null);
-  const azena = useMemo(() => calcAzenaBlessing(questEV, prices, goldPerWon, grade, dailyChoice, { autoRenew }), [questEV, prices, goldPerWon, grade, dailyChoice, autoRenew]);
-  const arke = useMemo(() => calcArkeBlessing(questEV, prices, goldPerWon, grade, dailyChoice, { craftRounds, craftChoice, autoRenew, questOff: offKeys }), [questEV, prices, goldPerWon, grade, dailyChoice, craftRounds, craftChoice, autoRenew, offKeys]);
+  // 이 페이지의 축복 하나만 계산한다 (나침반 기댓값 계산이 무거워서 다른 쪽까지 돌리지 않는다)
+  const calc = useMemo(
+    () => (tab === 'arke'
+      ? calcArkeBlessing(questEV, prices, goldPerWon, grade, dailyChoice, { craftRounds, craftChoice, autoRenew, questOff: offKeys })
+      : calcAzenaBlessing(questEV, prices, goldPerWon, grade, dailyChoice, { autoRenew })),
+    [tab, questEV, prices, goldPerWon, grade, dailyChoice, craftRounds, craftChoice, autoRenew, offKeys],
+  );
   // 황금 나침반 — 아제나는 캐릭터 보상, 아르케는 원정대 보상을 강화한다
   const compassPart = tab === 'arke' ? 'roster' as const : 'character' as const;
   const compassRewards = useMemo(() => getCompassRewards(compassPart, grade, prices, goldPerWon), [compassPart, grade, prices, goldPerWon]);
@@ -123,7 +125,6 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
   // 영지 제작 이득 (아르케만)
   const craftOptions = useMemo(() => getArkeCraftOptions(prices, craftRounds), [prices, craftRounds]);
   const craftGain = craftOptions.find((o) => o.recipe.id === craftChoice) ?? craftOptions[0];
-  const results = { azena, arke };
   // 축복의 편린 — 1개를 열면 나오는 것 (아제나만)
   const fragOutcomes = useMemo(() => getFragmentOutcomes(prices), [prices]);
   const fragEV = fragOutcomes.reduce((sum, o) => sum + o.ev, 0);
@@ -137,11 +138,15 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
   const outcomeList = (list: FragmentOutcome[]) => {
     const maxP = Math.max(...list.map((o) => o.p));
     return (
-      <ul className={s.frag}>
+      <ul className={`${s.frag} ${list.some((o) => o.icon2) ? s.fragDuo : ''}`}>
         {list.map((o) => (
           <li key={o.key}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={o.icon} alt="" />
+            <span className={s.fragIcons}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img loading="lazy" decoding="async" src={o.icon} alt="" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {o.icon2 && <img loading="lazy" decoding="async" src={o.icon2} alt="" />}
+            </span>
             <span className={s.fragName}>{o.name}</span>
             <span className={s.fragBar}><i style={{ width: `${(o.p / maxP) * 100}%` }} /></span>
             <span className={s.fragP}>{o.p}%</span>
@@ -154,14 +159,11 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
   const cur = ALL_TABS.find((t) => t.key === tab) ?? ALL_TABS[0];
   // 구성 카드의 체크 — 끈 구성(구성 키)은 28일 기대값 · 이득률 · 비중에서 뺀다 (일반 패키지 상세의 구성품 체크와 같은 동작)
   const [rowOff, setRowOff] = useState<Record<string, boolean>>({});
-  const calc = results[tab];
   const total = calc.rows.reduce((sum, r) => sum + (rowOff[r.key] ? 0 : r.gold), 0);
   const result = { ...calc, total, benefit: calc.priceGold > 0 ? ((total - calc.priceGold) / calc.priceGold) * 100 : null };
   const price = blessingPrice(cur.price, autoRenew);
   // 카드 순서는 체크와 무관하게 값이 큰 순 — 체크를 끈다고 자리가 바뀌지 않는다
   const rows = [...result.rows].sort((a, b) => b.gold - a.gold);
-
-  const pct = (b: number | null) => (b == null || !loaded ? '' : `${b >= 0 ? '+' : ''}${b.toFixed(0)}%`);
 
   // 비중 원 — 값이 있는 구성만, 큰 순
   const shareRows = result.total > 0
@@ -287,8 +289,9 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
                 onClick={() => setDailyChoice(o.id)}
                 aria-pressed={o.id === dailyPicked.id}
               >
+                <span className={s.optionMark} aria-hidden="true" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={o.icon} alt="" />
+                <img loading="lazy" decoding="async" src={o.icon} alt="" />
                 <span className={s.optionName}>{o.name} <b>×{o.amount}</b></span>
                 {o.off ? <span className={s.optionSub}>의뢰 보상에서 제외</span> : <Gold v={o.gold} />}
               </button>
@@ -345,12 +348,12 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
           </div>
           {/* 고르는 줄 — 하루에 제작 칸을 몇 바퀴 돌리는지(한 번 채우면 1바퀴, 다 끝난 뒤 한 번 더 채우면 2바퀴) + 아르케로 바뀌는 것 두 가지 */}
           <div className={s.craftBar}>
-            <div className={s.stepper}>
-              <span>하루</span>
-              <button type="button" onClick={() => setCraftRounds((n) => Math.max(1, n - 1))} disabled={craftRounds <= 1} aria-label="바퀴 줄이기">−</button>
-              <b>{craftRounds}</b>
-              <button type="button" onClick={() => setCraftRounds((n) => Math.min(ARKE_CRAFT_ROUNDS_MAX, n + 1))} disabled={craftRounds >= ARKE_CRAFT_ROUNDS_MAX} aria-label="바퀴 늘리기">+</button>
-              <span>바퀴</span>
+            <div className={s.rounds} role="group" aria-label="하루에 제작 칸을 돌리는 바퀴 수">
+              {Array.from({ length: ARKE_CRAFT_ROUNDS_MAX }, (_, i) => i + 1).map((n) => (
+                <button key={n} type="button" className={craftRounds === n ? s.roundsOn : ''} aria-pressed={craftRounds === n} onClick={() => setCraftRounds(n)}>
+                  하루 <b>{n}</b>바퀴
+                </button>
+              ))}
             </div>
             <ul className={s.compassRules}>
               <li><span>하루 제작</span><b>{ARKE_CRAFTS_PER_DAY.base * craftRounds}회</b><i>→</i><b>{ARKE_CRAFTS_PER_DAY.blessed * craftRounds}회</b></li>
@@ -370,8 +373,9 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
                   onClick={() => setCraftChoice(o.recipe.id)}
                   aria-pressed={on}
                 >
+                  <span className={s.optionMark} aria-hidden="true" />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={o.recipe.icon} alt="" />
+                  <img loading="lazy" decoding="async" src={o.recipe.icon} alt="" />
                   <span className={s.optionText}>
                     <span className={s.optionName}>{o.recipe.name}</span>
                     <span className={s.optionSub}>
@@ -414,7 +418,7 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
             {compassRewards.map((r) => (
               <li key={r.key} className={r.known && r.special > 0 ? '' : s.compassDim}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={r.icon} alt="" />
+                <img loading="lazy" decoding="async" src={r.icon} alt="" />
                 <span className={s.fragName}>{r.name}</span>
                 <span className={s.fragP}>{r.p % 1 === 0 ? r.p : r.p.toFixed(1)}%</span>
                 {[[r.normalText, r.normal], [r.specialText, r.special]].map(([text, gold], i) => (
@@ -446,31 +450,10 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
           <div className={s.headText}>
             <div className={pkg.detailBadgeRow}>
               <span className={`${pkg.typeBadge} ${pkg.typeBadgeNormal}`}>기간제</span>
-              <span className={s.pendingChip}>{tab === 'arke' ? ARKE_PENDING_TEXT : AZENA_REVIEW_TEXT}</span>
             </div>
             <h1 className={pkg.detailTitle}>{cur.name} [28일]</h1>
           </div>
         </div>
-
-        {/* 축복 고르기 — 그림 + 가격 + 효율 */}
-        {TABS.length > 1 && <div className={s.tabs}>
-          {TABS.map((t) => {
-            const r = results[t.key];
-            return (
-              <button key={t.key} type="button" className={`${s.tab} ${tab === t.key ? s.tabOn : ''}`} onClick={() => setTab(t.key)} aria-pressed={tab === t.key}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={t.image} alt="" className={s.tabImg} />
-                <span className={s.tabText}>
-                  <b>{t.name}</b>
-                  <span>{t.unit} · {t.price.toLocaleString('ko-KR')}원</span>
-                </span>
-                {r.benefit != null && loaded && (
-                  <em className={r.benefit >= 0 ? s.up : s.down}>{pct(r.benefit)}</em>
-                )}
-              </button>
-            );
-          })}
-        </div>}
 
         <div className={`${pkg.detailSplitRow} ${s.splitFill}`}>
           {/* 왼쪽: 계산 결과(가격 ↔ 가치 비교만) + 일반 상세의 광고 자리에 의뢰 1회 보상 */}
@@ -556,6 +539,7 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
                 head="단계 · 전투력"
                 minWidth={GRADE_LIST_WIDTH}
                 pillPrice={false}
+                className={s.gradePick}
                 title="전투력 구간마다 보상 수량이 다르다 — 내 캐릭터의 구간"
               />
               {gradeHasEdits && (
@@ -588,7 +572,7 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
                       onClick={() => setOffKeys((prev) => ({ ...prev, [r.key]: !prev[r.key] }))}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={r.image} alt="" className={r.gold ? s.boundCoin : ''} />
+                      <img loading="lazy" decoding="async" src={r.image} alt="" className={r.gold ? s.boundCoin : ''} />
                       {qty && !longQty && <span>{qty}</span>}
                     </button>
                     {/* 실링처럼 긴 수량(3,500,000)은 배지에 넣으면 그림 밖으로 삐져나온다 — 그림 아래 · 골드 위 한 줄로 */}
@@ -634,6 +618,7 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
                 head="단계 · 전투력"
                 minWidth={GRADE_LIST_WIDTH}
                 pillPrice={false}
+                className={s.gradePick}
                 title="전투력 구간마다 보상 수량이 다르다 — 내 캐릭터의 구간"
               />
             </div>

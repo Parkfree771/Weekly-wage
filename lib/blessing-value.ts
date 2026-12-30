@@ -29,9 +29,6 @@ export const AZENA_EXCLUDED: string[] = [];
 // 시세를 수집하지 않는 아이템이라 고정가 — 2026-12-28 거래소 최저가 800골드(10개 묶음) → 1개 80골드. 개수는 주 4개(레이드 주 2회 × 1회에 2개).
 export const AZENA_BUFF_STEAK_GOLD = 80;
 export const AZENA_BUFF_STEAK_PER_WEEK = 4;
-/** 효율 옆에 붙이는 상태 글 — 아제나 · 아르케 모두 효율을 보여 주되 '검토 중' (아르케는 2026-12-29 부터 효율 표시) */
-export const AZENA_REVIEW_TEXT = '검토 중';
-export const ARKE_PENDING_TEXT = '검토 중';
 /** 아르케의 축복 계산 페이지 주소 — /package/arke-blessing (아제나처럼 코드에 박아 둔 페이지) */
 export const ARKE_POST_ID = 'arke-blessing';
 export const ARKE_BLESSING_PRICE_WON = 19800;
@@ -135,7 +132,8 @@ export const FRAGMENT_ENGRAVING_SELECT_P = 0.5; // 축복의 유물 각인서 �
 export const FRAGMENT_CARD_PACK_P = 15;
 
 /** 편린 1개를 열었을 때 나오는 것 — 상세 페이지의 편린 표. value = 그 보상 1개의 가치, ev = value × 확률 */
-export type FragmentOutcome = { key: string; name: string; icon: string; p: number; value: number; ev: number };
+/** icon2 = 두 가지를 같이 받는 줄의 둘째 그림(클리어 상자의 파괴석 + 수호석) */
+export type FragmentOutcome = { key: string; name: string; icon: string; icon2?: string; p: number; value: number; ev: number };
 export function getFragmentOutcomes(prices: Record<string, number>): FragmentOutcome[] {
   const engravingAvg = calcEngravingExpectedValue(prices);
   const engravingMax = Math.max(0, ...ENGRAVING_IDS.map((id) => prices[id] || 0));
@@ -164,7 +162,7 @@ export function getAzenaBoxOutcomes(prices: Record<string, number>): FragmentOut
   const list: Omit<FragmentOutcome, 'ev'>[] = [
     ...AZENA_BOX_MATS.map((r) => ({
       key: `mat-${r.destruction}`, name: `파괴석 ${r.destruction.toLocaleString('ko-KR')} + 수호석 ${r.guardian.toLocaleString('ko-KR')}`,
-      icon: '/growth/life_destruction.png', p: r.p, value: r.destruction * pDes + r.guardian * pGua,
+      icon: '/growth/life_destruction.png', icon2: '/growth/life_guardian.png', p: r.p, value: r.destruction * pDes + r.guardian * pGua,
     })),
     ...AZENA_BOX_GOLD.map((r) => ({ key: `gold-${r.gold}`, name: `${r.gold.toLocaleString('ko-KR')} 골드`, icon: '/gold.webp', p: r.p, value: r.gold })),
   ];
