@@ -105,14 +105,37 @@ async function getAvatarLooks(postId: string): Promise<AvatarLook[] | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { postId } = await params;
 
-  // 아르케의 축복 — 아제나처럼 코드에 박아 둔 계산 페이지. 가치 재산정 중이라 검색에는 아직 올리지 않는다
+  // 아르케의 축복 · PC방 접속 이벤트 — 아제나처럼 코드에 박아 둔 계산 페이지.
+  // 2026-12-30 가치 계산이 정리돼 검색에 올린다(그전에는 noindex). 제목은 아제나와 같은 이유로 absolute.
+  const fixedPage = (id: string, title: string, description: string, keywords: string): Metadata => {
+    const url = `${SITE_URL}/package/${id}`;
+    const shortTitle = title.replace(' | 로아로골', '');
+    return {
+      title: { absolute: title },
+      description,
+      keywords,
+      openGraph: { title: shortTitle, description, url, siteName: '로아로골', locale: 'ko_KR', type: 'website', images: ['/og-image.png'] },
+      twitter: { card: 'summary_large_image', title: shortTitle, description, images: ['/og-image.png'] },
+      alternates: { canonical: url },
+    };
+  };
   if (postId === ARKE_POST_ID) {
-    return { title: '아르케의 축복 효율', robots: { index: false, follow: true } };
+    return fixedPage(
+      ARKE_POST_ID,
+      '아르케의 축복 효율 계산기 - 로아 28일 원정대 패키지 이득 | 로아로골',
+      '아르케의 축복 효율 — 28일 기대값을 실시간 시세로 계산합니다. 모험가 의뢰 추가와 무료 갱신, 황금 나침반 원정대 보상 강화, 축복이 깃든 상자, 영지 제작 이득까지 골드로 환산. 내 전투력 단계에 맞춰 이득률을 바로 확인하세요.',
+      '아르케의 축복, 로아 아르케의 축복, 아르케의 축복 효율, 아르케의 축복 가격, 아르케의 축복 이득, 아르케의 축복 28일, 로스트아크 아르케의 축복, 아르케의 축복 계산기, ' +
+        '아르케의 축복 모험가 의뢰, 아르케의 축복 의뢰 갱신, 아르케의 축복 황금 나침반, 아르케의 축복이 깃든 상자, 아르케의 축복 영지 제작, 아제나 아르케 차이, 로아 패키지 효율, 로아로골',
+    );
   }
-
-  // PC방 접속 이벤트 — 같은 방식의 계산 페이지. 메타 문구가 정해지기 전이라 검색에는 아직 올리지 않는다
   if (postId === PCROOM_POST_ID) {
-    return { title: 'PC방 접속 이벤트 효율', robots: { index: false, follow: true } };
+    return fixedPage(
+      PCROOM_POST_ID,
+      '로아 PC방 이벤트 효율 계산기 - 주간 · 누적 보상 · 행운 상자 | 로아로골',
+      '로스트아크 PC방 접속 이벤트 효율 — 주간 보상, 누적 100시간 보상, PC방 행운 상자를 실시간 시세로 골드 환산합니다. 한 주에 갈 시간과 PC방 요금을 넣으면 이득률과 1시간당 보상 가치를 바로 확인할 수 있습니다.',
+      '로아 PC방 이벤트, 로아 PC방 이벤트 효율, 로아 PC방 보상, 로아 PC방 접속 이벤트, 로스트아크 PC방 이벤트, 로아 PC방 100시간, 로아 PC방 누적 보상, 로아 PC방 주간 보상, ' +
+        '로아 PC방 행운 상자, PC방 행운 상자 확률, 로아 PC방 혜택, 로아 PC방 효율, 로아 패키지 효율, 로아로골',
+    );
   }
 
   // 아제나의 축복 — Firestore 글이 아니라 코드에 박아둔 공식 패키지 (조회 없이 바로 응답).
@@ -123,7 +146,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const title = '아제나의 축복 효율 계산기 - 로아 28일 패키지 이득 | 로아로골';
     const description =
       // 검색 결과에 잘리지 않게 앞쪽에 핵심어(효율·28일 기대값·편린 기댓값)를 모은다
-      '아제나의 축복 효율 — 28일 기대값을 실시간 시세로 계산합니다. 축복의 편린 기댓값·확률표, 축복이 깃든 상자 내용물까지 골드로 환산. 1730 구간과 공명의 기운·휴게 물약·PC방 횟수에 맞춰 이득률을 바로 확인하세요.';
+      // 2026-12-30: 2부 구성(12-23)으로 문구 교체 — 1730 구간 · 공명의 기운 · 휴게 물약은 지금 페이지에 없다
+      '아제나의 축복 효율 — 2부 구성 기준 28일 기대값을 실시간 시세로 계산합니다. 축복의 편린 기댓값·확률표, 균열 의뢰 추가, 황금 나침반 보상 강화, 축복이 깃든 선택 상자까지 골드로 환산. 내 전투력 단계에 맞춰 이득률을 바로 확인하세요.';
     const url = `${SITE_URL}/package/${AZENA_POST_ID}`;
     const ogImage = `${SITE_URL}/og-azena-blessing.jpg`;
     return {
@@ -131,8 +155,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       keywords:
         '아제나의 축복, 로아 아제나의 축복, 아제나의 축복 효율, 아제나의 축복 가격, 아제나의 축복 이득, 아제나의 축복 28일, 로스트아크 아제나의 축복, 아제나의 축복 계산기, ' +
-        '축복의 편린, 축복의 편린 기댓값, 축복의 편린 확률, 편린 드랍률, 아제나의 축복이 깃든 상자, 아제나의 축복이 깃든 선택 상자, 축복의 재련 재료 상자, ' +
-        '아제나의 축복 1730, 아제나의 축복 공명의 기운, 아제나의 축복 휴게 물약, 아제나의 축복 전용 버프, 로아 패키지 효율, 로스트아크 패키지 효율, 로아로골',
+        '축복의 편린, 축복의 편린 기댓값, 축복의 편린 확률, 편린 드랍률, 아제나의 축복이 깃든 상자, 아제나의 축복이 깃든 선택 상자, ' +
+        '아제나의 축복 2부, 아제나의 축복 균열 의뢰, 아제나의 축복 모험가 의뢰, 아제나의 축복 황금 나침반, 아제나의 축복 전용 버프, 아제나 아르케 차이, 로아 패키지 효율, 로스트아크 패키지 효율, 로아로골',
       openGraph: {
         title: '아제나의 축복 효율 계산기 - 로아 28일 패키지 이득',
         description,

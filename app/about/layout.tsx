@@ -3,11 +3,11 @@ import { SITE_URL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
   title: '사이트 소개',
-  description: '로아로골은 원정대 주간 골드 수익 계산, 레이드 더보기 효율 분석, T4 재련 비용 계산 등을 제공하는 무료 로스트아크 웹 서비스입니다.',
+  description: '로아로골은 로스트아크 패키지 효율 계산을 중심으로 2부 성장 시뮬(슬롯 재련·연마·마력 주입), 콘텐츠 보상 정리, 숙제 체크, 거래소 시세 차트를 제공하는 무료 웹 서비스입니다.',
   openGraph: {
     images: ['/og-image.png'],
     title: '로아로골 | 사이트 소개',
-    description: '로아로골은 원정대 주간 골드 수익 계산, 레이드 더보기 효율 분석, T4 재련 비용 계산 등을 제공하는 무료 로스트아크 웹 서비스입니다.',
+    description: '로아로골은 로스트아크 패키지 효율 계산을 중심으로 2부 성장 시뮬(슬롯 재련·연마·마력 주입), 콘텐츠 보상 정리, 숙제 체크, 거래소 시세 차트를 제공하는 무료 웹 서비스입니다.',
     url: '/about',
     siteName: '로아로골',
   },
@@ -34,7 +34,7 @@ export default function AboutLayout({
             "name": "로아로골",
             "url": SITE_URL,
             "logo": `${SITE_URL}/icon.png`,
-            "description": "로아로골 - 로스트아크 원정대 주간 골드 수익 계산, 레이드 더보기 효율 분석, T4 재련 비용 계산 등을 제공하는 무료 웹 서비스",
+            "description": "로아로골 - 로스트아크 2부 기준 패키지 효율 계산, 성장 시뮬, 콘텐츠 보상 정리, 숙제 체크, 거래소 시세 차트를 제공하는 무료 웹 서비스",
             "foundingDate": "2025",
             "sameAs": []
           })
@@ -48,7 +48,7 @@ export default function AboutLayout({
             "@context": "https://schema.org",
             "@type": "WebSite",
             "name": "로아로골",
-            "alternateName": ["로아 시세", "로아 거래소", "로아 골드 계산기", "로아 주간 골드"],
+            "alternateName": ["로아 패키지 효율", "로아 성장 시뮬", "로아 시세"],
             "url": SITE_URL,
             "publisher": {
               "@type": "Organization",

@@ -81,7 +81,7 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico',
     apple: '/apple-icon.png',
   },
-  description: '로스트아크 캐시샵 패키지 효율과 2부 성장 시뮬(연마·슬롯 재련·마력 주입)을 한곳에서. 이관 미리보기, 재련 재료·각인서·보석 시세 차트, 재련·주간 골드 계산기를 무료로 제공합니다.',
+  description: '로아 패키지 효율을 2부 실시간 시세로 계산합니다. 캐시샵 패키지와 아제나·아르케의 축복, PC방 이벤트 효율부터 성장 시뮬(연마·슬롯 재련·마력 주입), 월드보스·가디언 프론티어 보상, 숙제 체크, 시세 차트까지 무료로 제공합니다.',
 
   keywords: '로아로골, 로아 패키지 효율, 로아 2부 성장 시뮬, 로아 시세, 로아 거래소 시세, 로아 시세 차트',
 
@@ -91,7 +91,7 @@ export const metadata: Metadata = {
 
   openGraph: {
     title: '로아로골 | 로아 패키지 효율 · 2부 성장 시뮬 · 시세 차트',
-    description: '로스트아크 캐시샵 패키지 효율과 2부 성장 시뮬(연마·슬롯 재련·마력 주입)을 한곳에서. 이관 미리보기, 재련 재료·각인서·보석 시세 차트, 재련·주간 골드 계산기를 무료로 제공합니다.',
+    description: '로아 패키지 효율을 2부 실시간 시세로 계산합니다. 캐시샵 패키지와 아제나·아르케의 축복, PC방 이벤트 효율부터 성장 시뮬(연마·슬롯 재련·마력 주입), 월드보스·가디언 프론티어 보상, 숙제 체크, 시세 차트까지 무료로 제공합니다.',
     url: SITE_URL,
     siteName: "로아로골",
     images: [
@@ -108,7 +108,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: '로아로골 | 로아 패키지 효율 · 2부 성장 시뮬 · 시세 차트',
-    description: '로스트아크 캐시샵 패키지 효율과 2부 성장 시뮬(연마·슬롯 재련·마력 주입)을 한곳에서. 이관 미리보기, 재련 재료·각인서·보석 시세 차트, 재련·주간 골드 계산기를 무료로 제공합니다.',
+    description: '로아 패키지 효율을 2부 실시간 시세로 계산합니다. 캐시샵 패키지와 아제나·아르케의 축복, PC방 이벤트 효율부터 성장 시뮬(연마·슬롯 재련·마력 주입), 월드보스·가디언 프론티어 보상, 숙제 체크, 시세 차트까지 무료로 제공합니다.',
     images: ["/og-image.png"],
   },
   robots: {
@@ -227,14 +227,11 @@ export default function RootLayout({
             "@context": "https://schema.org",
             "@type": "WebSite",
             "name": "로아로골",
-            "alternateName": ["로아 시세", "로아 거래소", "로스트아크 시세"],
+            "alternateName": ["로아 패키지 효율", "로아 성장 시뮬", "로아 시세"],
             "url": SITE_URL,
-            "description": "로아로골 - 로아 패키지 효율 실시간 계산과 로아 시세 확인 사이트! 캐시샵 패키지 골드 가치, 로아 거래소 실시간 가격, 과거 시세 차트, 재련 재료·각인서·보석 시세를 한눈에 확인하세요.",
-            "potentialAction": {
-              "@type": "SearchAction",
-              "target": `${SITE_URL}/raid-gold?search={search_term_string}`,
-              "query-input": "required name=search_term_string"
-            }
+            "description": "로아로골 - 로스트아크 2부 기준 패키지 효율 계산과 성장 시뮬, 콘텐츠 보상 정리 사이트. 캐시샵 패키지와 아제나·아르케의 축복 골드 가치, 슬롯 재련·연마·마력 주입 시뮬, 월드보스·가디언 프론티어 보상, 거래소 시세 차트를 한눈에 확인하세요."
+            // 2026-12-30: SearchAction(/raid-gold?search=) 제거 — 구글이 사이트링크 검색창을 없앴고(2024),
+            // 사이트 전체 데이터에서 하위 페이지로 레이드 클골만 지목하는 신호가 됐다
           }) }}
         />
       </body>

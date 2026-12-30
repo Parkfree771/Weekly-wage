@@ -25,7 +25,7 @@ export default function AboutPage() {
                   수익을 극대화할 수 있도록 도와주는 무료 웹 서비스입니다.
                 </p>
                 <p>
-                  복잡한 레이드 보상 계산, 더보기 효율 분석, 재련 비용 예측 등을
+                  로스트아크 2부 기준의 패키지 효율, 성장 시뮬(슬롯 재련 · 연마 · 마력 주입), 콘텐츠 보상 가치를
                   실시간 거래소 시세를 반영하여 정확하게 계산해 드립니다.
                 </p>
                 <p>
@@ -83,7 +83,7 @@ export default function AboutPage() {
                       <h6 className="fw-semibold text-dark">빠른 업데이트</h6>
                       <p className="small mb-0">
                         새로운 레이드나 시스템이 추가되면 빠르게 반영합니다.
-                        세르카 레이드 추가, 재련 시스템 변경 등
+                        2부 성장 시스템, 월드보스 · 가디언 프론티어, 기간제 축복 개편 등
                         게임 업데이트에 맞춰 서비스를 갱신합니다.
                       </p>
                     </div>
@@ -106,33 +106,34 @@ export default function AboutPage() {
                 <Row className="g-3">
                   <Col md={6}>
                     <div className="bg-light p-3 rounded h-100">
-                      <h6 className="fw-semibold text-dark">주간 골드 계산</h6>
+                      <h6 className="fw-semibold text-dark">패키지 효율</h6>
                       <ul className="mb-0 small">
-                        <li>원정대 전체 주간 골드 수익 계산</li>
-                        <li>레이드별 더보기 보상 손익 분석</li>
-                        <li>캐릭터 아이템 레벨 자동 조회</li>
-                        <li>세르카, 카제로스, 에키드나 등 최신 레이드 지원</li>
+                        <li>캐시샵 패키지 구성품을 실시간 시세로 골드 환산</li>
+                        <li>아제나의 축복 · 아르케의 축복 28일 기대값</li>
+                        <li>PC방 접속 이벤트 효율</li>
+                        <li>패키지 가치 추이 차트</li>
                       </ul>
                     </div>
                   </Col>
                   <Col md={6}>
                     <div className="bg-light p-3 rounded h-100">
-                      <h6 className="fw-semibold text-dark">T4 재련 비용 계산</h6>
+                      <h6 className="fw-semibold text-dark">성장 시뮬</h6>
                       <ul className="mb-0 small">
-                        <li>목표 아이템 레벨까지 필요한 재료 계산</li>
-                        <li>예상 골드 비용 산출</li>
+                        <li>슬롯 재련 평균 재료 · 골드 견적</li>
+                        <li>장비 연마 · 마력 주입 돌려 보기</li>
+                        <li>캐릭터 장비 상태 불러오기</li>
                         <li>실시간 재료 시세 반영</li>
-                        <li>강화 시뮬레이션 기능</li>
                       </ul>
                     </div>
                   </Col>
                   <Col md={6}>
                     <div className="bg-light p-3 rounded h-100">
-                      <h6 className="fw-semibold text-dark">생활의 달인</h6>
+                      <h6 className="fw-semibold text-dark">콘텐츠 보상 · 숙제 체크</h6>
                       <ul className="mb-0 small">
-                        <li>아비도스 융화재료 제작 손익 분석</li>
-                        <li>생활 콘텐츠 효율 계산</li>
-                        <li>극한 합성 효율 분석</li>
+                        <li>전투력별 레이드 클리어 골드 · 더보기 손익</li>
+                        <li>월드보스 · 가디언 프론티어 · 지옥 보상 정리</li>
+                        <li>루멘테르 융화 재료 · 마력핵 제작 손익</li>
+                        <li>모험가 의뢰 · 황금 나침반까지 담은 숙제 체크</li>
                       </ul>
                     </div>
                   </Col>
@@ -174,6 +175,7 @@ export default function AboutPage() {
                 <h2 className="h5 text-primary mb-3">업데이트 이력</h2>
                 <div className="bg-light p-3 rounded">
                   <ul className="mb-0 small">
+                    <li><strong>2026.12:</strong> 2부 전면 반영 — 성장 시뮬(슬롯 재련 · 연마 · 마력 주입) 통합, 월드보스 · 가디언 프론티어 보상, 아제나 · 아르케의 축복과 PC방 이벤트 효율, 숙제 체크 개편</li>
                     <li><strong>2026.08:</strong> 완갑 재련 보유 재료 기반 최적화, 패키지 가치 추이 차트 추가</li>
                     <li><strong>2026.07:</strong> 완갑 재련 시뮬레이터 신규, 더보기 손익 계산기·원정대 수급 골드 시뮬 추가</li>
                     <li><strong>2026.06:</strong> 숙제 계산(마이페이지) 추가, 내비게이션 개편</li>

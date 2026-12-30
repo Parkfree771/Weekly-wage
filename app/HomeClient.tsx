@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { preload } from 'react-dom';
 import { Container } from 'react-bootstrap';
 import AdBanner from '@/components/ads/AdBanner';
@@ -99,6 +100,22 @@ export default function HomeClient({ initialQuotes, packages }: {
         {/* 사이트 소개 — 홈의 유일한 h1. 2026-09-04 접기 토글 제거: 항상 노출 */}
         <div className="mt-4 mt-md-5">
           <h1 className="h4 mb-2">로아로골 - 로아 패키지 효율 &amp; 시세 차트</h1>
+          {/* 본문 안의 글자 링크 — 상단 메뉴 말고도 홈 본문에서 패키지 효율로 가는 길을 둔다(검색 사이트링크용, 2026-12-30).
+              핵심인 패키지 효율을 맨 앞에 둔다 */}
+          <p className="small mb-0" style={{ color: 'var(--text-muted)', lineHeight: 1.9 }}>
+            {[
+              ['/package', '로아 패키지 효율'],
+              ['/package/azena-blessing', '아제나의 축복 효율'],
+              ['/package/arke-blessing', '아르케의 축복 효율'],
+              ['/package/pcroom-event', 'PC방 이벤트 효율'],
+              ['/refining', '2부 성장 시뮬'],
+            ].map(([href, label], i) => (
+              <span key={href}>
+                {i > 0 && ' · '}
+                <Link href={href} prefetch={false} style={{ color: 'var(--color-primary)', fontWeight: i === 0 ? 700 : 500 }}>{label}</Link>
+              </span>
+            ))}
+          </p>
         </div>
 
       </Container>
