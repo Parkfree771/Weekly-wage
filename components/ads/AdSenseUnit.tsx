@@ -33,10 +33,22 @@ export default function AdSenseUnit({ slot, size, label, className, style }: AdS
   const insRef = useRef<HTMLModElement>(null);
   const pushed = useRef(false);
   const [mounted, setMounted] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  // 모바일 칸(최대 폭 336 이하)은 폭을 px 로 못 박는다(2026-12-30).
+  // 폭이 '100%' 면 애드센스 스크립트가 ins 폭을 제 계산으로 고쳐 쓰는데, 모바일은 뷰포트를 0.8 로 축소 렌더하고 있어
+  // 320 칸이 290.56px 로 바뀌었다(실측) — 320×100 배너가 못 들어가는 폭이라 배너 대신
+  // "자세히 알아보기" 검색어 단추 소재가 왔다. px 로 적은 칸은 스크립트가 손대지 않고 320×100 으로 채운다(실측).
+  // 칸이 규격 폭보다 좁으면 한 단계 작은 규격(300)으로 내린다.
+  const pinWidth = typeof size.width === 'string' && !!size.maxWidth && size.maxWidth <= 336;
+  const [pinned, setPinned] = useState<number | null>(null);
 
   useEffect(() => {
+    if (pinWidth && size.maxWidth) {
+      const room = wrapRef.current?.clientWidth ?? size.maxWidth;
+      setPinned(room >= size.maxWidth ? size.maxWidth : room >= 300 ? 300 : Math.floor(room));
+    }
     setMounted(true);
-  }, []);
+  }, [pinWidth, size.maxWidth]);
 
   useEffect(() => {
     if (!mounted || pushed.current || !insRef.current) return;
@@ -51,10 +63,13 @@ export default function AdSenseUnit({ slot, size, label, className, style }: AdS
   const px = (v: number | string) => (typeof v === 'number' ? `${v}px` : v);
   const box: CSSProperties = {
     display: 'block',
-    width: px(size.width),
-    maxWidth: size.maxWidth ? `${size.maxWidth}px` : undefined,
+    width: pinned != null ? `${pinned}px` : px(size.width),
+    maxWidth: pinned != null ? undefined : size.maxWidth ? `${size.maxWidth}px` : undefined,
     height: px(size.height),
     margin: '0 auto',
+    // 칸 밖으로 나가는 소재는 잘라 낸다 — 얇은 띠(320×100)에 "자세히 알아보기" 글자 단추 소재가 오면
+    // 단추 줄이 칸 폭 · 높이를 넘겨 옆으로 삐져나가고 아래 본문을 덮었다(2026-12-29 모바일 생활 제작)
+    overflow: 'hidden',
   };
   // 칸 높이를 미리 잡아 둘 값 — '100%' 처럼 부모를 따르는 칸은 minHeight 를 쓴다
   const reserve = px(typeof size.height === 'number' ? size.height : size.minHeight ?? 0);
@@ -83,7 +98,7 @@ export default function AdSenseUnit({ slot, size, label, className, style }: AdS
 
   // 마운트 전에도 칸 높이를 잡아 둔다 — ins 가 늦게 들어오며 아래 콘텐츠를 밀지 않게
   return (
-    <div className={className} style={{ minHeight: reserve, ...(fill ? { width: '100%' } : {}), ...style }}>
+    <div ref={wrapRef} className={className} style={{ minHeight: reserve, ...(fill ? { width: '100%' } : {}), ...(typeof size.height === 'number' ? { maxHeight: reserve, overflow: 'hidden' } : {}), ...style }}>
       {mounted && (
         <ins
           ref={insRef}

@@ -1434,6 +1434,8 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
   const tuneOn = tuneMode && !!tuneExchange && tuneIndex !== null;
   const tunePick = tuneIndex ?? 0;
   const headerIcon = tuneOn && tuneExchange ? tuneExchange.images[tunePick] : (selectedItem?.icon ? smallIcon(selectedItem.icon) : '');
+  // 차트 위 그림의 바탕 — 목록 칸과 같은 등급 색(광휘의 보석 · 조율석처럼 배경 없는 그림만. 배경이 구워진 그림은 해당 없음)
+  const headerIconBg = (tuneOn ? iconBgStyle(headerIcon) : iconBgStyle(selectedItem?.icon)) ?? {};
   const headerName = tuneOn && tuneExchange ? tuneExchange.stones[tunePick] : (selectedItem?.displayName || selectedItem?.name || '');
   const headerNote = tuneOn && tuneExchange ? (
     <>
@@ -1472,7 +1474,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                 }}
                 style={{
                   borderRadius: '8px',
-                  ...(tuneOn ? iconBgStyle(headerIcon) : {}),
+                  ...headerIconBg,
                   border: `2px solid ${selectedItem.iconBorderColor || chartColor}`,
                   boxShadow: `0 2px 8px ${selectedItem.iconBorderColor ? selectedItem.iconBorderColor + '33' : chartColor + '33'}`
                 }}
@@ -1609,7 +1611,7 @@ export default function CompactPriceChart({ selectedItem, history, loading, cate
                   flexShrink: 0,
                   height: '46px',
                   borderRadius: '8px',
-                  ...(tuneOn ? iconBgStyle(headerIcon) : {}),
+                  ...headerIconBg,
                   border: `2px solid ${selectedItem.iconBorderColor || chartColor}`,
                   boxShadow: `0 2px 6px ${selectedItem.iconBorderColor ? selectedItem.iconBorderColor + '33' : chartColor + '33'}`
                 }}
