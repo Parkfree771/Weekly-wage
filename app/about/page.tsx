@@ -215,7 +215,7 @@ export default function AboutPage() {
                 <div className="bg-light p-3 rounded">
                   <p className="mb-2">
                     기능 제안, 버그 신고, 데이터 오류 제보, 기타 문의사항이 있으시면
-                    <Link href="/contact"><strong> 문의하기 페이지</strong></Link>를 이용해 주세요.
+                    <Link prefetch={false} href="/contact"><strong> 문의하기 페이지</strong></Link>를 이용해 주세요.
                     모든 페이지 하단(푸터)에도 링크가 있습니다.
                     이메일(<a href="mailto:dbfh1498@gmail.com">dbfh1498@gmail.com</a>)로도 받습니다.
                   </p>
@@ -250,13 +250,13 @@ export default function AboutPage() {
               </section>
 
               <div className="text-center mt-5">
-                <Link href="/" className="btn btn-primary me-2">
+                <Link prefetch={false} href="/" className="btn btn-primary me-2">
                   메인페이지로 돌아가기
                 </Link>
-                <Link href="/privacy" className="btn btn-outline-secondary me-2">
+                <Link prefetch={false} href="/privacy" className="btn btn-outline-secondary me-2">
                   개인정보처리방침
                 </Link>
-                <Link href="/terms" className="btn btn-outline-secondary">
+                <Link prefetch={false} href="/terms" className="btn btn-outline-secondary">
                   이용약관
                 </Link>
               </div>

@@ -45,7 +45,7 @@ export default function HeroPackageCard({ post }: { post: PackagePost }) {
   const label = isBundle ? `${post.packageType} 이득률` : '이득률';
 
   return (
-    <Link href={`/package/${post.id}`} className={styles.pkg} title={`${post.title} — 패키지 효율 자세히 보기`}>
+    <Link prefetch={false} href={`/package/${post.id}`} className={styles.pkg} title={`${post.title} — 패키지 효율 자세히 보기`}>
       <span className={styles.pkgHead}>
         <span className={styles.pkgTitle}>{post.title}</span>
       </span>

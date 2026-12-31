@@ -319,6 +319,9 @@
 
 /* ---------- 원정대 검색 ---------- */
 .board + .board { margin-top: clamp(0.6rem, 1.2vw, 0.9rem); }
+/* 두 판 사이 얇은 띠 광고 — 위아래 판과 같은 간격 */
+.midAd { margin: clamp(0.6rem, 1.2vw, 0.9rem) 0; text-align: center; }
+.midAd > div { margin-top: 0; margin-bottom: 0; }
 
 .search { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .search input { max-width: 300px; }
@@ -356,61 +359,67 @@
 .search > button:disabled { opacity: 0.4; cursor: default; }
 .searchError { margin: 0 0.25rem; font-size: 0.88rem; font-weight: 600; color: var(--red); }
 
-/* 캐릭터 줄 — 캐릭터 | 전투력 | 레이드 1 | 레이드 2 | 합계. 레이드 칸마다 고른 레이드 아래 유통 · 귀속 골드 */
+/* 캐릭터 줄 — 캐릭터(골드 · 이름 · 직업 · 전투력) | 레이드 1 | 레이드 2 | 합계. 레이드 칸마다 고른 레이드 아래 유통 · 귀속 골드.
+   전투력은 캐릭터 칸 안으로 넣어 이름 칸 너비를 확보한다 — 이름이 잘리지 않게 캐릭터 칸에 최소 너비를 준다 */
 .chars { display: flex; flex-direction: column; }
 
 .charRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 250px) minmax(0, 250px) minmax(10.5rem, 1fr);
-  align-items: center;
+  grid-template-columns: minmax(11.5rem, 1fr) minmax(0, 290px) minmax(0, 290px) minmax(11rem, 230px);
+  align-items: start;
   gap: 0.4rem 1rem;
   padding: 1rem 0;
   border-top: 1px solid var(--line);
 }
 
 .charHead { padding: 0 0 0.5rem; border-top: 0; font-size: 0.74rem; font-weight: 500; color: var(--ink-2); }
-.charHead span:nth-child(2), .charHead span:last-child { text-align: right; }
 
 .charName { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.charName b { font-size: 1rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 이름은 자르지 않는다 — 칸이 좁으면 줄을 바꾼다 */
+.charName b { font-size: 1.05rem; font-weight: 700; line-height: 1.25; word-break: break-all; }
 .charName small, .charRaid > small { font-size: 0.78rem; font-weight: 500; color: var(--ink-3); }
 
-.charPower {
-  text-align: right;
-  font-family: var(--font-num), sans-serif;
-  font-size: 1.05rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+/* 캐릭터 칸 — 맨 위(46px) 골드 · 이름 · 직업, 아래 줄에 아이템 레벨 · 전투력 (레이드 칸의 유통 · 귀속 줄과 나란하다) */
+.charCell { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.charTop { display: flex; align-items: center; gap: 0.55rem; min-height: 46px; min-width: 0; }
+.charStats { max-width: 15rem; padding-left: 0.2rem; }
+.charStats b { font-family: var(--font-num), sans-serif; font-size: 1rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* 레이드 칸과 합계 칸은 같은 줄 구성 — 맨 위 한 칸(고른 레이드 / 합계, 높이 46px) + 아래 줄(유통 · 귀속 · 더보기, 줄 높이 고정).
+   높이를 고정해 두 칸의 줄이 옆으로 나란히 맞는다 */
+.charRaid, .charTotal { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; min-width: 0; }
+
+/* 유통 · 귀속 · 더보기 줄 — 왼쪽 이름, 오른쪽 금액 */
+.raidGold { display: flex; flex-direction: column; padding: 0 0.85rem; }
+.raidGold > span, .raidGold > label { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; height: 1.7rem; margin: 0; }
+.raidGold small { font-size: 0.8rem; font-weight: 500; color: var(--ink-2); }
+.raidGold .gold { font-size: 1rem; }
+
+/* 합계 — 채운 칸에 큰 숫자. 레이드 고르는 칸(테두리 칸)과 구분된다 */
+.charTotalSum {
+  display: flex;
+  align-items: center;
+  justify-content: space-between; /* 유통 · 귀속 줄과 같은 모양 — 왼쪽 끝에 '합계', 오른쪽 끝에 골드 2개 + 숫자 */
+  gap: 0.5rem;
+  height: 46px;
+  padding: 0 0.85rem;
+  border-radius: 10px;
+  background: var(--fill);
 }
-
-.charRaid { display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; min-width: 0; }
-
-/* 그 레이드에서 받는 골드 — 유통 위, 귀속 아래 */
-.raidGold { display: flex; flex-direction: column; gap: 0.15rem; padding: 0 0.75rem; }
-.raidGold > span { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
-.raidGold small { font-size: 0.74rem; font-weight: 500; color: var(--ink-3); }
-.raidGold .gold { font-size: 0.95rem; }
-
-/* 캐릭터 합계 — 오른쪽 끝, 유통을 크게 */
-.charTotal { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; }
-.charTotal > span { display: inline-flex; align-items: baseline; gap: 0.4rem; }
-.charTotal small { font-size: 0.72rem; font-weight: 500; color: var(--ink-3); }
-.charTotal .gold { font-size: 0.98rem; }
-.charTotal > span:first-child .gold { font-size: 1.2rem; font-weight: 700; }
-/* 유통 + 귀속 — 가는 선 아래 한 줄 */
-.charTotal > .charTotalSum { align-self: stretch; justify-content: flex-end; margin-top: 0.15rem; padding-top: 0.3rem; border-top: 1px solid var(--line); }
-.charTotalSum b { font-family: var(--font-num), sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.charSum { border-top: 2px solid var(--ink); padding-bottom: 0; }
-.charSum .charTotal > span:first-child .gold { font-size: 1.4rem; }
+.charTotalSum small { font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+.charTotalSum b { font-family: var(--font-num), sans-serif; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.charSum { border-top: 2px solid var(--ink); padding-bottom: 0; align-items: center; }
+.charSum .charTotalSum { background: var(--ink); }
+.charSum .charTotalSum small, .charSum .charTotalSum b { color: var(--surface); }
 
 /* ---------- 레이드 이름 + 난이도 배지 ---------- */
 .raidName { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
-.raidName b { font-size: 0.98rem; font-weight: 700; color: var(--ink); }
+.raidName b { font-size: 1.02rem; font-weight: 700; color: var(--ink); }
 .raidName small { font-size: 0.72rem; font-weight: 500; color: var(--ink-3); }
 .raidName small.modeBuddy { color: var(--blue); font-weight: 600; }
 
 /* 캐릭터 줄의 레이드 칸 — 칸 너비를 꽉 채우는 버튼, 누르면 아래로 목록이 열린다 */
-.pickBox { position: relative; width: 100%; max-width: 250px; }
+.pickBox { position: relative; width: 100%; }
 
 .pick {
   display: flex;
@@ -418,19 +427,23 @@
   justify-content: space-between;
   gap: 0.5rem;
   width: 100%;
-  height: 40px;
-  padding: 0 0.75rem;
+  height: 46px;
+  padding: 0 0.85rem;
   border: 0;
-  border-radius: 11px;
-  background: var(--fill);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--fill-2);
   color: var(--ink);
   cursor: pointer;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.pick:hover { background: var(--fill-2); }
-.pickOpen, .pickOpen:hover { background: var(--surface); box-shadow: 0 0 0 1.5px var(--ink); }
+.pick:hover { box-shadow: inset 0 0 0 1px var(--ink-3); }
+.pickOpen, .pickOpen:hover { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .pick .raidName { min-width: 0; overflow: hidden; }
+/* 닫힌 칸 안은 색을 줄인다 — 난이도는 상자 없이 글자 색만, 입장 모드는 회색 */
+.pick .badge { height: auto; padding: 0; border: 0; background: transparent; font-size: 0.92rem; }
+.pick .raidName small, .pick .raidName small.modeBuddy { font-size: 0.82rem; font-weight: 500; color: var(--ink-3); }
 .pickNone { font-size: 0.92rem; font-weight: 500; color: var(--ink-3); }
 
 .pickCaret {
@@ -438,8 +451,8 @@
   width: 7px;
   height: 7px;
   margin: -4px 2px 0 0;
-  border-right: 1.5px solid var(--ink-2);
-  border-bottom: 1.5px solid var(--ink-2);
+  border-right: 1.5px solid var(--ink-3);
+  border-bottom: 1.5px solid var(--ink-3);
   transform: rotate(45deg);
   transition: transform 0.15s ease, margin 0.15s ease;
 }
@@ -572,6 +585,56 @@
 .diffHead { font-size: 1.05rem; font-weight: 700; color: var(--diff); }
 
 /* ---------- 좁은 화면 ---------- */
+/* ── 아래 규칙들은 반드시 화면 폭별(@media) 규칙보다 앞에 둔다 — 뒤에 두면 같은 무게의 모바일 규칙을 덮어쓴다 ── */
+/* 더보기 스위치 — 고르는 칸 안 빈자리(입장 모드 글자와 화살표 사이)에 작게 얹는다.
+   pickExtraGap 은 버튼 안에서 그 자리를 비워 두는 칸. 켜면 아래 금액 줄에 더보기 비용 줄이 생긴다 */
+.pickExtraGap { flex: 0 0 64px; }
+.pickExtra { position: absolute; top: 0; right: 1.9rem; height: 46px; display: flex; align-items: center; }
+.moreLine { position: relative; display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; cursor: pointer; }
+.moreLine small { font-size: 0.68rem; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+/* 모바일 전용 더보기 줄 — 데스크톱에서는 숨긴다 */
+.raidGold > .moreRow { display: none; }
+.moreNum { font-family: var(--font-num), sans-serif; font-weight: 600; letter-spacing: -0.02em; color: var(--red); font-variant-numeric: tabular-nums; }
+/* 스위치 — 꺼짐: 회색 바탕에 손잡이 왼쪽 / 켜짐: 검정 바탕에 손잡이 오른쪽. 실제 체크박스는 숨겨 두고 그 상태를 따른다 */
+.moreLine input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 15px;
+  border-radius: 8px;
+  background: var(--fill-2);
+  transition: background-color 0.15s ease;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+.moreLine input:checked + .switch { background: var(--ink); }
+.moreLine input:checked + .switch::after { transform: translateX(11px); }
+[data-theme="dark"] .moreLine input:checked + .switch::after { background: #1c1c1e; }
+.moreLine input:focus-visible + .switch { outline: 2px solid var(--blue); outline-offset: 2px; }
+.moreLine input:checked ~ small { color: var(--ink); }
+
+/* 캐릭터 이름 왼쪽 골드 — 누르면 골드 캐릭터(노란 골드) / 귀속 캐릭터(귀속 골드 색)를 바꾼다 */
+.coinBtn { display: inline-flex; flex: 0 0 auto; padding: 5px; border: 0; border-radius: 9px; background: var(--fill); cursor: pointer; }
+.coinBtn:hover:not(:disabled) { background: var(--fill-2); }
+.coinBtn:disabled { cursor: default; }
+
+/* 합계 금액 — 노란 골드 + 귀속 골드를 겹친 그림 뒤에 숫자 */
+.sumValue { display: inline-flex; align-items: center; gap: 0.4rem; }
+.coinPair { display: inline-flex; align-items: center; flex-shrink: 0; }
+.coinPair img { width: 20px; height: auto; }
+.coinPair img + img { margin-left: -8px; }
+
 @media (max-width: 1200px) {
   .tables { grid-template-columns: minmax(0, 1fr); }
 }
@@ -596,24 +659,83 @@
   .gatesHead { display: none; }
   .table td { font-size: 0.9rem; }
 
-  .search input { flex: 1 1 0; max-width: none; }
-  .search .seg { width: 100%; margin-left: 0; }
+  /* 입력칸에 기본 폭을 줘서 파티 · 동료 버튼이 검색 줄로 끼어들지 않고 다음 줄로 내려가게 한다 */
+  .search input { flex: 1 1 60%; max-width: none; }
+  /* 검색창 아래 한 줄 — 파티 · 동료(넓게) | 더보기 */
+  .search .seg { flex: 1 1 55%; width: auto; margin-left: 0; }
+  .search .seg:last-child { flex: 1 1 30%; }
 
-  /* 캐릭터 줄 — 이름 | 전투력 / 레이드 1 | 레이드 2 / 합계(유통 · 귀속 한 줄) */
+  /* ── 캐릭터 줄(모바일) — 위에 캐릭터 머리, 아래는 데스크톱처럼 왼쪽부터 레이드 1 | 레이드 2 | 합계 세 칸 ──
+       [골드] 이름 · 직업                  아이템 레벨 / 전투력
+       [레이드 1]      [레이드 2]      [합계]
+        유통   75,000   유통  48,000    유통 123,000
+        귀속        0   귀속  16,000    귀속  16,000
+        더보기 스위치   더보기 스위치   더보기 -24,000
+     칸 폭이 90px 남짓이라 고르는 칸은 두 줄(레이드 이름 / 난이도 · 모드), 금액 줄은 골드 그림 없이 이름 + 숫자만 */
+  .charsPanel { padding-left: 0.5rem; padding-right: 0.5rem; }
   .charHead { display: none; }
-  .charRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem 0.5rem; }
-  .charRow:nth-child(2) { border-top: 0; padding-top: 0; }
-  .charPower { align-self: start; }
-  /* 레이드 칸은 한 줄에 하나씩 — 왼쪽에 고르는 버튼, 오른쪽에 그 레이드 골드 */
-  .charRaid { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .pickBox { flex: 0 1 190px; max-width: none; min-width: 0; }
-  .pick { padding: 0 0.6rem; }
-  .raidGold { flex: 0 0 auto; padding: 0; }
-  .charTotal { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; align-items: baseline; gap: 1rem; padding-top: 0.5rem; border-top: 1px dashed var(--line); }
+  /* 캐릭터 사이는 선 대신 머리 띠로 구분한다 */
+  /* 합계 칸은 여섯 자리 금액이 들어가야 해서 조금 넓게 */
+  .charRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; gap: 0.6rem 0.4rem; padding: 0 0 1.75rem; border-top: 0; }
+
+  /* 캐릭터 머리 — 색을 채운 띠. 왼쪽 골드 · 이름 · 직업, 오른쪽 아이템 레벨 · 전투력 */
+  .charCell { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.6rem 0.75rem; border-radius: 12px; background: var(--fill); }
+  .charCell .coinBtn { background: var(--surface); }
+  .charTop { min-height: 0; }
+  .charStats { flex: 0 0 auto; max-width: none; padding: 0; }
+  .charStats > span { justify-content: flex-end; gap: 0.4rem; height: 1.35rem; }
+  .charStats small { font-size: 0.72rem; }
+  .charStats b { font-size: 0.92rem; }
+
+  /* 세 칸 공통 — 맨 위 칸(52px) + 아래 줄 */
+  .charRaid, .charTotal { gap: 0.35rem; }
+  /* 금액 줄의 오른쪽 여백 = 맨 위 칸의 안쪽 여백 → 합계 숫자와 아래 숫자의 오른쪽 끝이 맞는다 */
+  .raidGold { padding: 0 0.3rem 0 0.1rem; }
+  .charRaid .raidGold > span, .charTotal .raidGold > span { height: 1.5rem; gap: 0.15rem; }
+  .charRaid .raidGold small, .charTotal .raidGold small { font-size: 0.66rem; }
+  .charRaid .raidGold .gold, .charTotal .raidGold .gold { font-size: 0.84rem; gap: 3px; }
+  /* 금액마다 골드 그림 — 칸이 좁아 작게 */
+  .charRaid .raidGold .gold img, .charTotal .raidGold .gold img { width: 13px; }
+
+  /* 고르는 칸 — 두 줄: 레이드 이름 / 난이도 · 모드. 화살표는 오른쪽 가운데 */
+  .pick { position: relative; height: 52px; padding: 0 0.45rem; gap: 0.2rem; }
+  .pick .raidName { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.2rem; width: 100%; white-space: normal; text-align: left; }
+  .pick .raidName b { flex: 0 0 100%; padding-right: 12px; font-size: 0.88rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pick .badge { font-size: 0.78rem; line-height: 1.3; }
+  .pick .raidName small, .pick .raidName small.modeBuddy { font-size: 0.68rem; }
+  .pickNone { font-size: 0.82rem; }
+  /* 화살표는 칸 오른쪽 위에 따로 얹어 글자 폭을 뺏지 않는다 */
+  .pickCaret { position: absolute; top: 12px; right: 9px; margin: 0; }
+  .pickOpen .pickCaret { top: 16px; margin: 0; }
+
+  /* 더보기 — 모바일은 고르는 칸 안이 아니라 귀속 아래 한 줄. 왼쪽 스위치, 오른쪽 끝에 '더보기'(꺼짐) 또는 비용(켜짐).
+     비용 숫자의 오른쪽 끝은 위 유통 · 귀속 숫자와 맞는다 */
+  .pickExtraGap, .pickExtra { display: none; }
+  .raidGold > .moreCost { display: none; }
+  .raidGold > .moreRow { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; height: 1.5rem; }
+  .moreRow small { font-size: 0.66rem; }
+  .moreNum { font-size: 0.84rem; }
+
+  /* 합계 칸 — 고르는 칸과 같은 높이(52px), 한 줄: 왼쪽 '합계', 오른쪽 골드 2개 + 숫자 (유통 · 귀속 줄과 같은 모양). 숫자 끝이 아래 숫자와 맞는다 */
+  .charTotalSum { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.2rem; height: 52px; padding: 0 0.3rem; }
+  .charTotalSum small { font-size: 0.64rem; white-space: nowrap; }
+  .charTotalSum b { font-size: 0.9rem; }
+  .sumValue { gap: 0.2rem; }
+  .coinPair img { width: 13px; }
+  .coinPair img + img { margin-left: -6px; }
+
+  /* 원정대 합계 — 한 칸으로 넓게: 원정대 합계 / 큰 합계 / 유통 · 귀속 · 더보기 한 줄 */
+  .charSum { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding-top: 0.9rem; border-top: 2px solid var(--ink); }
   .charSum > span:empty { display: none; }
-  .charTotal > .charTotalSum { align-self: auto; margin-top: 0; padding-top: 0; border-top: 0; }
-  .charSum .charTotal > .charTotalSum { align-self: stretch; margin-top: 0.15rem; padding-top: 0.3rem; border-top: 1px solid var(--line); }
-  .charSum .charTotal { grid-column: auto; flex-direction: column; align-items: flex-end; gap: 0.2rem; padding-top: 0; border-top: 0; }
+  .charSum .charTotalSum { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.5rem; height: 46px; padding: 0 0.85rem; }
+  .charSum .charTotalSum small { font-size: 0.82rem; }
+  .charSum .charTotalSum b { font-size: 1.25rem; }
+  .charSum .coinPair img { width: 20px; }
+  .charSum .charTotal .raidGold { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: 0 1rem; padding: 0 0.85rem; }
+  .charSum .charTotal .raidGold > span { justify-content: flex-start; gap: 0.35rem; }
+  .charSum .charTotal .raidGold small { font-size: 0.76rem; }
+  .charSum .charTotal .raidGold .gold { font-size: 0.98rem; }
+  .charSum .charTotal .raidGold .gold img { width: 1.05em; }
 
   /* 추천 줄 — 전투력 | 합계 / 추천 1 | 추천 2 */
   .reco { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

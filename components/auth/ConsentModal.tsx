@@ -154,7 +154,7 @@ export default function ConsentModal() {
               label={
                 <span className={styles.consentLabel}>
                   <span className={styles.required}>[필수]</span>
-                  <Link href="/privacy" target="_blank" className={styles.link}>
+                  <Link prefetch={false} href="/privacy" target="_blank" className={styles.link}>
                     개인정보 처리방침
                   </Link>
                   에 동의합니다

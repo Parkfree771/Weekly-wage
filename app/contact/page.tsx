@@ -92,8 +92,8 @@ export default function ContactPage() {
 
             <h2>운영 정보</h2>
             <p>
-              사이트 운영 목적과 운영자 소개는 <Link href="/about">사이트 소개</Link>에, 수집하는 정보와 쿠키 사용은{' '}
-              <Link href="/privacy">개인정보처리방침</Link>에, 서비스 이용 조건은 <Link href="/terms">이용약관</Link>에
+              사이트 운영 목적과 운영자 소개는 <Link prefetch={false} href="/about">사이트 소개</Link>에, 수집하는 정보와 쿠키 사용은{' '}
+              <Link prefetch={false} href="/privacy">개인정보처리방침</Link>에, 서비스 이용 조건은 <Link prefetch={false} href="/terms">이용약관</Link>에
               정리해 두었습니다. 로아로골은 Smilegate RPG의 공식 서비스가 아니며, 게임 데이터와 이미지의 저작권은
               Smilegate RPG에 있습니다.
             </p>

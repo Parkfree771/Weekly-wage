@@ -441,7 +441,7 @@ export default function AzenaBlessingValue({ blessing = 'azena' }: { blessing?: 
       {/* 바깥 틀도 일반 패키지 상세의 것 — 이득률 색 변수(--benefit-up 등)가 여기서 정해진다 */}
       <div className={pkg.detailWrapper}>
         {/* 머리 — 일반 패키지 상세와 같은 구조 · 같은 스타일: 목록으로 돌아가기 → 뱃지 줄 → 제목 */}
-        <Link href="/package" className={pkg.backLink}>
+        <Link prefetch={false} href="/package" className={pkg.backLink}>
           &#8592; 목록으로 돌아가기
         </Link>
         <div className={`${pkg.detailHeader} ${s.headRow}`}>

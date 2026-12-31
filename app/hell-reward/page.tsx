@@ -10,7 +10,8 @@ import type { PackagePost } from '@/types/package';
 // ISR: 시세를 서버에서 읽어 보상 목록과 골드 가치를 HTML 에 싣는다.
 // 예전에는 계산기를 브라우저에서만 그려(ssr: false) 검색 봇이 받는 본문이 제목 두 줄뿐이었다.
 // 브라우저는 뜬 뒤에 최신 시세를 한 번 더 받아 바꿔 끼우므로, 여기 값은 한 시간 묵어도 된다.
-export const revalidate = 3600;
+// 86400: 브라우저가 뜬 뒤 최신 시세로 바꿔 끼우므로 HTML 의 값은 하루 묵어도 된다(2026-12-31, 함수 호출 절감).
+export const revalidate = 86400;
 
 /** Firestore Timestamp → ISO 문자열 (서버→클라이언트 prop 은 직렬화 가능해야 한다) */
 function toISO(value: unknown): string | null {

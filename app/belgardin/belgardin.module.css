@@ -1825,3 +1825,41 @@
   .calToggleBtn { padding: 4px 10px; font-size: 0.68rem; }
 }
 
+/* ─── 입장 모드 전환 (파티 / 동료) — 레이드 클골 정리의 전환 버튼과 같은 모양 ─── */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+}
+.segBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  height: 38px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.segBtn:hover { color: var(--text-primary); }
+.segOn,
+.segOn:hover {
+  background: var(--card-bg);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+/* 클리어 골드 옆 귀속 표기 */
+.boundNote {
+  margin-left: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}

@@ -70,10 +70,10 @@ const NAV_GROUPS: NavGroup[] = [
     colorClass: 'nav-hell',
     items: [
       { href: '/sharnier', label: '샤르니에', icon: '/nav/sharnier.webp' },
-      { href: '/extreme', label: '익스트림', icon: '/nav/extreme.webp' },
       { href: '/belgardin', label: '벨가르딘', icon: '/nav/belgardin.webp' },
-      { href: '/cathedral', label: '지평의 성당', icon: '/nav/cathedral.webp' },
       { href: '/cerka', label: '세르카', icon: '/nav/cerka.webp' },
+      { href: '/cathedral', label: '지평의 성당', icon: '/nav/cathedral.webp' },
+      { href: '/extreme', label: '익스트림', icon: '/nav/extreme.webp' },
     ],
   },
   {
@@ -184,7 +184,7 @@ export default function Navbar() {
       <Container fluid style={{ maxWidth: '1400px', padding: '0 12px' }}>
         {/* 로고 + 데스크톱 메뉴 */}
         <div className="d-flex align-items-center">
-          <Link href="/" className="navbar-brand d-flex align-items-center gap-2 text-decoration-none">
+          <Link prefetch={false} href="/" className="navbar-brand d-flex align-items-center gap-2 text-decoration-none">
             <Image
               src="/icon.png"
               alt="로아로골"
@@ -200,7 +200,7 @@ export default function Navbar() {
             {/* 드롭다운 그룹 + 직접 링크(href 있는 그룹) */}
             {VISIBLE_NAV_GROUPS.map((group) => (
               group.href ? (
-                <Link
+                <Link prefetch={false}
                   key={group.label}
                   href={group.href}
                   className={`navbar-nav-link ${group.colorClass} ${isActive(group.href) ? 'active' : ''}`}
@@ -235,7 +235,7 @@ export default function Navbar() {
                   style={{ display: openDropdown === group.label ? 'block' : 'none' }}
                 >
                   {group.items.map((item) => (
-                    <Link
+                    <Link prefetch={false}
                       key={item.href}
                       href={item.href}
                       className={`nav-dropdown-item ${getNavClass(item.href)}`}
@@ -279,7 +279,7 @@ export default function Navbar() {
 
         {/* 데스크톱 테마 토글 + 홈버튼 + 로그인 */}
         <div className="d-none d-lg-flex align-items-center gap-2">
-          <Link
+          <Link prefetch={false}
             href="/app"
             className="navbar-feedback-btn navbar-app-btn"
           >
@@ -325,7 +325,7 @@ export default function Navbar() {
                 <span>문의하기</span>
               </InquiryButton>
 
-              <Link
+              <Link prefetch={false}
                 href="/"
                 className="nav-dropdown-item settings-menu-item"
                 onClick={() => setShowSettings(false)}
@@ -388,7 +388,7 @@ export default function Navbar() {
                 group.href ? (
                   // 바로가기(패키지 효율·직업 각인)도 펼침 그룹과 같은 상자로 — 예전엔 상자 없는 글자 줄이라
                   // 상자 사이에서 혼자 떠 보였다. 오른쪽 화살표(›)가 "펼치지 않고 바로 이동"을 알린다.
-                  <Link
+                  <Link prefetch={false}
                     key={group.label}
                     href={group.href}
                     className={`navbar-offcanvas-trigger navbar-offcanvas-direct ${isActive(group.href) ? 'active' : ''}`}
@@ -440,7 +440,7 @@ export default function Navbar() {
                   {openMobileGroup === group.label && (
                     <div className="navbar-offcanvas-submenu">
                       {group.items.map((item) => (
-                        <Link
+                        <Link prefetch={false}
                           key={item.href}
                           href={item.href}
                           className={`navbar-offcanvas-link navbar-offcanvas-subitem ${getNavClass(item.href)}`}

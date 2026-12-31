@@ -20,10 +20,10 @@ export default function NotFound() {
           요청하신 페이지가 존재하지 않거나 이동되었을 수 있습니다.
         </p>
         <div className="d-flex gap-2 justify-content-center">
-          <Link href="/" className="btn btn-primary">
+          <Link prefetch={false} href="/" className="btn btn-primary">
             홈으로 돌아가기
           </Link>
-          <Link href="/raid-gold" className="btn btn-outline-primary">
+          <Link prefetch={false} href="/raid-gold" className="btn btn-outline-primary">
             골드 계산기
           </Link>
         </div>

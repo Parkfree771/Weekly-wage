@@ -247,7 +247,7 @@ export default function PcRoomEventValue() {
   return (
     <Container fluid style={{ maxWidth: '1100px' }}>
       <div className={vp.page}>
-        <Link href="/package" className={vp.back}>‹ 패키지 효율</Link>
+        <Link prefetch={false} href="/package" className={vp.back}>‹ 패키지 효율</Link>
 
         {/* 맨 위 — 그림 + 제목 + 계산표(받는 보상 세 줄 → 합계 → 요금) + 효율. 효율 = (보상 − 요금) ÷ 요금 */}
         <header className={`${vp.hero} ${p.top}`}>

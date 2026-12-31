@@ -477,18 +477,6 @@ export async function rolloverAuctionDays(includeToday: boolean = false): Promis
 }
 
 /**
- * (하위호환) append-history 수동 엔드포인트에서 사용 — 새 멱등 롤오버에 위임.
- * 기존엔 _raw 초기화 + 날짜 진행만 했으나, 이제 롤오버가 finalize까지 멱등 수행.
- */
-export async function appendYesterdayToHistory(): Promise<void> {
-  try {
-    await rolloverAuctionDays(false);
-  } catch (error) {
-    console.error('[appendYesterdayToHistory] 실패:', error);
-  }
-}
-
-/**
  * 캐시된 데이터를 Firebase Storage에 저장 (크론 완료 후 호출)
  * 이 함수가 실제로 JSON 파일을 업로드함
  */

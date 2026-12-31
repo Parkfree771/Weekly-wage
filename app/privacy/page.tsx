@@ -251,17 +251,17 @@ export default function PrivacyPolicy() {
 
               <div className="alert alert-info">
                 <strong>문의사항:</strong> 개인정보 처리방침에 대한 문의사항이 있으시면,
-                <Link href="/contact">문의하기 페이지</Link>를 통해 문의해 주시기 바랍니다.
+                <Link prefetch={false} href="/contact">문의하기 페이지</Link>를 통해 문의해 주시기 바랍니다.
               </div>
 
               <div className="text-center mt-5">
-                <Link href="/" className="btn btn-primary me-2">
+                <Link prefetch={false} href="/" className="btn btn-primary me-2">
                   메인페이지로 돌아가기
                 </Link>
-                <Link href="/about" className="btn btn-outline-secondary me-2">
+                <Link prefetch={false} href="/about" className="btn btn-outline-secondary me-2">
                   사이트 소개
                 </Link>
-                <Link href="/terms" className="btn btn-outline-secondary">
+                <Link prefetch={false} href="/terms" className="btn btn-outline-secondary">
                   이용약관
                 </Link>
               </div>

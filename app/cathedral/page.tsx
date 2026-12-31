@@ -110,10 +110,15 @@ type Material = {
 type Gate = {
   gate: number;
   gold: number;
+  boundGold: number; // 클리어 골드 중 귀속
   moreGold: number;
   materials: Material[];
   moreMaterials: Material[];
 };
+
+// 입장 모드 — 2부부터 한 레이드가 파티 모드와 동료 모드로 나뉜다 (data/rewardTable.ts 의 mode)
+type Mode = '파티' | '동료';
+const MODES: Mode[] = ['파티', '동료'];
 
 // 성당 단계별 보상 — 수치는 단일 원본 테이블(data/raidTable.ts)에서 가져온다.
 const STAGE_IMAGES: { [name: string]: string } = {
@@ -125,20 +130,25 @@ const STAGE_IMAGES: { [name: string]: string } = {
 const toPageMats = (mats: { itemId: number; itemName: string; amount: number }[]): Material[] =>
   mats.map((mat) => ({ name: mat.itemName, itemId: String(mat.itemId), amount: mat.amount }));
 
+// 난이도 한 줄 = 테이블의 성당 한 줄. 파티 · 동료 두 모드가 있는 난이도는 모드별로 줄이 따로 있다.
 const STAGES: {
-  name: string;
+  key: string;   // 테이블 명칭 — 선택 · 체크 상태의 키
+  name: string;  // 화면 표시 명칭
+  modes: Mode[];
   level: number;
   image: string;
   gates: Gate[];
-}[] = ['성당 마스터', '성당 하드', '성당 노말'].map((name) => {
-  const entry = RAID_TABLE.find((e) => e.name === name)!;
+}[] = RAID_TABLE.filter((e) => e.group === '성당').map((entry) => {
   return {
+    key: entry.name,
     name: entry.name,
+    modes: entry.mode.split('·') as Mode[],
     level: entry.level,
-    image: STAGE_IMAGES[name],
+    image: STAGE_IMAGES[entry.name],
     gates: entry.gates.map((g) => ({
       gate: g.gate,
       gold: g.gold,
+      boundGold: g.boundGold,
       moreGold: g.moreGold,
       materials: toPageMats(g.clear),
       moreMaterials: toPageMats(g.more),
@@ -339,7 +349,15 @@ export default function CathedralPage() {
   const [priceLoading, setPriceLoading] = useState(true);
   const [materialChecks, setMaterialChecks] = useState<Record<string, Record<string, Record<string, boolean>>>>({});
 
-  const selectedStageData = STAGES.find(s => s.name === selectedStage);
+  // 입장 모드 — 고른 모드로 갈 수 있는 난이도만 카드로 보여 준다
+  const [mode, setMode] = useState<Mode>('파티');
+  const visibleStages = STAGES.filter((s) => s.modes.includes(mode));
+  const pickMode = (m: Mode) => {
+    setMode(m);
+    // 바꾼 모드에 없는 난이도를 보고 있었으면 상세를 닫는다
+    if (selectedStage && !STAGES.some((s) => s.key === selectedStage && s.modes.includes(m))) setSelectedStage(null);
+  };
+  const selectedStageData = STAGES.find(s => s.key === selectedStage);
 
   // 가격 계산 헬퍼
   const getUnitPrice = (itemId: string) => {
@@ -441,10 +459,27 @@ export default function CathedralPage() {
               </p>
             </div>
 
-            {/* 3개 단계 이미지 카드 */}
+            {/* 입장 모드 — 파티 / 동료 */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
+              <div className={styles.seg} role="group" aria-label="입장 모드">
+                {MODES.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`${styles.segBtn} ${m === mode ? styles.segOn : ''}`}
+                    onClick={() => pickMode(m)}
+                    aria-pressed={m === mode}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 고른 모드의 난이도 카드 */}
             <div className={styles.raidCardsGrid}>
-              {STAGES.map((stage, index) => {
-                const isSelected = selectedStage === stage.name;
+              {visibleStages.map((stage, index) => {
+                const isSelected = selectedStage === stage.key;
                 const totalGold = stage.gates.reduce((sum, g) => sum + g.gold, 0);
                 const totalMoreGoldCard = stage.gates.reduce((sum, g) => sum + g.moreGold, 0);
                 const totalBasicValueCard = stage.gates.reduce((sum, g) =>
@@ -459,9 +494,9 @@ export default function CathedralPage() {
                 }, 0);
                 return (
                   <div
-                    key={stage.name}
+                    key={stage.key}
                     className={`${styles.raidCard} ${isSelected ? styles.selected : ''}`}
-                    onClick={() => setSelectedStage(isSelected ? null : stage.name)}
+                    onClick={() => setSelectedStage(isSelected ? null : stage.key)}
                   >
                     <div className={styles.imageWrapper}>
                       <Image
@@ -489,7 +524,7 @@ export default function CathedralPage() {
 
             {/* 선택한 단계 상세 */}
             {selectedStageData && (() => {
-              const sn = selectedStageData.name;
+              const sn = selectedStageData.key;
               const getCheckedValue = (mats: Material[], type: string, gate: number) =>
                 mats.reduce((s, m) => s + (isChecked(sn, type, gate, m.itemId) ? getMaterialValue(m) : 0), 0);
 
@@ -553,7 +588,7 @@ export default function CathedralPage() {
               <div className={styles.rewardWide}>
               <Card className={styles.detailCard}>
                 <Card.Header className={styles.detailHeader}>
-                  {selectedStageData.name} 클리어 보상
+                  {selectedStageData.name} · {mode} 모드 클리어 보상
                 </Card.Header>
                 <Card.Body className={styles.detailBody}>
                   {/* 기본 클리어 보상 */}
@@ -569,7 +604,14 @@ export default function CathedralPage() {
                             <Image src="/gold.webp" alt="골드" width={18} height={18} />
                             <span>클리어 골드</span>
                           </div>
-                          <div className={styles.goldValue}>{gate.gold.toLocaleString()}</div>
+                          <div className={styles.goldValue}>
+                            {gate.gold.toLocaleString()}
+                            {gate.boundGold > 0 && (
+                              <small className={styles.boundNote}>
+                                {gate.boundGold >= gate.gold ? '전액 귀속' : `귀속 ${gate.boundGold.toLocaleString()}`}
+                              </small>
+                            )}
+                          </div>
                         </div>
                         {renderMaterialTable(gate.materials, 'basic', gate.gate, 4)}
                         <div className={styles.gateTotalRow} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0.5rem 0', fontWeight: 700 }}>

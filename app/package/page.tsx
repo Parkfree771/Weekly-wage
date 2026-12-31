@@ -14,7 +14,9 @@ import PackageGalleryClient from './PackageGalleryClient';
 //   이어 읽어서 "판매중" 을 걸어도 그 페이지의 6개 안에서만 걸렸다. 브라우저가 Firestore 를
 //   직접 읽는 경로(2페이지 이후 + firebase SDK 250KB 청크)도 이걸로 사라진다.
 // 상세 페이지(app/package/[postId]/page.tsx)와 같은 방식이다.
-export const revalidate = 3600;
+// 86400: 글 · 댓글 쓰기는 /api/package/revalidate 가 즉시 재생성하고 조회 · 반응 숫자는 클라이언트가 5분 기준으로 덮는다.
+// 시간마다 다시 만들 이유가 없어 하루로 늘렸다(2026-12-31, 함수 호출 절감 — 변형마다 시간당 2~3회 호출이 들었다).
+export const revalidate = 86400;
 
 // 한 번에 내려보내는 글 수 상한 — 앱 fetchAllPackagePosts(200) 와 같은 값으로 맞춘다.
 // 실측(2026-09-10): 글 20개 = JSON 35KB(gzip 6.3KB). 100개를 넘어가면 첫 응답이 무거워지므로

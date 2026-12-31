@@ -9,7 +9,7 @@ import styles from './AppSidebarPromo.module.css';
 export default function AppSidebarPromo() {
   return (
     <div className={styles.card}>
-      <Link href="/app" className={styles.header}>
+      <Link prefetch={false} href="/app" className={styles.header}>
         <span className={styles.iconWrap}>
           <Image src="/icon.png" alt="" width={30} height={30} />
         </span>

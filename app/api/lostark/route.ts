@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { characterCdnTag, purgeCharacterCdn } from '@/lib/purge-cdn';
 import { isLostArkMaintenance } from '@/lib/lostark-maintenance';
 
-// 전투력을 따로 불러오는 원정대 캐릭터 수 — 주간 골드가 인정되는 캐릭터 수와 같다
-const EXPEDITION_POWER_LIMIT = 6;
+// 전투력을 따로 불러오는 원정대 캐릭터 수(아이템 레벨 높은 순) — 캐릭터마다 프로필을 1회씩 부른다.
+// 원정대 모든 캐릭터가 골드를 받게 되어(7번째부터 전액 귀속) 6명에서 늘렸다. 검색 1회 = 목록 1회 + 최대 10회.
+const EXPEDITION_POWER_LIMIT = 10;
 
 // GET 요청을 처리하는 함수
 export async function GET(request: Request) {

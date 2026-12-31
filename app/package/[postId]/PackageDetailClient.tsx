@@ -1175,7 +1175,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
         <div className={styles.detailWrapper}>
           <div className={styles.emptyState}>
             <p className={styles.emptyText}>게시물을 찾을 수 없습니다</p>
-            <Link href="/package" className={styles.backLink}>
+            <Link prefetch={false} href="/package" className={styles.backLink}>
               &#8592; 목록으로 돌아가기
             </Link>
           </div>
@@ -1254,7 +1254,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
         {/* data-basis: 최저가 적용 중이면 버튼 채움색이 갤러리와 같은 선명한 초록이 된다 */}
         <div className={styles.detailWrapper} data-basis={livePrices ? 'live' : 'avg'}>
         {liveError && <div className={styles.liveToast} role="status">{liveError}</div>}
-          <Link href="/package" className={styles.backLink}>
+          <Link prefetch={false} href="/package" className={styles.backLink}>
             &#8592; 목록으로 돌아가기
           </Link>
 
@@ -1359,7 +1359,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                     <div className={styles.resultActions}>
                       <div className={styles.resultActionsRight}>
                         {saleToggleBtn}
-                        <Link href={`/package/edit/${postId}`} className={styles.editBtn}>
+                        <Link prefetch={false} href={`/package/edit/${postId}`} className={styles.editBtn}>
                           수정
                         </Link>
                         <button className={styles.deleteBtn} onClick={handleDelete}>
@@ -1623,7 +1623,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
       {/* data-basis: 최저가 적용 중이면 버튼 채움색이 갤러리와 같은 선명한 초록이 된다 */}
       <div className={styles.detailWrapper} data-basis={livePrices ? 'live' : 'avg'}>
         {liveError && <div className={styles.liveToast} role="status">{liveError}</div>}
-        <Link href="/package" className={styles.backLink}>
+        <Link prefetch={false} href="/package" className={styles.backLink}>
           &#8592; 목록으로 돌아가기
         </Link>
 
@@ -1744,7 +1744,7 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
                   <div className={styles.resultActions}>
                     <div className={styles.resultActionsRight}>
                       {saleToggleBtn}
-                      <Link href={`/package/edit/${postId}`} className={styles.editBtn}>
+                      <Link prefetch={false} href={`/package/edit/${postId}`} className={styles.editBtn}>
                         수정
                       </Link>
                       <button className={styles.deleteBtn} onClick={handleDelete}>

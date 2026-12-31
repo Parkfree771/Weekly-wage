@@ -17,7 +17,9 @@ import { PCROOM_POST_ID } from '@/lib/pcroom-event';
 // 수정·삭제·댓글은 /api/package/revalidate 호출로 즉시 반영된다.
 // 시세·좋아요 상태는 클라이언트에서 실시간 조회하므로 영향 없음 — 조회수·반응 숫자도 view POST 응답이나
 // 재방문 stats 조회가 매번 덮어쓴다. 그래서 300초일 필요가 없었다 (2026-10-10, 함수 호출 절감).
-export const revalidate = 3600;
+// 86400: 글 · 댓글 쓰기는 /api/package/revalidate 가 즉시 재생성하고 조회 · 반응 숫자는 클라이언트가 5분 기준으로 덮는다.
+// 시간마다 다시 만들 이유가 없어 하루로 늘렸다(2026-12-31, 함수 호출 절감 — 변형마다 시간당 2~3회 호출이 들었다).
+export const revalidate = 86400;
 
 // **이게 없으면 revalidate 는 무시되고 상세가 매 요청 동적 렌더가 된다** (prerender-manifest 의
 // dynamicRoutes 에 등록되지 않아 Cache-Control: private, no-store 로 나감 — 2026-09-17 실측).

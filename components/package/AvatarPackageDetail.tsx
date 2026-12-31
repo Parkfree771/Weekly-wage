@@ -342,7 +342,7 @@ export default function AvatarPackageDetail({ initialPost, initialLooks }: Props
   return (
     <Container fluid style={{ maxWidth: '1100px' }}>
       <div className={styles.detailWrapper}>
-        <Link href="/package" className={styles.backLink}>
+        <Link prefetch={false} href="/package" className={styles.backLink}>
           &#8592; 목록으로 돌아가기
         </Link>
 
@@ -395,7 +395,7 @@ export default function AvatarPackageDetail({ initialPost, initialLooks }: Props
             </div>
             {isOwner && (
               <div className={av.ownerActions}>
-                <Link href={`/package/edit/${postId}`} className={styles.editBtn}>수정</Link>
+                <Link prefetch={false} href={`/package/edit/${postId}`} className={styles.editBtn}>수정</Link>
                 <button className={styles.deleteBtn} onClick={handleDeletePost}>삭제</button>
               </div>
             )}
