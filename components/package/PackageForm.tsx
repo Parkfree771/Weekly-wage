@@ -1696,6 +1696,13 @@ export default function PackageForm({ mode, initial, onSubmit }: Props) {
                   추석 패키지 (갤러리 카드에 추석 색동 테마)
                 </label>
               </div>
+              <div className={styles.formGroup}>
+                <label className={styles.formLabel} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', marginBottom: 0 }}>
+                  <input type="checkbox" checked={eventTheme === 'newyear'}
+                    onChange={(e) => setEventTheme(e.target.checked ? 'newyear' : null)} />
+                  새해 패키지 (갤러리 카드에 새해 테마)
+                </label>
+              </div>
             </div>
 
             <div className={`${styles.rateSection} ${fieldErrors.rate ? styles.rateCardError : ''}`}>

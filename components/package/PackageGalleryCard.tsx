@@ -26,7 +26,8 @@ import {
   boxDisplayIcon,
 } from '@/lib/package-shared';
 import { calcTicketAverage } from '@/lib/hell-reward-calc';
-import { isSaleEnded, formatSalePeriod } from '@/lib/package-sale';
+import { isSaleEnded, formatSalePeriod, toSaleDate } from '@/lib/package-sale';
+import { SunriseMark } from '@/components/package/SunriseMark';
 import TrendArrow from '@/components/TrendArrow';
 import ReactionBar from '@/components/package/ReactionBar';
 import { ICON_TINTS } from '@/lib/package-icon-tints';
@@ -912,43 +913,28 @@ function PackageGalleryCard({ post, latestPrices, commonWonPer100Gold = 0, baseP
     router.push(`/package/${post.id}`);
   };
 
-  /**
-   * 마우스가 올라온 카드만 상세를 프리페치 — 클릭 시점의 서버 왕복을 미리 당겨온다.
-   * 화면에 보이는 카드 전부(<Link> 기본 동작)가 아니라 누를 가능성이 있는 카드만이라
-   * 요청 수가 카드 수만큼 불지 않고, 상세는 ISR 이라 대부분 CDN 캐시에 맞아 함수까지 안 간다.
-   * 터치 기기는 pointerenter 가 탭 직전에야 오므로 이득이 없다 — loading.tsx 가 대신 받친다.
-   * 200ms 머문 카드만 — 스크롤하며 스쳐 지나간 카드까지 받아오면 요청이 카드 수만큼 는다
-   * (상세 RSC 는 ISR 이라 대개 CDN 에 맞지만, 처음 열리는 글은 함수까지 간다).
-   */
-  const prefetchedRef = useRef(false);
-  const prefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const handleCardPointerEnter = () => {
-    if (prefetchedRef.current || prefetchTimerRef.current) return;
-    prefetchTimerRef.current = setTimeout(() => {
-      prefetchTimerRef.current = null;
-      prefetchedRef.current = true;
-      router.prefetch(`/package/${post.id}`);
-    }, 200);
-  };
-  const handleCardPointerLeave = () => {
-    if (prefetchTimerRef.current) { clearTimeout(prefetchTimerRef.current); prefetchTimerRef.current = null; }
-  };
+  // 상세 미리 받기는 하지 않는다(2027-01-01). 마우스를 올린 카드마다 router.prefetch 를 걸었더니
+  // 미리 받기 1회가 조각 요청 5~6개로 나뉘어 함수까지 갔다(실측: 37회에 약 200건). 누른 뒤의 대기는 loading.tsx 가 받친다.
 
-  // 페이지를 넘기거나 떠나 카드가 사라질 때 뽑기 연출·미리받기 타이머를 멈춘다
+  // 페이지를 넘기거나 떠나 카드가 사라질 때 뽑기 연출 타이머를 멈춘다
   useEffect(() => () => {
     if (gachaTimerRef.current) clearTimeout(gachaTimerRef.current);
-    if (prefetchTimerRef.current) clearTimeout(prefetchTimerRef.current);
   }, []);
 
   // 이벤트 테마 — 등록·수정 폼에서 체크한 글만 색동 띠를 두른다 (기간이 지나도 남는다)
   const chuseok = post.eventTheme === 'chuseok';
+  const newyear = post.eventTheme === 'newyear';
+  // 새해 글머리의 연도 — 새해 패키지는 연말에 미리 올라오기도 해서 등록일에 보름을 더한 해로 잡는다
+  const newyearYear = (() => {
+    if (!newyear) return null;
+    const d = toSaleDate(post.createdAt);
+    return d ? new Date(d.getTime() + 15 * 86_400_000).getFullYear() : null;
+  })();
 
   return (
     <article
-      className={`${styles.galleryCard} ${styles.cardStd} ${chuseok ? styles.themeChuseok : ''} ${saleEnded ? styles.cardEnded : ''} ${dimmed ? styles.cardDimmed : ''}`}
+      className={`${styles.galleryCard} ${styles.cardStd} ${chuseok ? styles.themeChuseok : ''} ${newyear ? styles.themeNewyear : ''} ${saleEnded ? styles.cardEnded : ''} ${dimmed ? styles.cardDimmed : ''}`}
       onClick={handleCardClick}
-      onPointerEnter={handleCardPointerEnter}
-      onPointerLeave={handleCardPointerLeave}
       style={{ cursor: 'pointer' }}
     >
       {/* 판매 종료 안내 — 흐려진 가운데(구성품·계산 결과) 위에 얹힌다.
@@ -980,6 +966,9 @@ function PackageGalleryCard({ post, latestPrices, commonWonPer100Gold = 0, baseP
         <div className={styles.cardHeadLeft}>
           {/* 추석 — NEW 와 같은 문법(상자 없이 글자). 테마 글에만 */}
           {chuseok && <span className={styles.tagChuseok}>추석</span>}
+          {newyear && <SunriseMark className={styles.tagNewyearSun} />}
+          {newyear && newyearYear && <span className={styles.tagNewyearYear}>{newyearYear}</span>}
+          {newyear && <span className={styles.tagNewyear}>새해</span>}
           {/* 신규 출시 NEW — 배지가 아니라 글자로만 (판매 종료되면 isNewReleasePost 가 false 라 안 뜬다) */}
           {isNewReleasePost(post) && <span className={styles.badgeNew}>NEW</span>}
           <h3 className={styles.cardTitle}>{post.title}</h3>
@@ -1369,13 +1358,12 @@ function PackageGalleryCard({ post, latestPrices, commonWonPer100Gold = 0, baseP
       </div>
 
       {/* ─── 발 줄 — 카드 전체 폭 ───
-          왼쪽은 누를 수 있는 것(따봉·흠)만, 오른쪽은 읽기만 하는 것(조회·작성자·날짜).
+          왼쪽은 누를 수 있는 것(따봉·흠)만, 오른쪽은 읽기만 하는 것(작성자·날짜).
           알약 테두리를 반응 둘에만 남겨 "테두리가 있으면 누르는 것" 규칙이 카드 안에서 지켜진다.
           반응 알약만 상세 이동에서 빠진다(ReactionBar 안의 data-nonav) — 나머지 여백은 카드와 같다 */}
       <footer className={styles.cardFoot}>
         <ReactionBar postId={post.id} likeCount={post.likeCount || 0} sosoCount={post.sosoCount || 0} />
         <div className={styles.cardFootMeta}>
-          <span className={styles.metaViews}>조회 {formatNumber(post.viewCount || 0)}</span>
           <span className={styles.metaAuthor}>{post.authorName || '익명'}</span>
           <span className={styles.metaDate}>{formatShortDate(post.createdAt)}</span>
         </div>

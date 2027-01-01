@@ -13,7 +13,6 @@ import {
   limit as firestoreLimit,
   startAfter,
   Timestamp,
-  increment,
   serverTimestamp,
   DocumentSnapshot,
 } from 'firebase/firestore';
@@ -21,7 +20,6 @@ import { db } from './firebase-firestore';
 import type {
   PackagePost,
   PackagePostCreateData,
-  PackageComment,
   PackageListOptions,
 } from '@/types/package';
 
@@ -116,64 +114,4 @@ export async function updatePackagePost(
 /** 게시물 삭제 */
 export async function deletePackagePost(postId: string): Promise<void> {
   await deleteDoc(doc(db, COLLECTION, postId));
-}
-
-// ─── 댓글 ───
-
-/** 댓글 생성 → 생성된 문서 ID 반환 */
-export async function createPackageComment(
-  postId: string,
-  data: Omit<PackageComment, 'id' | 'createdAt' | 'updatedAt'>,
-): Promise<string> {
-  const commentRef = await addDoc(
-    collection(db, COLLECTION, postId, 'comments'),
-    {
-      ...data,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    },
-  );
-  await updateDoc(doc(db, COLLECTION, postId), {
-    commentCount: increment(1),
-  });
-  return commentRef.id;
-}
-
-/** 댓글 목록 조회 (최신순, 방어적 상한 — 글 하나가 흥해도 조회당 읽기가 무한히 늘지 않게) */
-export async function getPackageComments(
-  postId: string,
-): Promise<PackageComment[]> {
-  const q = query(
-    collection(db, COLLECTION, postId, 'comments'),
-    orderBy('createdAt', 'desc'),
-    firestoreLimit(200),
-  );
-  const snapshot = await getDocs(q);
-  return snapshot.docs.map((docSnap) => ({
-    id: docSnap.id,
-    ...docSnap.data(),
-  })) as PackageComment[];
-}
-
-/** 댓글 수정 (content만) */
-export async function updatePackageComment(
-  postId: string,
-  commentId: string,
-  content: string,
-): Promise<void> {
-  await updateDoc(doc(db, COLLECTION, postId, 'comments', commentId), {
-    content,
-    updatedAt: serverTimestamp(),
-  });
-}
-
-/** 댓글 삭제 */
-export async function deletePackageComment(
-  postId: string,
-  commentId: string,
-): Promise<void> {
-  await deleteDoc(doc(db, COLLECTION, postId, 'comments', commentId));
-  await updateDoc(doc(db, COLLECTION, postId), {
-    commentCount: increment(-1),
-  });
 }

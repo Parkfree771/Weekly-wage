@@ -1,5 +1,7 @@
 // 패키지 게시판 상호작용 집계(조회수·따봉·흠) — Firestore `packageStats` 의 샤드 문서 3개(all, s1, s2).
 //
+// 조회수는 2027-01-01 에 없앴다(함수 호출 절감) — view 값은 그날까지의 숫자로 멈춰 있고 어디에도 보이지 않는다.
+//
 // 구조: 문서마다 { [postId]: { view, like, soso, updatedAt } }. 실제 값 = 세 문서의 합(updatedAt 은 최댓값).
 // `all` 은 2026-12 이전의 누적값을 그대로 들고 있고, 이후 증감은 세 문서 중 하나에 무작위로 더해진다.
 // 어디서 읽든(갤러리 전체든 글 하나든) 읽기 3회라, 글 수·방문자 수가 늘어도 읽기가 늘지 않는다.
@@ -77,6 +79,16 @@ export async function readPackageStats(
   const out: Record<string, PackageStats> = {};
   for (const id of ids) {
     const e = data[id];
+    if (isEntry(e)) out[id] = toStats(e);
+  }
+  return out;
+}
+
+/** 글 전체의 집계 한 벌(읽기 3회) — /api/package/stats 가 쿼리 없이 불렸을 때 쓴다 */
+export async function readAllPackageStats(): Promise<Record<string, PackageStats>> {
+  const data = await prefetchPackageStats();
+  const out: Record<string, PackageStats> = {};
+  for (const [id, e] of Object.entries(data)) {
     if (isEntry(e)) out[id] = toStats(e);
   }
   return out;

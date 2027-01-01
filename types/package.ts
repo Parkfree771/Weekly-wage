@@ -74,7 +74,7 @@ export type AvatarLook = {
 export type PriceCurrency = 'cash' | 'blueCrystal';
 
 /** 갤러리 카드 이벤트 테마. 설날·할로윈 등은 값만 늘리면 된다. */
-export type PackageEventTheme = 'chuseok';
+export type PackageEventTheme = 'chuseok' | 'newyear';
 
 /** 패키지 효율 게시물 */
 export type PackagePost = {
@@ -132,19 +132,6 @@ export type PackagePost = {
 
 /** 게시물 생성 시 전달 데이터 */
 export type PackagePostCreateData = Omit<PackagePost, 'id' | 'viewCount' | 'likeCount' | 'sosoCount' | 'commentCount' | 'createdAt' | 'updatedAt'>;
-
-/** 댓글 문서 */
-export type PackageComment = {
-  id: string;
-  postId: string;
-  authorUid: string;
-  authorNickname: string;
-  authorPhotoURL: string | null;
-  content: string;
-  parentId: string | null; // null = 일반 댓글, 있으면 해당 댓글에 대한 답글
-  createdAt: Timestamp | any;
-  updatedAt: Timestamp | any;
-};
 
 // ─── 갤러리 조회 옵션 ───
 

@@ -23,7 +23,7 @@ export default function HeroAvatarCard({ post }: { post: PackagePost }) {
   }, [endMs]);
 
   return (
-    <Link href={`/package/${post.id}`} className={`${styles.pkg} ${styles.avatarCard}`} prefetch={false} title={`${post.title} — 착용샷 보기`}>
+    <Link href={`/package/${post.id}`} className={`${styles.pkg} ${styles.avatarCard} ${post.eventTheme === 'newyear' ? styles.pkgNewyear : ''}`} prefetch={false} title={`${post.title} — 착용샷 보기`}>
       {img && (
         // eslint-disable-next-line @next/next/no-img-element
         <img className={styles.avatarBg} src={img.thumbUrl || img.url} alt="" loading="lazy" decoding="async" />

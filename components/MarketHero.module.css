@@ -113,6 +113,48 @@
   text-decoration: none;
 }
 
+/* 새해 패키지(post.eventTheme === 'newyear') — 갤러리 카드의 새해 테마와 같은 문법을 작게.
+   붉은 테두리 + 윗변 붉은 띠 4px · 금빛 실선 1.5px, 제목 앞에 붉은 '새해'. 크기·바탕·본문은 다른 카드와 같다.
+   띠는 위쪽 안여백(14px) 안에 들어가 카드 높이를 바꾸지 않는다. */
+.pkgNewyear {
+  position: relative;
+  overflow: hidden;
+  border-color: #c8352c;
+}
+.pkg.pkgNewyear:hover {
+  border-color: #c8352c;
+}
+:global([data-theme="dark"]) .pkgNewyear,
+:global([data-theme="dark"]) .pkgNewyear:hover {
+  border-color: #d9574d;
+}
+.pkgNewyear::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(#c8352c 0 4px, #e9c15a 4px 5.5px, transparent 5.5px);
+}
+.pkgNewyearSun {
+  flex-shrink: 0;
+  display: block;
+}
+.pkgNewyearTag {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: #c8352c;
+}
+:global([data-theme="dark"]) .pkgNewyearTag {
+  color: #ff7a6e;
+}
+
 /* 올리면 테두리만 대표색으로 */
 .pkg:hover {
   color: var(--text-primary);

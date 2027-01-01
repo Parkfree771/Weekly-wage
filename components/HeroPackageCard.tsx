@@ -1,5 +1,6 @@
 'use client';
 
+import { SunriseMark } from '@/components/package/SunriseMark';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { PackagePost, PackageItem } from '@/types/package';
@@ -45,8 +46,10 @@ export default function HeroPackageCard({ post }: { post: PackagePost }) {
   const label = isBundle ? `${post.packageType} 이득률` : '이득률';
 
   return (
-    <Link prefetch={false} href={`/package/${post.id}`} className={styles.pkg} title={`${post.title} — 패키지 효율 자세히 보기`}>
+    <Link prefetch={false} href={`/package/${post.id}`} className={`${styles.pkg} ${post.eventTheme === 'newyear' ? styles.pkgNewyear : ''}`} title={`${post.title} — 패키지 효율 자세히 보기`}>
       <span className={styles.pkgHead}>
+        {post.eventTheme === 'newyear' && <SunriseMark className={styles.pkgNewyearSun} />}
+        {post.eventTheme === 'newyear' && <span className={styles.pkgNewyearTag}>새해</span>}
         <span className={styles.pkgTitle}>{post.title}</span>
       </span>
       <span className={styles.pkgBody}>

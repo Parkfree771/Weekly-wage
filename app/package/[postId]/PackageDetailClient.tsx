@@ -3,7 +3,8 @@
 import { revalidatePackage } from '@/lib/revalidate-client';
 import { ICON_TINTS } from '@/lib/package-icon-tints';
 import SharePie from '@/components/package/SharePie';
-import { publishStats, fetchStats, seedStatsFromPosts, subscribeStats, wasViewedRecently, markViewed } from '@/lib/package-stats-client';
+import { fetchStats, seedStatsFromPosts, subscribeStats } from '@/lib/package-stats-client';
+import ReactionBar from '@/components/package/ReactionBar';
 import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -70,9 +71,7 @@ import { useNoPeon } from '@/components/package/useNoPeon';
 import PeonBasisButton from '@/components/package/PeonBasisButton';
 import SideSquareAd from '@/components/package/SideSquareAd';
 import TicketTierPicker from '@/components/package/TicketTierPicker';
-import dynamic from 'next/dynamic';
 import styles from '../package.module.css';
-import type { PackageComment } from '@/types/package';
 
 /**
  * 확률 상자 후보의 표시 이름.
@@ -90,17 +89,6 @@ function probBoxCandLabel(cand: ProbBoxCandidate): string {
   }
   return cand.name;
 }
-
-// 댓글은 firestore 를 정적으로 물고 있다 — dynamic 으로 별도 청크로 밀어내
-// 상세 첫 로드 JS 에서 firestore 를 완전히 뺀다 (댓글 자체도 접힌 하단 콘텐츠)
-const CommentSection = dynamic(() => import('@/components/package/CommentSection'), {
-  ssr: false,
-  loading: () => (
-    <div style={{ padding: '1rem 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-      댓글 불러오는 중...
-    </div>
-  ),
-});
 
 const ITEM_SHORT_NAMES: Record<string, string> = {
   '운명의 파괴석 결정': '운파결',
@@ -307,11 +295,9 @@ function getEffectiveQty(item: PackageItem, selectedChoiceItemId: string | undef
 type Props = {
   /** 서버에서 이미 읽어온 게시물. 클라이언트에서 같은 문서를 다시 읽지 않는다. */
   initialPost: PackagePost | null;
-  /** 서버(ISR)가 같이 읽은 댓글. null 이면 CommentSection 이 직접 읽는다 */
-  initialComments?: PackageComment[] | null;
 };
 
-export default function PackageDetailPage({ initialPost, initialComments = null }: Props) {
+export default function PackageDetailPage({ initialPost }: Props) {
   const params = useParams();
   const router = useRouter();
   const postId = params.postId as string;
@@ -467,16 +453,6 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
     ? <div className={styles.itemCardNameNote}>상점 블루 크리스탈 {CONTROLLER_CRYSTAL[itemId]}개</div>
     : null);
 
-  // 참조를 고정해 환율 타이핑 등 부모 리렌더마다 CommentSection(memo)이 다시 그려지지 않게 한다
-  const handleCommentCountChange = useCallback((delta: number) => {
-    setPost((prev) =>
-      prev ? { ...prev, commentCount: (prev.commentCount || 0) + delta } : null,
-    );
-  }, []);
-
-  // 조회수 중복 전송 방지 — postId 기준 (같은 컴포넌트 인스턴스로 다른 글에 진입해도 각각 집계)
-  const viewCountedFor = useRef<string | null>(null);
-
   useEffect(() => {
     if (!postId) return;
     const load = async () => {
@@ -535,37 +511,10 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
             setDetailRateText(String(won));
             setDetailBcText(won > 0 ? String(Math.round(275000 / won)) : '');
           }
-          if (viewCountedFor.current !== postId && wasViewedRecently(postId)) {
-            // 24시간 내 재방문 — 조회 POST 는 생략한다(서버가 어차피 안 세는 요청이다).
-            // 대신 집계는 반드시 따로 받아온다. 예전엔 이 경우 최신값을 받을 길이 아예 없어서
-            // 재방문자는 ISR 스냅샷 숫자에 갇혔다(따봉을 눌러도 반영이 안 되는 것처럼 보인 원인).
-            viewCountedFor.current = postId;
-            fetchStats([postId]);
-          } else if (viewCountedFor.current !== postId) {
-            viewCountedFor.current = postId;
-            // 응답 stats = 이 글의 최신 조회·따봉·흠. ISR 스냅샷 숫자를 덮어쓴다 — 추가 조회 없음
-            fetch('/api/package/view', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ postId }),
-            })
-              .then((res) => (res.ok ? res.json() : null))
-              .then((json) => {
-                if (!json?.ok) return;
-                // 서버 쿠키와 같은 사실을 localStorage 에도 남긴다 — 다음 24시간 재방문의 POST 생략용
-                markViewed(postId);
-                const st = json.stats;
-                if (!st) return;
-                // 세션 캐시에도 올린다 — 뒤로 가서 목록으로 돌아갔을 때 숫자가 되돌아가지 않게(요청 0)
-                publishStats(postId, st);
-                setPost((prev) =>
-                  prev && prev.id === postId
-                    ? { ...prev, viewCount: st.viewCount, likeCount: st.likeCount, sosoCount: st.sosoCount }
-                    : prev,
-                );
-              })
-              .catch(() => {});
-          }
+          // 반응 숫자 최신화 — 갤러리와 같은 URL 하나(CDN 공유 캐시)라 상세를 몇 개 열든 함수 호출이 늘지 않는다.
+          // 같은 탭에서 이미 받았으면 요청 자체가 안 나간다. 조회수는 없앴다(2027-01-01) — 여기서 보내던 POST 가
+          // 상세 방문마다 함수를 한 번씩 돌렸다.
+          fetchStats();
         }
       } catch (err) {
         console.error('게시물 로딩 실패:', err);
@@ -575,12 +524,12 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId, initialPost]);
 
-  // 집계가 갱신되면(내 표·조회 응답·재방문 조회) 화면의 조회수·반응 숫자도 같이 따라간다.
+  // 집계가 갱신되면(내 표·집계 조회) 화면의 반응 숫자도 같이 따라간다.
   useEffect(() =>
     subscribeStats((id, st) => {
       setPost((prev) =>
-        prev && prev.id === id && (prev.viewCount !== st.viewCount || prev.likeCount !== st.likeCount || prev.sosoCount !== st.sosoCount)
-          ? { ...prev, viewCount: st.viewCount, likeCount: st.likeCount, sosoCount: st.sosoCount }
+        prev && prev.id === id && (prev.likeCount !== st.likeCount || prev.sosoCount !== st.sosoCount)
+          ? { ...prev, likeCount: st.likeCount, sosoCount: st.sosoCount }
           : prev,
       );
     }), []);
@@ -1601,18 +1550,10 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
             <AdBanner index={0} />
           </div>
 
-          {/* 댓글 */}
-          <CommentSection
-            postId={postId}
-            commentCount={post.commentCount || 0}
-            onCommentCountChange={handleCommentCountChange}
-            initialComments={initialComments}
-            likeCount={post.likeCount || 0}
-            sosoCount={post.sosoCount || 0}
-          />
-
-          {/* 댓글 아래에는 광고를 두지 않는다 (2026-09-21) — 글을 다 읽고 대화로 넘어간 자리라
-              광고가 대화 흐름을 끊고, 페이지 맨 끝이라 노출 대비 값도 낮다. */}
+          {/* 따봉·흠 — 댓글을 없앤 뒤(2027-01-01) 댓글 머리 띠에 있던 반응만 같은 자리에 남겼다 */}
+          <div className={styles.detailReactions}>
+            <ReactionBar postId={postId} likeCount={post.likeCount || 0} sosoCount={post.sosoCount || 0} size={26} />
+          </div>
         </div>
       </Container>
     );
@@ -2412,28 +2353,20 @@ export default function PackageDetailPage({ initialPost, initialComments = null 
           );
         })()}
 
-        {/* 비중 섹션과 댓글 사이 — 데스크톱 728×90(공용 단위 galleryBottomDesktop 재사용, 이 페이지의
+        {/* 비중 섹션과 반응 줄 사이 — 데스크톱 728×90(공용 단위 galleryBottomDesktop 재사용, 이 페이지의
             유일한 가로 자리라 한 페이지 한 단위 원칙에 어긋나지 않는다) + 모바일 320×50 세 번째 띠(index 2) */}
         <DesktopBannerAd />
         <div className={`d-block d-md-none ${styles.mobileAdSlot} ${styles.detailAdSlot}`}>
-          {/* 2026-12-29: 본문을 다 본 뒤(댓글 앞) 자리라 모바일도 큰 사각 */}
+          {/* 2026-12-29: 본문을 다 본 뒤 자리라 모바일도 큰 사각 */}
           <AdBanner />
         </div>
 
-        {/* 댓글 섹션 */}
+        {/* 따봉·흠 — 댓글을 없앤 뒤(2027-01-01) 댓글 머리 띠에 있던 반응만 같은 자리에 남겼다 */}
         {post && (
-          <CommentSection
-            postId={postId}
-            commentCount={post.commentCount || 0}
-            onCommentCountChange={handleCommentCountChange}
-            initialComments={initialComments}
-            likeCount={post.likeCount || 0}
-            sosoCount={post.sosoCount || 0}
-          />
+          <div className={styles.detailReactions}>
+            <ReactionBar postId={postId} likeCount={post.likeCount || 0} sosoCount={post.sosoCount || 0} size={26} />
+          </div>
         )}
-
-        {/* 댓글 아래에는 광고를 두지 않는다 (2026-09-21) — 글을 다 읽고 대화로 넘어간 자리라
-            광고가 대화 흐름을 끊고, 페이지 맨 끝이라 노출 대비 값도 낮다. */}
       </div>
     </Container>
   );

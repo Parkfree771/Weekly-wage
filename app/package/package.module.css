@@ -4504,3 +4504,15 @@
 .azenaFabRow .azenaFab { gap: 2px; --fab-halo: -1px -1px 0 var(--card-bg), 1px -1px 0 var(--card-bg), -1px 1px 0 var(--card-bg), 1px 1px 0 var(--card-bg), 0 0 4px var(--card-bg); }
 .azenaFabName { font-size: 0.72rem; font-weight: 800; line-height: 1; color: var(--text-secondary); white-space: nowrap; text-shadow: var(--fab-halo); }
 .azenaFabRow .azenaFabRate { margin-top: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 1rem; font-weight: 900; text-shadow: var(--fab-halo); }
+
+/* 상세 맨 아래 따봉·흠 줄 — 댓글을 없앤 뒤 댓글 머리 띠(왼쪽 "댓글 N", 오른쪽 반응)에서 반응만 남긴 것.
+   상자 톤·여백은 그 머리 띠와 같다 */
+.detailReactions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2.5rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}

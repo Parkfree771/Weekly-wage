@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useDeferredValue } from 'react';
-import { mergeKnownStats, fetchStats, seedStatsFromPosts, subscribeStats } from '@/lib/package-stats-client';
+import { mergeKnownStats, fetchStats, seedStatsFromPosts, subscribeStats, STATS_REFRESH_MS } from '@/lib/package-stats-client';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Container } from 'react-bootstrap';
@@ -35,10 +35,6 @@ import useIsMobileViewport from '@/components/ads/useIsMobileViewport';
 import { LEFT_RAIL_SLOT_ID, RIGHT_RAIL_SLOT_ID } from '@/components/ads/AdLayout';
 import { AD_PREVIEW, ADFIT_UNITS, adSlotHeight } from '@/components/ads/adConfig';
 import styles from './package.module.css';
-
-// 집계를 다시 받는 최소 간격 — /api/package/stats 의 CDN s-maxage(300초)와 같은 값.
-// 그보다 자주 물어봐야 같은 캐시가 나오므로 의미가 없다.
-const STATS_REFRESH_MS = 300_000;
 
 // 페이지당 글 6개 고정 — 데스크톱 2열 3줄이 빈칸 없이 맞는다(가뭄 카드를 켜면 1페이지는 가뭄 카드 + 글 5개).
 // 데스크톱 그리드 안 칸 광고는 카드 사이에서 거슬려 뺐다(2026-10-30) — 레일·하단 사각 칸만 남긴다.
@@ -83,10 +79,6 @@ const clampRate = (v: number) => (v <= 0 ? 0 : Math.max(RATE_MIN, Math.min(RATE_
 
 // 서버(ISR)가 실패했을 때만 쓰는 예비 조회 상한 — 서버 페이지의 MAX_POSTS 와 같은 값
 const FALLBACK_MAX_POSTS = 200;
-
-// 집계를 한 번에 물어보는 글 수 상한 — /api/package/stats 의 MAX_IDS 와 같은 값.
-// 여기서 잘려 나간 오래된 글도 숫자는 맞다 — ISR 이 이미 최신 집계를 실어 보냈기 때문이다.
-const STATS_MAX_IDS = 60;
 
 // ─── 정렬·필터 ───
 // 전부 이미 불러온 posts 배열 위에서만 도는 화면 기준 기능이다.
@@ -252,34 +244,27 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
   };
 
   // 상호작용 집계(조회·따봉·흠)는 packageStats 문서에 따로 있고 ISR 스냅샷은 최대 5분 낡을 수 있다.
-  // 목록 전체 ID 를 한 URL 로 — 예전엔 "보이는 6개" 라 페이지마다 URL(=캐시 키)이 갈렸고,
-  // 필터·정렬이 전체를 훑는 지금 그대로 뒀다면 조합마다 URL 이 갈려 CDN 캐시가 통째로 헛돌았다.
-  // 하나로 합치면 모든 방문자·모든 조합이 같은 캐시를 쓴다 — 함수 호출은 300초에 1회가 상한.
-  const statsKey = posts
-    .slice(0, STATS_MAX_IDS)
-    .map((p) => p.id)
-    .filter(Boolean)
-    .sort()
-    .join(',');
+  // 집계는 글 ID 없이 URL 하나로 받는다 — 갤러리·상세·앱이 같은 CDN 캐시를 쓴다(함수 호출은 1800초에 1회가 상한).
+  const hasPosts = posts.length > 0;
   // 다시 받게 만드는 열쇠 — 탭 복귀가 이 값을 올린다.
   const [statsEpoch, setStatsEpoch] = useState(0);
   useEffect(() => {
-    if (!statsKey) return;
+    if (!hasPosts) return;
     let cancelled = false;
     // 서버(ISR)가 내려준 값을 먼저 심는다 — 이보다 낡은 응답이 와도 숫자가 뒤로 가지 않는다.
     seedStatsFromPosts(posts);
-    // 서버가 방금 읽어 온 숫자면 조회 자체를 건너뛴다. stats 응답도 CDN 300초라 어차피 같은
-    // 신선도이고, 그걸 물어보는 만큼 함수 호출만 는다. 탭 복귀(statsEpoch)는 이 조건과 무관하게 받는다.
+    // 서버가 방금 읽어 온 숫자면 조회 자체를 건너뛴다. stats 응답도 CDN 캐시라 어차피 같은
+    // 신선도다. 탭 복귀(statsEpoch)는 이 조건과 무관하게 받는다(같은 탭에서 30분 안이면 fetchStats 가 알아서 쉰다).
     const seeded = statsAt != null && Date.now() - statsAt < STATS_REFRESH_MS;
     if (seeded && statsEpoch === 0) return;
     // 세션 캐시를 거친다 — 방금 올린 내 표보다 낡은 응답도 같은 이유로 버려진다.
-    fetchStats(statsKey.split(',')).then((got) => {
+    fetchStats().then((got) => {
       if (got && !cancelled) setPosts((prev) => mergeKnownStats(prev));
     });
     return () => { cancelled = true; };
     // posts·statsAt 은 조회 조건이 아니다 — 넣으면 집계가 갱신될 때마다 자기 자신을 다시 부른다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statsKey, statsEpoch]);
+  }, [hasPosts, statsEpoch]);
 
   // 다른 탭에 갔다 돌아오면 집계를 한 번 다시 받는다 — "돌아왔더니 옛날 숫자" 를 없앤다.
   // 주기 폴링은 하지 않는다(함수 호출을 늘리지 않는다). 첫 화면 숫자는 이미 서버(ISR)가 옳게 내려준다.
@@ -296,7 +281,7 @@ export default function PackageGalleryClient({ initialPosts, statsAt }: Props) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
-  // 카드에서 표를 누르거나 상세를 열어 최신값이 올라오면(react·view 응답) 목록 숫자도 바로 따라간다.
+  // 카드에서 표를 눌러 최신값이 올라오면(react 응답) 목록 숫자도 바로 따라간다.
   // 메모리 이벤트라 요청 0 — 상세를 보고 목록으로 돌아왔을 때 숫자가 과거로 돌아가는 것도 이걸로 막힌다.
   useEffect(() => subscribeStats(() => setPosts((prev) => mergeKnownStats(prev))), []);
 

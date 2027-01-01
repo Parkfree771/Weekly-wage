@@ -13,7 +13,7 @@
 // "따봉→취소→따봉" 이 요청 1회·쓰기 0회가 된다.
 
 import { useEffect, useRef, useState } from 'react';
-import { getStats, publishStats, subscribeStats } from '@/lib/package-stats-client';
+import { getStats, publishOwnStats, subscribeStats } from '@/lib/package-stats-client';
 import ReactionLottie, { type ReactionLottieHandle } from '@/components/package/ReactionLottie';
 import styles from './ReactionBar.module.css';
 
@@ -83,7 +83,7 @@ type Props = {
 export default function ReactionBar({ postId, likeCount, sosoCount, size = 24, showLabels = false, likeOnly = false, className }: Props) {
   // 상세는 SSR 이라 localStorage 를 초기값에서 읽으면 서버/클라 첫 화면이 어긋난다 — 마운트 뒤에 읽는다
   const [mine, setMine] = useState<ReactionKey | null>(null);
-  // 세션 캐시(package-stats-client)가 아는 최신 서버값. prop 은 ISR 스냅샷이거나 CDN 300초 캐시라
+  // 세션 캐시(package-stats-client)가 아는 최신 서버값. prop 은 ISR 스냅샷이거나 CDN 캐시(최대 30분)라
   // 내 표가 빠진 낡은 값일 수 있어, 버전(updatedAt)이 더 새로운 쪽인 캐시를 우선한다.
   const [known, setKnown] = useState<Counts | null>(null);
   // 아직 서버에 반영 안 된 내 표의 증감 = diff(보낸 표, 지금 표). 서버 값 위에 이것만 더한다.
@@ -115,7 +115,7 @@ export default function ReactionBar({ postId, likeCount, sosoCount, size = 24, s
         // 서버 최신값 — 내 표(target)까지 이미 들어 있는 숫자다. 세션 캐시에 올려
         // 이 글을 그리는 다른 곳(갤러리 카드·상세)도 같은 숫자를 즉시 쓰게 한다.
         if (!json.stats) return;
-        publishStats(postId, json.stats);
+        publishOwnStats(postId, json.stats);
         // 서버 값에 내 표가 들어갔으니 이제 "아직 안 보낸 몫" 만 남긴다(대개 0).
         if (mountedRef.current) setPending(reactionDiff(syncedRef.current, mineRef.current));
       })
@@ -136,7 +136,7 @@ export default function ReactionBar({ postId, likeCount, sosoCount, size = 24, s
     setPending({ like: 0, soso: 0 });
     const cached = getStats(postId);
     setKnown(cached ? { like: cached.likeCount, soso: cached.sosoCount } : null);
-    // 다른 곳에서 같은 글의 값이 갱신되면(같은 글의 다른 ReactionBar, 상세의 조회수 요청) 같이 따라간다
+    // 다른 곳에서 같은 글의 값이 갱신되면(같은 글의 다른 ReactionBar, 집계 조회) 같이 따라간다
     const unsubscribe = subscribeStats((id, st) => {
       if (id !== postId || !mountedRef.current) return;
       setKnown({ like: st.likeCount, soso: st.sosoCount });

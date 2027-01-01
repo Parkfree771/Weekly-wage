@@ -234,6 +234,13 @@ export default function AvatarPackageForm({ mode, initial, onSubmit }: Props) {
               추석 패키지 (갤러리 카드에 추석 색동 테마)
             </label>
           </div>
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', marginBottom: 0 }}>
+              <input type="checkbox" checked={eventTheme === 'newyear'}
+                onChange={(e) => setEventTheme(e.target.checked ? 'newyear' : null)} />
+              새해 패키지 (갤러리 카드에 새해 테마)
+            </label>
+          </div>
 
           {error && <p className={styles.errorMsg}>{error}</p>}
           <button type="submit" className={styles.registerButton} style={{ width: '100%', marginTop: '1rem' }} disabled={submitting}>

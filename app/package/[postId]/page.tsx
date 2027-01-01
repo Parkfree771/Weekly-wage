@@ -4,7 +4,7 @@ import { getAdminFirestore } from '@/lib/firebase-admin';
 import { applyStatsToPosts, prefetchPackageStats } from '@/lib/package-stats';
 import { renewPostIcons } from '@/lib/package-shared';
 import { SITE_URL, INDEX_USER_PACKAGE_POSTS } from '@/lib/site-config';
-import type { PackagePost, PackageComment, AvatarLook } from '@/types/package';
+import type { PackagePost, AvatarLook } from '@/types/package';
 import PackageDetailPage from './PackageDetailClient';
 import AvatarPackageDetail from '@/components/package/AvatarPackageDetail';
 import AzenaBlessingValue from '@/components/package/AzenaBlessingValue';
@@ -65,28 +65,7 @@ const getPost = cache(async (postId: string): Promise<PackagePost | null> => {
 });
 
 /**
- * 댓글 — 글과 같이 ISR 로 1시간 캐시. 방문자마다 클라이언트가 최대 200건을 읽던 것을 서버 1회로 줄인다.
- * 댓글 작성·삭제 직후에는 클라이언트가 /api/package/revalidate 를 불러 바로 갱신한다.
- * 읽기 실패는 던진다(getPost 와 같은 이유 — null 을 캐시하면 방문자마다 클라이언트가 200건씩 읽는다).
- */
-async function getComments(postId: string): Promise<PackageComment[] | null> {
-  const db = getAdminFirestore();
-  const snap = await db
-    .collection('packagePosts').doc(postId).collection('comments')
-    .orderBy('createdAt', 'desc').limit(200).get();
-  return snap.docs.map((d) => {
-    const data = d.data();
-    return {
-      ...data,
-      id: d.id,
-      createdAt: toISO(data.createdAt),
-      updatedAt: toISO(data.updatedAt),
-    } as PackageComment;
-  });
-}
-
-/**
- * 아바타 글의 유저 착장 — 댓글과 같이 ISR 로 1시간 캐시. 등록·삭제 직후 클라이언트가 상세만 재생성한다.
+ * 아바타 글의 유저 착장 — 글과 같이 ISR 로 캐시. 등록·삭제 직후 클라이언트가 상세만 재생성한다.
  * 읽기 실패는 null — 이 경우만 브라우저가 직접 읽는다(아바타 글에서만 일어나는 일이라 글 전체를 막지 않는다).
  */
 async function getAvatarLooks(postId: string): Promise<AvatarLook[] | null> {
@@ -277,15 +256,12 @@ export default async function Page({ params }: Props) {
 
   // 조회·따봉·흠만 최신 집계로 갈아 끼운다(packageStats 문서 1회 읽기). getPost 캐시 밖에서 하므로
   // generateMetadata 쪽은 그대로다. 이게 없으면 재방문자는 이관 시점에 멈춘 숫자를 계속 본다.
-  // 글·댓글·집계는 서로 기다릴 필요가 없어 셋을 동시에 건다 — 캐시 미스 렌더의 왕복이 3번 → 1번.
-  // (없는 글이면 댓글 읽기 1회가 헛돌 뿐이다.) catch 는 글이 없거나 먼저 실패했을 때 처리 안 된 거부 방지용.
-  const commentsPromise = getComments(postId);
-  commentsPromise.catch(() => {});
+  // 글·집계는 서로 기다릴 필요가 없어 동시에 건다. catch 는 글이 없거나 먼저 실패했을 때 처리 안 된 거부 방지용.
+  // (댓글은 2027-01-01 에 없앴다 — 여기서 같이 읽던 댓글 200건 읽기도 사라졌다.)
   const statsPromise = prefetchPackageStats();
   statsPromise.catch(() => {});
   const post = await getPost(postId);
-  // 아바타 글 — 구성품·댓글 대신 착장 갤러리. (위에서 같이 건 댓글 읽기는 빈 컬렉션 1회로 끝난다 —
-  // 일반 글의 병렬 읽기를 지키려고 분기를 글 조회 뒤에 둔다)
+  // 아바타 글 — 구성품 대신 착장 갤러리.
   if (post?.packageType === '아바타') {
     const [looks, applied] = await Promise.all([
       getAvatarLooks(postId),
@@ -293,11 +269,9 @@ export default async function Page({ params }: Props) {
     ]);
     return <AvatarPackageDetail initialPost={applied[0]} initialLooks={looks} />;
   }
-  const [comments, statsApplied] = post
-    ? await Promise.all([commentsPromise, applyStatsToPosts([post], statsPromise)])
-    : [null, null];
+  const statsApplied = post ? await applyStatsToPosts([post], statsPromise) : null;
   // 글에 저장된 아이콘 경로 중 그림이 바뀐 것은 새 그림으로 (renewPostIcons 주석 참조)
   const postWithStats = statsApplied ? renewPostIcons(statsApplied[0]) : null;
 
-  return <PackageDetailPage initialPost={postWithStats} initialComments={comments} />;
+  return <PackageDetailPage initialPost={postWithStats} />;
 }
